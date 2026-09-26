@@ -30,17 +30,50 @@
       align-items: center;
     }
 
-    /* Diseño de la carta: fondo estático, no interactiva en esta fase */
+    /* Contenedor 3D de la carta: la cima del mazo, dimensionada igual que en
+       SPEC 01 (8 de ancho por 13 de alto, el máximo sin deformarse ni recortarse).
+       Gira sobre el eje vertical para voltear entre dorso y cara. */
     .carta {
-      /* Proporción real de carta de tarot: 8 de ancho por 13 de alto,
-         ocupando el máximo espacio posible sin deformarse ni recortarse */
+      position: relative;
       aspect-ratio: 8 / 13;
       width: min(100vw, calc(100dvh * 8 / 13));
       height: min(100dvh, calc(100vw * 13 / 8));
-      background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
+      transform-style: preserve-3d;
+      /* Volteo 3D entre dorso (0deg) y cara (180deg) */
+      transition: transform 0.5s ease;
+    }
+
+    /* Las dos caras ocupan la carta completa y cada una se oculta al girar */
+    .carta .dorso,
+    .carta .cara {
+      position: absolute;
+      inset: 0;
       border-radius: 12px;
+      backface-visibility: hidden;
+    }
+
+    /* Dorso de la carta: mismo diseño que en SPEC 01 */
+    .carta .dorso {
+      background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
       border: 2px solid #5a7ec4;
       box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+    }
+
+    /* Cara de la carta: el nombre de la carta como texto centrado */
+    .carta .cara {
+      transform: rotateY(180deg); /* Pre-rotada: queda boca abajo con el dorso */
+      background: #f2ecd8;
+      border: 2px solid #b3a97a;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #1a1a24;
+      font-size: clamp(1.1rem, 5.5vw, 2.2rem);
+      letter-spacing: 0.06em;
+      padding: 8%;
+      user-select: none;
     }
 
     /* Puntero: círculo arrastrable flotando en el centro exacto de la pantalla */
@@ -94,8 +127,15 @@
 
   <!-- Contenedor de Vue -->
   <div id="app">
-    <!-- La carta es fondo estático en esta fase: no se arrastra ni responde a gestos -->
-    <div class="carta"></div>
+    <!-- Carta en la cima del mazo: contenedor 3D con dorso y cara.
+         bocaArriba decide el giro (0deg = dorso, 180deg = cara). -->
+    <div
+      ref="cartaRef"
+      class="carta"
+      :style="{ transform: `rotateY(${giro}deg)` }">
+      <div class="dorso"></div>
+      <div class="cara">{{ cima }}</div>
+    </div>
 
     <!-- Puntero: círculo arrastrable en el centro exacto de la pantalla, sobre la carta.
          El transform combina el centrado (-50%, -50%) con el desplazamiento (posX, posY). -->
@@ -106,8 +146,8 @@
       :style="{ transform: `translate(-50%, -50%) translate(${posX}px, ${posY}px)` }">
     </div>
 
-    <!-- Zona fija inferior: coordenadas del puntero en tiempo real -->
-    <div class="zona-coordenadas">({{ coordX }}, {{ coordY }})</div>
+    <!-- Zona fija inferior: coordenadas del puntero y carta en la cima, en tiempo real -->
+    <div class="zona-coordenadas">({{ coordX }}, {{ coordY }}) · {{ cima }}</div>
   </div>
 
   <!-- Vue 3 vía CDN -->
@@ -136,10 +176,15 @@
       ...PALOS.flatMap(palo => NUMEROS.map(numero => `${palo} ${numero}`)),
     ];
 
-    createApp({
+    // Guardamos la instancia de Vue para poder alternar bocaArriba desde la
+    // consola del navegador en las pruebas manuales (p. ej. vm.bocaArriba = true)
+    const vm = createApp({
       setup() {
         // Referencia al elemento DOM del puntero: el único elemento arrastrable
         const punteroRef = ref(null);
+
+        // Referencia al elemento DOM de la carta (para medir su ancho)
+        const cartaRef = ref(null);
         
         // Posición del puntero como desplazamiento desde el centro de la pantalla.
         // El origen (0, 0) es su posición de reposo.
@@ -160,7 +205,20 @@
         // Carta en la cima del mazo
         const cima = computed(() => mazo.value[0]);
 
+        // Grados de rotación Y de la carta: 180 con la cara visible, 0 con el dorso
+        const giro = computed(() => bocaArriba.value ? 180 : 0);
+
+        // Ancho real de la carta y umbral del gesto (25% del ancho)
+        const anchoCarta = ref(0);
+        const umbral = computed(() => anchoCarta.value * 0.25);
+
         onMounted(() => {
+          // Medimos el ancho real de la carta para calcular el umbral del gesto;
+          // lo repetimos al redimensionar la ventana (la carta escala con ella)
+          const medirCarta = () => { anchoCarta.value = cartaRef.value.offsetWidth; };
+          medirCarta();
+          window.addEventListener('resize', medirCarta);
+
           // Inicializamos interact en el elemento del puntero: el único arrastrable
           interact(punteroRef.value).draggable({
             // Sin inercia: al soltar, el puntero regresa al centro de inmediato
@@ -178,8 +236,19 @@
                 posY.value += event.dy;
               },
               end(event) {
-                // Al soltar: el puntero vuelve a su posición de reposo,
-                // el origen de coordenadas (0, 0).
+                // Al soltar, el gesto se completa si el desplazamiento
+                // horizontal supera el umbral (25% del ancho de la carta).
+                if (posX.value <= -umbral.value) {
+                  // Gesto izquierda: la cima pasa al fondo del mazo
+                  // y la siguiente carta ocupa la cima, siempre con el dorso
+                  mazo.value.push(mazo.value.shift());
+                  bocaArriba.value = false;
+                } else if (posX.value >= umbral.value) {
+                  // Gesto derecha: alterna entre dorso y cara
+                  bocaArriba.value = !bocaArriba.value;
+                }
+                // En cualquier caso, el puntero vuelve a su posición de
+                // reposo, el origen de coordenadas (0, 0).
                 estaArrastrando.value = false;
                 posX.value = 0;
                 posY.value = 0;
@@ -190,6 +259,7 @@
 
         return {
           punteroRef,
+          cartaRef,
           posX,
           posY,
           estaArrastrando,
@@ -197,7 +267,8 @@
           coordY,
           mazo,
           bocaArriba,
-          cima
+          cima,
+          giro
         };
       }
     }).mount('#app');
