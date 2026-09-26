@@ -433,28 +433,33 @@
         const sinTransicion = ref(false);
 
         // Grados de rotación Y de la carta. En reposo: 0 con el dorso, 180
-        // con la cara. Durante un arrastre hacia abajo, la carta se va
+        // con la cara. En dirección cardinal hacia abajo, la carta se va
         // volteando progresivamente hacia el lado contrario (umbral = giro
-        // completo): el volteo del antiguo gesto derecha, reasignado al
-        // eje vertical (derecha ahora navega el mazo)
+        // completo); hacia esquina no se voltea (la cima queda neutra)
         const giro = computed(() => {
-          if (estaArrastrando.value && posY.value > 0 && umbralVertical.value > 0) {
+          const d = direccion.value;
+          if (d && d.tipo === 'cardinal' && d.lado === 'abajo') {
             const progreso = Math.min(posY.value / umbralVertical.value, 1);
             return bocaArriba.value ? 180 - progreso * 180 : progreso * 180;
           }
           return bocaArriba.value ? 180 : 0;
         });
 
-        // Deslizamiento de la carta: acompaña al puntero mientras se arrastra
-        // en ambos ejes; al completar un gesto, sigue su camino hacia afuera
-        // de la pantalla; en reposo, 0 (centrada)
+        // Deslizamiento de la carta: en dirección cardinal acompaña al
+        // puntero SOLO por el eje dominante (ignora el menor); hacia
+        // esquina queda neutra; al completar un gesto, sigue su camino
+        // hacia afuera de la pantalla; en reposo, 0 (centrada)
         const deslizamientoX = computed(() => {
           if (saliendo.value) return salida.value.x;
-          return estaArrastrando.value ? posX.value : 0;
+          const d = direccion.value;
+          return (d && d.tipo === 'cardinal' && (d.lado === 'izquierda' || d.lado === 'derecha'))
+            ? posX.value : 0;
         });
         const deslizamientoY = computed(() => {
           if (saliendo.value) return salida.value.y;
-          return estaArrastrando.value ? posY.value : 0;
+          const d = direccion.value;
+          return (d && d.tipo === 'cardinal' && (d.lado === 'arriba' || d.lado === 'abajo'))
+            ? posY.value : 0;
         });
 
         // Cuando la cima termina de salir de pantalla, se recoloca en el
@@ -478,6 +483,36 @@
         const altoCarta = ref(0);
         const umbral = computed(() => anchoCarta.value * 0.25);
         const umbralVertical = computed(() => altoCarta.value * 0.25);
+
+        // Dirección del arrastre, resuelta de los desplazamientos
+        // normalizados: ejeX = |posX| / umbral; ejeY = |posY| / umbralVertical;
+        // mayor = max(ejeX, ejeY); menor = min(ejeX, ejeY).
+        // - razón menor/mayor >= 0.5 (≈ 45° ± 18°) → hacia esquina (cuál,
+        //   según los signos): la cima queda neutra y al soltar no se
+        //   completa ningún gesto de carta (las acciones de esquina van
+        //   en spec propio).
+        // - razón < 0.5 → cardinal por el eje dominante (el de mayor
+        //   desplazamiento): la cima acompaña solo por ese eje.
+        // - sin arrastre o sin desplazamiento → null.
+        // `mayor` queda expuesto: es el desplazamiento normalizado del eje
+        // dominante (gesto completable y borde encendido cuando >= 1).
+        const direccion = computed(() => {
+          if (!estaArrastrando.value || !umbral.value || !umbralVertical.value) return null;
+          const ejeX = Math.abs(posX.value) / umbral.value;
+          const ejeY = Math.abs(posY.value) / umbralVertical.value;
+          const mayor = Math.max(ejeX, ejeY);
+          const menor = Math.min(ejeX, ejeY);
+          if (mayor === 0) return null;
+          if (menor / mayor >= 0.5) {
+            const vertical = posY.value < 0 ? 'superior' : 'inferior';
+            const horizontal = posX.value < 0 ? 'izquierda' : 'derecha';
+            return { tipo: 'esquina', esquina: `${vertical}-${horizontal}`, mayor };
+          }
+          if (ejeX > ejeY) {
+            return { tipo: 'cardinal', lado: posX.value < 0 ? 'izquierda' : 'derecha', mayor };
+          }
+          return { tipo: 'cardinal', lado: posY.value < 0 ? 'arriba' : 'abajo', mayor };
+        });
 
         onMounted(() => {
           // Medimos el ancho real de la carta para calcular el umbral del gesto;
@@ -514,15 +549,14 @@
                   posY.value = 0;
                   return;
                 }
-                // Desplazamiento normalizado de cada gesto respecto a su
-                // umbral: llega a 1 justo en el umbral. Gana el eje
-                // dominante (el de mayor desplazamiento); en el empate
-                // exacto gana el vertical (arriba)
-                const arriba = -posY.value / umbralVertical.value;
-                const abajo = posY.value / umbralVertical.value;
-                const izquierda = -posX.value / umbral.value;
-                const derecha = posX.value / umbral.value;
-                if (arriba >= 1 && arriba >= izquierda && arriba >= derecha && posicionActiva.value) {
+                // Dirección resuelta al soltar (modelo de dirección): el
+                // gesto se completa SOLO en dirección cardinal pasada el
+                // umbral (desplazamiento normalizado del eje dominante
+                // >= 1); hacia esquina no se completa ningún gesto de
+                // carta (las acciones de esquina van en spec propio)
+                const d = direccion.value;
+                const lado = (d && d.tipo === 'cardinal' && d.mayor >= 1) ? d.lado : null;
+                if (lado === 'arriba' && posicionActiva.value) {
                   // Gesto arriba: la cima se coloca en la posición activa
                   // de la tirada con la cara si estaba boca arriba o el dorso
                   // si estaba boca abajo; la carta sale del mazo (no pasa al
@@ -535,7 +569,7 @@
                   bocaArriba.value = false; // la nueva cima aparece con el dorso
                   saliendo.value = true;
                   salida.value = { x: 0, y: -(window.innerHeight + altoCarta.value) };
-                } else if (izquierda >= 1 && izquierda >= derecha) {
+                } else if (lado === 'izquierda') {
                   // Gesto izquierda: la cima pasa al fondo del mazo y la
                   // siguiente ocupa la cima con el dorso; la carta saliente
                   // sigue su camino hacia afuera por la izquierda
@@ -544,7 +578,7 @@
                   bocaArriba.value = false;
                   saliendo.value = true;
                   salida.value = { x: -(window.innerWidth + anchoCarta.value), y: 0 };
-                } else if (derecha >= 1) {
+                } else if (lado === 'derecha') {
                   // Gesto derecha: la carta del fondo del mazo pasa a ocupar
                   // la cima (rotación inversa: navegación hacia atrás, espejo
                   // del gesto izquierda). La saliente se voltea al dorso
@@ -555,7 +589,7 @@
                   bocaArriba.value = false;
                   saliendo.value = true;
                   salida.value = { x: window.innerWidth + anchoCarta.value, y: 0 };
-                } else if (abajo >= 1) {
+                } else if (lado === 'abajo') {
                   // Gesto abajo: alterna entre dorso y cara (el volteo del
                   // antiguo gesto derecha, reasignado al eje vertical)
                   bocaArriba.value = !bocaArriba.value;
@@ -586,6 +620,7 @@
           estadoTirada,
           saliendo,
           nombreSaliente,
+          direccion,
           giro,
           deslizamientoX,
           deslizamientoY,
