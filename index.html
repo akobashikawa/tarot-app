@@ -309,8 +309,9 @@
       </div>
     </div>
 
-    <!-- Zona fija inferior: coordenadas del puntero y carta en la cima, en tiempo real -->
-    <div class="zona-coordenadas">({{ coordX }}, {{ coordY }}) · {{ cima }}</div>
+    <!-- Zona fija inferior: coordenadas del puntero, carta en la cima y
+         estado de la tirada, en tiempo real -->
+    <div class="zona-coordenadas">({{ coordX }}, {{ coordY }}) · {{ cima }} · {{ estadoTirada }}</div>
   </div>
 
   <!-- Vue 3 vía CDN -->
@@ -405,6 +406,13 @@
         // carta del mazo); null cuando la tirada está completa
         const posicionActiva = computed(() =>
           tirada.value.posiciones.find((posicion) => posicion.carta === null) ?? null);
+
+        // Estado de la tirada para la zona inferior: [1: —, 2: EL LOCO, 3: —],
+        // con guión largo para el hueco aún sin carta
+        const estadoTirada = computed(() =>
+          `[${tirada.value.posiciones
+            .map((posicion, indice) => `${indice + 1}: ${posicion.carta ? posicion.carta.nombre : '—'}`)
+            .join(', ')}]`);
 
         // Salida de la cima al completar un gesto: la carta no regresa
         // con el puntero, sigue su camino hacia afuera de la pantalla por
@@ -551,6 +559,7 @@
           cima,
           tirada,
           posicionActiva,
+          estadoTirada,
           giro,
           deslizamientoX,
           deslizamientoY,
