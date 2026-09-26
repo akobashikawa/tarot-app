@@ -253,8 +253,9 @@
       <div class="carta carta-siguiente"><div class="dorso"></div></div>
 
       <!-- Carta en la cima del mazo: contenedor 3D con dorso y cara.
-           Durante el arrastre acompaña al puntero (deslizamiento a la izquierda,
-           rotación progresiva a la derecha); bocaArriba fija el giro en reposo. -->
+           Durante el arrastre acompaña al puntero (deslizamiento a la izquierda
+           y hacia arriba, rotación progresiva a la derecha); bocaArriba fija
+           el giro en reposo. -->
       <div
         ref="cartaRef"
         class="carta"
@@ -428,16 +429,15 @@
         });
 
         // Deslizamiento de la carta: acompaña al puntero mientras se arrastra
-        // hacia la izquierda (la vista previa vertical llega en el Paso 3);
-        // al completar un gesto, sigue su camino hacia afuera de la pantalla;
-        // en reposo, 0 (centrada)
+        // hacia la izquierda o hacia arriba; al completar un gesto, sigue su
+        // camino hacia afuera de la pantalla; en reposo, 0 (centrada)
         const deslizamientoX = computed(() => {
           if (saliendo.value) return salida.value.x;
           return (estaArrastrando.value && posX.value < 0) ? posX.value : 0;
         });
         const deslizamientoY = computed(() => {
           if (saliendo.value) return salida.value.y;
-          return 0;
+          return (estaArrastrando.value && posY.value < 0) ? posY.value : 0;
         });
 
         // Cuando la cima termina de salir de pantalla, se recoloca en el
