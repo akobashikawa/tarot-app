@@ -16,11 +16,12 @@ SPEC 01 dejó la carta como fondo estático. Este spec introduce el mazo como es
 - El mazo como estructura de datos: 78 cartas, 22 arcanos mayores + 4 palos × 14 (1–10, PAJE, CABALLO, REINA, REY), con los nombres exactos del modelo de datos.
 - Cara de la carta: texto centrado con el nombre de la carta (p. ej. «0: EL LOCO», «I: EL MAGO», «ESPADAS 1», «OROS REY»). El dorso se mantiene como en SPEC 01.
 - La pantalla muestra el dorso de la carta en la cima del mazo, centrada, 8:13.
-- Gesto izquierda: la carta en la cima pasa al fondo del mazo y la siguiente ocupa la cima, siempre con el dorso. Ciclo infinito: tras la última carta vuelve a la primera.
+- Gesto izquierda: al soltar pasado el umbral, la cima sigue su camino hacia afuera por la izquierda hasta desaparecer (pasa al fondo del mazo, que no se ve) y la siguiente ocupa la cima, siempre con el dorso. Ciclo infinito: tras la última carta vuelve a la primera.
 - Gesto derecha: alterna entre dorso y cara con animación de volteo 3D sobre el eje vertical.
 - El puntero sigue siendo el único elemento arrastrable (ratón y táctil, Interact.js); la carta acompaña el movimiento horizontal del puntero durante el arrastre (se desliza a la izquierda, se va volteando a la derecha).
 - Umbral del gesto: 25% del ancho de la carta, medido sobre el desplazamiento horizontal del puntero.
 - Al soltar antes del umbral, la carta regresa animada a su estado (dorso, centro) y el puntero vuelve al centro como en SPEC 01.
+- Al deslizar a la izquierda, el dorso de la carta siguiente (`mazo[1]`) se asoma bajo la cima que acompaña al puntero; en reposo queda oculta bajo la cima.
 - La zona de coordenadas de SPEC 01 se mantiene y muestra, junto a las coordenadas, el nombre de la carta en la cima del mazo.
 
 **Fuera de alcance (para specs futuros):**
@@ -76,8 +77,10 @@ Convenciones:
 - [ ] Tras la última carta del mazo, la primera vuelve a ocupar la cima (ciclo infinito).
 - [ ] Deslizar a la derecha más del 25%: la carta se voltea 3D y muestra su cara con el texto centrado (p. ej. «I: EL MAGO»).
 - [ ] Con la carta boca arriba, deslizar de nuevo a la derecha la devuelve al dorso.
+- [ ] Al completar el gesto izquierda, la cima sale de la pantalla por la izquierda en lugar de regresar con el puntero, y la siguiente ya ocupa la cima.
 - [ ] Tras avanzar (izquierda), la nueva cima siempre aparece con el dorso.
 - [ ] Durante el arrastre, la carta acompaña al puntero: se desliza a la izquierda o se va volteando a la derecha.
+- [ ] Al deslizar a la izquierda, el dorso de la carta siguiente se asoma bajo la cima en movimiento.
 - [ ] Al soltar antes del umbral, la carta regresa animada a dorso/centro y el puntero vuelve a (0, 0).
 - [ ] La zona de coordenadas sigue mostrando el desplazamiento en tiempo real y (0, 0) en reposo.
 - [ ] La zona de coordenadas muestra, junto a las coordenadas, el nombre de la carta en la cima del mazo.
@@ -101,6 +104,8 @@ Convenciones:
 **Durante la implementación:**
 
 - **Sí:** mostrar el nombre de la carta en la cima junto a las coordenadas en la zona inferior (petición del usuario durante el Paso 2). No es la «información contextual» del README (significado de la carta, descripción del mazo), que sigue fuera de alcance.
+- **Sí:** apilar una carta siguiente (`mazo[1]`, solo dorso) bajo la cima, en la misma posición exacta (petición del usuario durante el Paso 4): su dorso se asoma cuando la cima acompaña al puntero a la izquierda y en reposo queda oculta, sin alterar el aspecto de SPEC 01.
+- **Sí:** al completar el gesto izquierda, la cima continúa su deslizamiento hacia afuera por la izquierda hasta desaparecer y se recoloca en el centro sin transición (invisible) al servicio de la nueva cima (petición del usuario durante las pruebas del Paso 4). **No:** regresar al centro junto con el puntero: insinuaría que la carta vuelve en vez de ir al fondo del mazo.
 
 ## Qué **no** está en este spec
 
