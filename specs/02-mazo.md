@@ -21,7 +21,7 @@ SPEC 01 dejó la carta como fondo estático. Este spec introduce el mazo como es
 - El puntero sigue siendo el único elemento arrastrable (ratón y táctil, Interact.js); la carta acompaña el movimiento horizontal del puntero durante el arrastre (se desliza a la izquierda, se va volteando a la derecha).
 - Umbral del gesto: 25% del ancho de la carta, medido sobre el desplazamiento horizontal del puntero.
 - Al soltar antes del umbral, la carta regresa animada a su estado (dorso, centro) y el puntero vuelve al centro como en SPEC 01.
-- La zona de coordenadas de SPEC 01 se mantiene.
+- La zona de coordenadas de SPEC 01 se mantiene y muestra, junto a las coordenadas, el nombre de la carta en la cima del mazo.
 
 **Fuera de alcance (para specs futuros):**
 
@@ -80,6 +80,7 @@ Convenciones:
 - [ ] Durante el arrastre, la carta acompaña al puntero: se desliza a la izquierda o se va volteando a la derecha.
 - [ ] Al soltar antes del umbral, la carta regresa animada a dorso/centro y el puntero vuelve a (0, 0).
 - [ ] La zona de coordenadas sigue mostrando el desplazamiento en tiempo real y (0, 0) en reposo.
+- [ ] La zona de coordenadas muestra, junto a las coordenadas, el nombre de la carta en la cima del mazo.
 - [ ] En móvil, el gesto no hace scroll de la página (`touch-action: none`).
 - [ ] No hay errores en la consola del navegador.
 - [ ] Identificadores, comentarios y UI en español.
@@ -96,6 +97,10 @@ Convenciones:
 - **Sí:** zona de coordenadas de SPEC 01 se mantiene en esta pantalla.
 - **Sí:** iluminación del borde fuera de este spec (pulido visual, spec posterior).
 - **Sí:** nombres de los arcanos mayores confirmados por el usuario (LA SACERDOTISA, EL SUMO SACERDOTE, LA TEMPLANZA), con numeración romana y el orden de marsellesa (VIII LA JUSTICIA, XI LA FUERZA).
+
+**Durante la implementación:**
+
+- **Sí:** mostrar el nombre de la carta en la cima junto a las coordenadas en la zona inferior (petición del usuario durante el Paso 2). No es la «información contextual» del README (significado de la carta, descripción del mazo), que sigue fuera de alcance.
 
 ## Qué **no** está en este spec
 
