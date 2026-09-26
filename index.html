@@ -253,9 +253,8 @@
       <div class="carta carta-siguiente"><div class="dorso"></div></div>
 
       <!-- Carta en la cima del mazo: contenedor 3D con dorso y cara.
-           Durante el arrastre acompaña al puntero (deslizamiento a la
-           izquierda, la derecha y hacia arriba); bocaArriba fija el giro
-           en reposo. -->
+           Durante el arrastre acompaña al puntero en ambos ejes; hacia abajo
+           se va volteando progresivamente; bocaArriba fija el giro en reposo. -->
       <div
         ref="cartaRef"
         class="carta"
@@ -434,20 +433,28 @@
         const sinTransicion = ref(false);
 
         // Grados de rotación Y de la carta. En reposo: 0 con el dorso, 180
-        // con la cara. La vista previa progresiva del volteo pasa al gesto
-        // abajo (Paso 2): derecha ahora acompaña deslizándose (navegación)
-        const giro = computed(() => bocaArriba.value ? 180 : 0);
+        // con la cara. Durante un arrastre hacia abajo, la carta se va
+        // volteando progresivamente hacia el lado contrario (umbral = giro
+        // completo): el volteo del antiguo gesto derecha, reasignado al
+        // eje vertical (derecha ahora navega el mazo)
+        const giro = computed(() => {
+          if (estaArrastrando.value && posY.value > 0 && umbralVertical.value > 0) {
+            const progreso = Math.min(posY.value / umbralVertical.value, 1);
+            return bocaArriba.value ? 180 - progreso * 180 : progreso * 180;
+          }
+          return bocaArriba.value ? 180 : 0;
+        });
 
         // Deslizamiento de la carta: acompaña al puntero mientras se arrastra
-        // hacia la izquierda, la derecha o arriba; al completar un gesto,
-        // sigue su camino hacia afuera de la pantalla; en reposo, 0 (centrada)
+        // en ambos ejes; al completar un gesto, sigue su camino hacia afuera
+        // de la pantalla; en reposo, 0 (centrada)
         const deslizamientoX = computed(() => {
           if (saliendo.value) return salida.value.x;
           return estaArrastrando.value ? posX.value : 0;
         });
         const deslizamientoY = computed(() => {
           if (saliendo.value) return salida.value.y;
-          return (estaArrastrando.value && posY.value < 0) ? posY.value : 0;
+          return estaArrastrando.value ? posY.value : 0;
         });
 
         // Cuando la cima termina de salir de pantalla, se recoloca en el
@@ -512,6 +519,7 @@
                 // dominante (el de mayor desplazamiento); en el empate
                 // exacto gana el vertical (arriba)
                 const arriba = -posY.value / umbralVertical.value;
+                const abajo = posY.value / umbralVertical.value;
                 const izquierda = -posX.value / umbral.value;
                 const derecha = posX.value / umbral.value;
                 if (arriba >= 1 && arriba >= izquierda && arriba >= derecha && posicionActiva.value) {
@@ -547,6 +555,10 @@
                   bocaArriba.value = false;
                   saliendo.value = true;
                   salida.value = { x: window.innerWidth + anchoCarta.value, y: 0 };
+                } else if (abajo >= 1) {
+                  // Gesto abajo: alterna entre dorso y cara (el volteo del
+                  // antiguo gesto derecha, reasignado al eje vertical)
+                  bocaArriba.value = !bocaArriba.value;
                 }
                 // En cualquier caso, el puntero vuelve a su posición de
                 // reposo, el origen de coordenadas (0, 0).
