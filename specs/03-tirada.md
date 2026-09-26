@@ -1,6 +1,6 @@
 # SPEC 03 — La tirada y el gesto hacia arriba
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 02
 > **Fecha:** 2026-09-26
 > **Objetivo:** Construir la tirada activa de 3 posiciones (PRESENTE, PASADO, FUTURO) como secuencia de posiciones con carta y ubicación relativa a la tirada, con su vista reducida superpuesta en la misma pantalla del mazo, y el gesto hacia arriba que coloca la carta de la cima —con la cara si está boca arriba o el dorso si está boca abajo— en la posición activa, que avanza hasta completar la tirada.
@@ -48,9 +48,9 @@ const TIRADA_TIEMPO = {
   // Absoluta: la tirada queda centrada en la franja superior de la vista
   ubicacion: { x: 0, y: 0 },
   posiciones: [
-    { nombre: 'PRESENTE', ubicacion: { x: -1.1, y: 0 }, carta: null },
-    { nombre: 'PASADO',   ubicacion: { x:  0.0, y: 0 }, carta: null },
-    { nombre: 'FUTURO',   ubicacion: { x:  1.1, y: 0 }, carta: null },
+    { nombre: 'PRESENTE', ubicacion: { x:  0.0, y: 0 }, carta: null }, // centro
+    { nombre: 'PASADO',   ubicacion: { x: -1.1, y: 0 }, carta: null }, // izquierda
+    { nombre: 'FUTURO',   ubicacion: { x:  1.1, y: 0 }, carta: null }, // derecha
   ],
 };
 
@@ -81,22 +81,22 @@ Convenciones:
 
 ## Criterios de aceptación
 
-- [ ] Al abrir `index.html`, la franja superior muestra 3 huecos en fila con las etiquetas PRESENTE, PASADO y FUTURO, y la posición 1 resaltada.
-- [ ] Al inicio, la posición activa es la 1 (PRESENTE).
-- [ ] Deslizar el puntero hacia arriba más del 25% de la altura de la carta coloca la cima en la posición activa: cara si estaba boca arriba, dorso si estaba boca abajo.
-- [ ] La carta colocada se elimina del mazo: el mazo encoge (78 → 77 tras la primera colocación) y la nueva cima aparece con el dorso.
-- [ ] Al completar el gesto, la cima sale de pantalla por arriba (no regresa con el puntero) y el dorso de la siguiente queda visible bajo ella.
-- [ ] La posición activa avanza solo al colocar una carta (1 → 2 → 3); un gesto fallido no la mueve.
-- [ ] Al llenarse un hueco, muestra la carta colocada en miniatura 8:13: el dorso o la cara con su nombre, según la orientación con la que se colocó.
-- [ ] Al llenar la posición 3, la tirada queda completa: desaparece el resaltado y el gesto arriba se ignora (nada se coloca).
-- [ ] Los gestos izquierda/derecha de SPEC 02 siguen funcionando igual, con la tirada completa o incompleta.
-- [ ] En un arrastre diagonal que supera ambos umbrales, gana el eje con mayor desplazamiento normalizado.
-- [ ] Al soltar antes del umbral, la cima regresa animada al centro y el puntero a (0, 0).
-- [ ] Durante el arrastre hacia arriba, la cima acompaña al puntero.
-- [ ] La zona de coordenadas muestra coordenadas, cima y estado de la tirada: p. ej. «(0, 0) · I: EL MAGO · [1: —, 2: EL LOCO, 3: —]».
-- [ ] En móvil, el gesto no hace scroll de la página (`touch-action: none`).
-- [ ] No hay errores en la consola del navegador.
-- [ ] Identificadores, comentarios y UI en español.
+- [x] Al abrir `index.html`, la franja superior muestra 3 huecos en fila con las etiquetas PRESENTE, PASADO y FUTURO, y la posición 1 resaltada.
+- [x] Al inicio, la posición activa es la 1 (PRESENTE).
+- [x] Deslizar el puntero hacia arriba más del 25% de la altura de la carta coloca la cima en la posición activa: cara si estaba boca arriba, dorso si estaba boca abajo.
+- [x] La carta colocada se elimina del mazo: el mazo encoge (78 → 77 tras la primera colocación) y la nueva cima aparece con el dorso.
+- [x] Al completar el gesto, la cima sale de pantalla por arriba (no regresa con el puntero) y el dorso de la siguiente queda visible bajo ella.
+- [x] La posición activa avanza solo al colocar una carta (1 → 2 → 3); un gesto fallido no la mueve.
+- [x] Al llenarse un hueco, muestra la carta colocada en miniatura 8:13: el dorso o la cara con su nombre, según la orientación con la que se colocó.
+- [x] Al llenar la posición 3, la tirada queda completa: desaparece el resaltado y el gesto arriba se ignora (nada se coloca).
+- [x] Los gestos izquierda/derecha de SPEC 02 siguen funcionando igual, con la tirada completa o incompleta.
+- [x] En un arrastre diagonal que supera ambos umbrales, gana el eje con mayor desplazamiento normalizado.
+- [x] Al soltar antes del umbral, la cima regresa animada al centro y el puntero a (0, 0).
+- [x] Durante el arrastre hacia arriba, la cima acompaña al puntero.
+- [x] La zona de coordenadas muestra coordenadas, cima y estado de la tirada: p. ej. «(0, 0) · I: EL MAGO · [1: —, 2: EL LOCO, 3: —]».
+- [x] En móvil, el gesto no hace scroll de la página (`touch-action: none`).
+- [x] No hay errores en la consola del navegador.
+- [x] Identificadores, comentarios y UI en español.
 
 ## Decisiones
 
@@ -112,6 +112,11 @@ Convenciones:
 - **Sí:** posición activa = primera posición sin carta. Sin estado extra que pueda desincronizarse; `null` = tirada completa.
 - **Sí:** la zona de coordenadas añade el estado de la tirada `[1: —, 2: EL LOCO, 3: —]` con guión largo para hueco vacío (formato del usuario).
 - **Sí:** tirada de 3 posiciones fijada en el código, en el orden dado por el usuario (1: PRESENTE, 2: PASADO, 3: FUTURO). La selección y creación de tiradas es del administrador.
+
+**Durante la implementación:**
+
+- **Sí:** cada hueco muestra su número de orden centrado como fondo, en tono tenue; la carta colocada lo cubre al llenarse (petición del usuario durante el Paso 1).
+- **Sí:** reparto en la fila ajustado (petición del usuario durante el Paso 1): PRESENTE (orden 1) al centro, PASADO (orden 2) a la izquierda y FUTURO (orden 3) a la derecha. El orden de colocación del array no cambia (1: PRESENTE, 2: PASADO, 3: FUTURO).
 
 ## Qué **no** está en este spec
 
