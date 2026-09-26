@@ -201,6 +201,33 @@
       color: rgba(255, 255, 255, 0.28);
     }
 
+    /* Carta colocada en un hueco: la cima del mazo en miniatura, con el
+       dorso o la cara (el nombre) según la orientación con la que se
+       colocó; cubre el número de orden de fondo */
+    .hueco .mini-carta {
+      position: absolute;
+      inset: 0;
+      border-radius: 8px;
+      border: 2px solid #5a7ec4; /* mismo borde que el dorso del mazo */
+      background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: calc(var(--alto-hueco) * 0.1);
+      letter-spacing: 0.04em;
+      padding: 6%;
+      user-select: none;
+    }
+
+    /* Colocada boca arriba: la cara con el nombre de la carta centrado */
+    .hueco .mini-carta.boca-arriba {
+      background: #f2ecd8; /* misma cara que el mazo */
+      border-color: #b3a97a;
+      color: #1a1a24;
+    }
+
     /* Etiqueta de la posición, centrada bajo el hueco */
     .hueco .etiqueta {
       position: absolute;
@@ -232,7 +259,7 @@
         ref="cartaRef"
         class="carta"
         :class="{ 'arrastrando': estaArrastrando, 'sin-transicion': sinTransicion }"
-        :style="{ transform: `translateX(${deslizamiento}px) rotateY(${giro}deg)` }"
+        :style="{ transform: `translate(${deslizamientoX}px, ${deslizamientoY}px) rotateY(${giro}deg)` }"
         @transitionend="alTerminarTransicion">
         <div class="dorso"></div>
         <div class="cara">{{ cima }}</div>
@@ -267,6 +294,14 @@
           }">
           <!-- Número de orden de la posición, centrado como fondo del hueco -->
           <div class="numero">{{ indice + 1 }}</div>
+          <!-- Carta colocada: el dorso o la cara con su nombre, según la
+               orientación con la que se colocó; cubre el número de fondo -->
+          <div
+            v-if="posicion.carta"
+            class="mini-carta"
+            :class="{ 'boca-arriba': posicion.carta.bocaArriba }">
+            {{ posicion.carta.bocaArriba ? posicion.carta.nombre : '' }}
+          </div>
           <!-- Etiqueta de la posición, bajo el hueco -->
           <div class="etiqueta">{{ posicion.nombre }}</div>
         </div>
@@ -370,11 +405,12 @@
         const posicionActiva = computed(() =>
           tirada.value.posiciones.find((posicion) => posicion.carta === null) ?? null);
 
-        // Salida de la cima al completar el gesto izquierda: la carta no
-        // regresa con el puntero, sigue su camino hacia afuera por la
-        // izquierda (va al fondo del mazo, que no se ve)
+        // Salida de la cima al completar un gesto: la carta no regresa
+        // con el puntero, sigue su camino hacia afuera de la pantalla por
+        // la izquierda (va al fondo del mazo, que no se ve) o por arriba
+        // (se coloca en la posición activa de la tirada)
         const saliendo = ref(false);
-        const salidaX = ref(0); // px, negativo: fuera de pantalla a la izquierda
+        const salida = ref({ x: 0, y: 0 }); // px, negativos: fuera de pantalla
 
         // Desactiva la transición un instante para recolocar la cima en el
         // centro sin que se la vea regresar (ya está fuera de pantalla)
@@ -391,12 +427,17 @@
           return bocaArriba.value ? 180 : 0;
         });
 
-        // Deslizamiento horizontal de la carta: acompaña al puntero mientras
-        // se arrastra hacia la izquierda; al completar el gesto, sigue su
-        // camino hacia afuera de la pantalla; en reposo, 0 (centrada)
-        const deslizamiento = computed(() => {
-          if (saliendo.value) return salidaX.value;
+        // Deslizamiento de la carta: acompaña al puntero mientras se arrastra
+        // hacia la izquierda (la vista previa vertical llega en el Paso 3);
+        // al completar un gesto, sigue su camino hacia afuera de la pantalla;
+        // en reposo, 0 (centrada)
+        const deslizamientoX = computed(() => {
+          if (saliendo.value) return salida.value.x;
           return (estaArrastrando.value && posX.value < 0) ? posX.value : 0;
+        });
+        const deslizamientoY = computed(() => {
+          if (saliendo.value) return salida.value.y;
+          return 0;
         });
 
         // Cuando la cima termina de salir de pantalla, se recoloca en el
@@ -414,14 +455,20 @@
           });
         };
 
-        // Ancho real de la carta y umbral del gesto (25% del ancho)
+        // Tamaño real de la carta y umbrales de los gestos: horizontal
+        // 25% del ancho, vertical 25% del alto
         const anchoCarta = ref(0);
+        const altoCarta = ref(0);
         const umbral = computed(() => anchoCarta.value * 0.25);
+        const umbralVertical = computed(() => altoCarta.value * 0.25);
 
         onMounted(() => {
           // Medimos el ancho real de la carta para calcular el umbral del gesto;
           // lo repetimos al redimensionar la ventana (la carta escala con ella)
-          const medirCarta = () => { anchoCarta.value = cartaRef.value.offsetWidth; };
+          const medirCarta = () => {
+            anchoCarta.value = cartaRef.value.offsetWidth;
+            altoCarta.value = cartaRef.value.offsetHeight;
+          };
           medirCarta();
           window.addEventListener('resize', medirCarta);
 
@@ -450,17 +497,34 @@
                   posY.value = 0;
                   return;
                 }
-                // Al soltar, el gesto se completa si el desplazamiento
-                // horizontal supera el umbral (25% del ancho de la carta).
-                if (posX.value <= -umbral.value) {
+                // Desplazamiento normalizado de cada gesto respecto a su
+                // umbral: llega a 1 justo en el umbral. Gana el eje
+                // dominante (el de mayor desplazamiento); en el empate
+                // exacto gana el vertical (arriba)
+                const arriba = -posY.value / umbralVertical.value;
+                const izquierda = -posX.value / umbral.value;
+                const derecha = posX.value / umbral.value;
+                if (arriba >= 1 && arriba >= izquierda && arriba >= derecha && posicionActiva.value) {
+                  // Gesto arriba: la cima se coloca en la posición activa
+                  // de la tirada con la cara si estaba boca arriba o el dorso
+                  // si estaba boca abajo; la carta sale del mazo (no pasa al
+                  // fondo) y sigue su camino hacia afuera por arriba
+                  posicionActiva.value.carta = {
+                    nombre: mazo.value.shift(),
+                    bocaArriba: bocaArriba.value,
+                  };
+                  bocaArriba.value = false; // la nueva cima aparece con el dorso
+                  saliendo.value = true;
+                  salida.value = { x: 0, y: -(window.innerHeight + altoCarta.value) };
+                } else if (izquierda >= 1 && izquierda >= derecha) {
                   // Gesto izquierda: la cima pasa al fondo del mazo y la
                   // siguiente ocupa la cima con el dorso; la carta saliente
                   // sigue su camino hacia afuera por la izquierda
                   mazo.value.push(mazo.value.shift());
                   bocaArriba.value = false;
                   saliendo.value = true;
-                  salidaX.value = -(window.innerWidth + anchoCarta.value);
-                } else if (posX.value >= umbral.value) {
+                  salida.value = { x: -(window.innerWidth + anchoCarta.value), y: 0 };
+                } else if (derecha >= 1) {
                   // Gesto derecha: alterna entre dorso y cara
                   bocaArriba.value = !bocaArriba.value;
                 }
@@ -488,7 +552,8 @@
           tirada,
           posicionActiva,
           giro,
-          deslizamiento,
+          deslizamientoX,
+          deslizamientoY,
           sinTransicion,
           alTerminarTransicion
         };
