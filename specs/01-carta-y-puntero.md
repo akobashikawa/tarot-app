@@ -1,6 +1,6 @@
 # SPEC 01 — Carta y puntero
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** Ninguna
 > **Fecha:** 2026-09-26
 > **Objetivo:** Mostrar una carta a pantalla completa con el puntero circular arrastrable al centro, que regresa a su posición al soltarse y muestra sus coordenadas en una zona fija inferior.
@@ -56,16 +56,16 @@ Convenciones:
 
 ## Criterios de aceptación
 
-- [ ] Al abrir `index.html`, la carta del dorso aparece centrada, con proporción 8:13, sin deformarse ni recortarse, tanto en ventana horizontal como vertical.
-- [ ] El puntero circular aparece en el centro exacto de la pantalla, sobre la carta.
-- [ ] La carta no es arrastrable (el prototipo fue reemplazado).
-- [ ] El puntero se puede arrastrar con ratón y con táctil.
-- [ ] Mientras se arrastra, la zona inferior muestra las coordenadas actualizándose en tiempo real.
-- [ ] El origen de las coordenadas es (0, 0) en la posición de reposo del puntero.
-- [ ] Al soltar, el puntero regresa al centro con animación suave y la zona vuelve a mostrar (0, 0).
-- [ ] En móvil, arrastrar el puntero no hace scroll de la página (`touch-action: none`).
-- [ ] No hay errores en la consola del navegador.
-- [ ] Identificadores, comentarios y UI en español.
+- [x] Al abrir `index.html`, la carta del dorso aparece centrada, con proporción 8:13, sin deformarse ni recortarse, tanto en ventana horizontal como vertical.
+- [x] El puntero circular aparece en el centro exacto de la pantalla, sobre la carta.
+- [x] La carta no es arrastrable (el prototipo fue reemplazado).
+- [x] El puntero se puede arrastrar con ratón y con táctil.
+- [x] Mientras se arrastra, la zona inferior muestra las coordenadas actualizándose en tiempo real.
+- [x] El origen de las coordenadas es (0, 0) en la posición de reposo del puntero.
+- [x] Al soltar, el puntero regresa al centro con animación suave y la zona vuelve a mostrar (0, 0).
+- [x] En móvil, arrastrar el puntero no hace scroll de la página (`touch-action: none`).
+- [x] No hay errores en la consola del navegador.
+- [x] Identificadores, comentarios y UI en español.
 
 ## Decisiones
 
