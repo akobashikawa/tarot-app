@@ -118,6 +118,24 @@
   <script>
     const { createApp, ref, computed, onMounted } = Vue;
 
+    // Nombres de las 78 cartas; la cara muestra el nombre como texto centrado
+    const NOMBRES_MAYORES = [
+      '0: EL LOCO', 'I: EL MAGO', 'II: LA SACERDOTISA', 'III: LA EMPERATRIZ',
+      'IV: EL EMPERADOR', 'V: EL SUMO SACERDOTE', 'VI: LOS ENAMORADOS', 'VII: EL CARRO',
+      'VIII: LA JUSTICIA', 'IX: EL ERMITAÑO', 'X: LA RUEDA DE LA FORTUNA',
+      'XI: LA FUERZA', 'XII: EL COLGADO', 'XIII: LA MUERTE', 'XIV: LA TEMPLANZA',
+      'XV: EL DIABLO', 'XVI: LA TORRE', 'XVII: LA ESTRELLA', 'XVIII: LA LUNA',
+      'XIX: EL SOL', 'XX: EL JUICIO', 'XXI: EL MUNDO',
+    ];
+    const PALOS = ['ESPADAS', 'BASTOS', 'COPAS', 'OROS'];
+    const NUMEROS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10',
+                     'PAJE', 'CABALLO', 'REINA', 'REY'];
+    // 22 mayores + 4 palos × 14 menores: 'ESPADAS 1' … 'OROS REY'
+    const MAZO = [
+      ...NOMBRES_MAYORES,
+      ...PALOS.flatMap(palo => NUMEROS.map(numero => `${palo} ${numero}`)),
+    ];
+
     createApp({
       setup() {
         // Referencia al elemento DOM del puntero: el único elemento arrastrable
@@ -134,6 +152,13 @@
         // Coordenadas para la zona inferior, en píxeles y sin decimales
         const coordX = computed(() => Math.round(posX.value));
         const coordY = computed(() => Math.round(posY.value));
+
+        // Mazo: la cima es mazo[0]; avanzar mueve la cima al fondo (ciclo infinito)
+        const mazo = ref([...MAZO]);
+        // ¿Se muestra la cara de la carta en la cima? (false = dorso)
+        const bocaArriba = ref(false);
+        // Carta en la cima del mazo
+        const cima = computed(() => mazo.value[0]);
 
         onMounted(() => {
           // Inicializamos interact en el elemento del puntero: el único arrastrable
@@ -169,7 +194,10 @@
           posY,
           estaArrastrando,
           coordX,
-          coordY
+          coordY,
+          mazo,
+          bocaArriba,
+          cima
         };
       }
     }).mount('#app');
