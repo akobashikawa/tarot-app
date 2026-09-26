@@ -40,13 +40,53 @@
       background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
       border-radius: 12px;
       border: 2px solid #5a7ec4;
-      color: white;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      font-size: 1.5rem;
-      font-weight: bold;
       box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+    }
+
+    /* Puntero: círculo arrastrable flotando en el centro exacto de la pantalla */
+    .puntero {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      /* Presencia discreta: relleno semitransparente y borde sutil */
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      transform: translate(-50%, -50%);
+      z-index: 10;
+
+      /* VITAL: sin esto, el navegador interpreta el arrastre como scroll en móvil */
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+
+      /* Regreso al centro tipo resorte (reutilizado del prototipo) */
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    /* Clase que se aplica SOLO mientras el puntero está agarrado */
+    .puntero.arrastrando {
+      cursor: grabbing;
+      transition: none; /* Sin transición para seguir al dedo/ratón sin retardo */
+      background: rgba(255, 255, 255, 0.25); /* Se ilumina un poco al agarrarlo */
+    }
+
+    /* Zona fija inferior: coordenadas del puntero en tiempo real */
+    .zona-coordenadas {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      text-align: center;
+      padding: 8px 0;
+      background: rgba(26, 26, 36, 0.5); /* Fondo tenue para leer sobre la carta */
+      color: rgba(255, 255, 255, 0.75);
+      font-family: monospace;
+      font-size: 0.9rem;
+      user-select: none;
+      z-index: 20;
     }
   </style>
 </head>
@@ -54,10 +94,20 @@
 
   <!-- Contenedor de Vue -->
   <div id="app">
-    <!-- La carta es fondo estático en esta fase: no se arrastra ni responde a gestos.
-         Conservamos la ref para que el draggable del prototipo no dé errores
-         hasta que el Paso 3 lo traslade al puntero. -->
-    <div ref="cartaRef" class="carta">Dorso</div>
+    <!-- La carta es fondo estático en esta fase: no se arrastra ni responde a gestos -->
+    <div class="carta"></div>
+
+    <!-- Puntero: círculo arrastrable en el centro exacto de la pantalla, sobre la carta.
+         El transform combina el centrado (-50%, -50%) con el desplazamiento (posX, posY). -->
+    <div
+      ref="punteroRef"
+      class="puntero"
+      :class="{ 'arrastrando': estaArrastrando }"
+      :style="{ transform: `translate(-50%, -50%) translate(${posX}px, ${posY}px)` }">
+    </div>
+
+    <!-- Zona fija inferior: coordenadas del puntero en tiempo real -->
+    <div class="zona-coordenadas">({{ coordX }}, {{ coordY }})</div>
   </div>
 
   <!-- Vue 3 vía CDN -->
@@ -66,47 +116,46 @@
   <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
 
   <script>
-    const { createApp, ref, onMounted } = Vue;
+    const { createApp, ref, computed, onMounted } = Vue;
 
     createApp({
       setup() {
-        // Referencia al elemento DOM de la carta
-        const cartaRef = ref(null);
+        // Referencia al elemento DOM del puntero: el único elemento arrastrable
+        const punteroRef = ref(null);
         
-        // Coordenadas reactivas
-        const posX = ref(0);
-        const posY = ref(0);
+        // Posición del puntero como desplazamiento desde el centro de la pantalla.
+        // El origen (0, 0) es su posición de reposo.
+        const posX = ref(0); // px, eje horizontal (positivo hacia la derecha)
+        const posY = ref(0); // px, eje vertical (positivo hacia abajo)
         
         // Estado visual
         const estaArrastrando = ref(false);
 
+        // Coordenadas para la zona inferior, en píxeles y sin decimales
+        const coordX = computed(() => Math.round(posX.value));
+        const coordY = computed(() => Math.round(posY.value));
+
         onMounted(() => {
-          // Inicializamos interact en el elemento de la carta
-          interact(cartaRef.value).draggable({
-            // Habilita un poco de inercia al soltar (se siente más natural)
-            inertia: true, 
-            
+          // Inicializamos interact en el elemento del puntero: el único arrastrable
+          interact(punteroRef.value).draggable({
+            // Sin inercia: al soltar, el puntero regresa al centro de inmediato
+            // y la transición tipo resorte de .puntero anima ese regreso.
             listeners: {
               start(event) {
-                // Al tocar/hacer clic
+                // Al tocar/hacer clic sobre el puntero
                 estaArrastrando.value = true;
               },
               move(event) {
-                // event.dx y event.dy son la diferencia de movimiento 
-                // desde el último cuadro (frame). Los sumamos a nuestra posición.
+                // event.dx y event.dy son la diferencia de movimiento desde el
+                // último evento. Los sumamos para que el puntero siga al
+                // dedo/ratón sin retardo.
                 posX.value += event.dx;
                 posY.value += event.dy;
               },
               end(event) {
-                // Al soltar
+                // Al soltar: el puntero vuelve a su posición de reposo,
+                // el origen de coordenadas (0, 0).
                 estaArrastrando.value = false;
-                
-                // Aquí es donde entraría tu lógica:
-                // ¿Está cerca de una esquina? -> Muestra ícono.
-                // ¿Fue un gesto a un borde? -> Lanza la carta.
-                
-                // Por ahora, simulamos el comportamiento que mencionaste: 
-                // la carta vuelve a su posición neutral.
                 posX.value = 0;
                 posY.value = 0;
               }
@@ -115,10 +164,12 @@
         });
 
         return {
-          cartaRef,
+          punteroRef,
           posX,
           posY,
-          estaArrastrando
+          estaArrastrando,
+          coordX,
+          coordY
         };
       }
     }).mount('#app');
