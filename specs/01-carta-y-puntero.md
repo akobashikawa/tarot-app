@@ -77,6 +77,13 @@ Convenciones:
 - **Sí:** regreso al centro reutilizando la transición tipo resorte del prototipo (`cubic-bezier` con overshoot), desactivada durante el arrastre.
 - **Sí:** instalar solo el workflow `spec` + `spec-impl` a nivel proyecto. **No:** skill `vue-best-practices`; el prototipo y `AGENTS.md` ya fijan las pautas de código para esta app de archivo único.
 
+**Durante la implementación:**
+
+- **Sí:** sin inercia (se eliminó `inertia: true` del prototipo): el regreso al centro debe ser inmediato al soltar y la animación la aporta la transición tipo resorte de `.puntero`; la inercia pelearía contra el reset a (0, 0).
+- **Sí:** usar `dvh` en lugar de `vh` para dimensionar la carta: en escritorio es equivalente y en móvil evita que la barra de direcciones recorte la carta.
+- **Sí:** eliminar el texto «Dorso» de la carta: era una etiqueta del prototipo; la carta queda como dorso puramente visual.
+- **Sí:** zona de coordenadas con formato `(X, Y)` (píxeles, sin unidades ni decimales) y puntero de 48px, tamaño cómodo para el táctil.
+
 ## Qué **no** está en este spec
 
 - Gestos hacia esquinas y bordes, ni iconos de acceso a otras zonas.
