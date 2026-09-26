@@ -253,9 +253,9 @@
       <div class="carta carta-siguiente"><div class="dorso"></div></div>
 
       <!-- Carta en la cima del mazo: contenedor 3D con dorso y cara.
-           Durante el arrastre acompaña al puntero (deslizamiento a la izquierda
-           y hacia arriba, rotación progresiva a la derecha); bocaArriba fija
-           el giro en reposo. -->
+           Durante el arrastre acompaña al puntero (deslizamiento a la
+           izquierda, la derecha y hacia arriba); bocaArriba fija el giro
+           en reposo. -->
       <div
         ref="cartaRef"
         class="carta"
@@ -263,7 +263,9 @@
         :style="{ transform: `translate(${deslizamientoX}px, ${deslizamientoY}px) rotateY(${giro}deg)` }"
         @transitionend="alTerminarTransicion">
         <div class="dorso"></div>
-        <div class="cara">{{ cima }}</div>
+        <!-- La cara muestra la carta que sale de pantalla mientras saliendo
+             (la que se estaba viendo), no el texto de la nueva cima -->
+        <div class="cara">{{ saliendo ? nombreSaliente : cima }}</div>
       </div>
     </div>
 
@@ -416,32 +418,32 @@
 
         // Salida de la cima al completar un gesto: la carta no regresa
         // con el puntero, sigue su camino hacia afuera de la pantalla por
-        // la izquierda (va al fondo del mazo, que no se ve) o por arriba
-        // (se coloca en la posición activa de la tirada)
+        // la izquierda o la derecha (va al fondo del mazo o deja paso a
+        // la carta del fondo) o por arriba (se coloca en la posición
+        // activa de la tirada)
         const saliendo = ref(false);
-        const salida = ref({ x: 0, y: 0 }); // px, negativos: fuera de pantalla
+        // px, fuera de pantalla: x negativa (izquierda), x positiva (derecha), y negativa (arriba)
+        const salida = ref({ x: 0, y: 0 });
+        // Nombre de la cima que sale de pantalla: mientras saliendo, la
+        // cara de la saliente renderiza este nombre (la carta que se
+        // estaba viendo) y no el de la nueva cima
+        const nombreSaliente = ref('');
 
         // Desactiva la transición un instante para recolocar la cima en el
         // centro sin que se la vea regresar (ya está fuera de pantalla)
         const sinTransicion = ref(false);
 
-        // Grados de rotación Y de la carta. En reposo: 0 con el dorso,
-        // 180 con la cara. Durante un arrastre a la derecha, la carta se va
-        // volteando progresivamente hacia el lado contrario (umbral = giro completo)
-        const giro = computed(() => {
-          if (estaArrastrando.value && posX.value > 0 && umbral.value > 0) {
-            const progreso = Math.min(posX.value / umbral.value, 1);
-            return bocaArriba.value ? 180 - progreso * 180 : progreso * 180;
-          }
-          return bocaArriba.value ? 180 : 0;
-        });
+        // Grados de rotación Y de la carta. En reposo: 0 con el dorso, 180
+        // con la cara. La vista previa progresiva del volteo pasa al gesto
+        // abajo (Paso 2): derecha ahora acompaña deslizándose (navegación)
+        const giro = computed(() => bocaArriba.value ? 180 : 0);
 
         // Deslizamiento de la carta: acompaña al puntero mientras se arrastra
-        // hacia la izquierda o hacia arriba; al completar un gesto, sigue su
-        // camino hacia afuera de la pantalla; en reposo, 0 (centrada)
+        // hacia la izquierda, la derecha o arriba; al completar un gesto,
+        // sigue su camino hacia afuera de la pantalla; en reposo, 0 (centrada)
         const deslizamientoX = computed(() => {
           if (saliendo.value) return salida.value.x;
-          return (estaArrastrando.value && posX.value < 0) ? posX.value : 0;
+          return estaArrastrando.value ? posX.value : 0;
         });
         const deslizamientoY = computed(() => {
           if (saliendo.value) return salida.value.y;
@@ -517,6 +519,7 @@
                   // de la tirada con la cara si estaba boca arriba o el dorso
                   // si estaba boca abajo; la carta sale del mazo (no pasa al
                   // fondo) y sigue su camino hacia afuera por arriba
+                  nombreSaliente.value = mazo.value[0]; // la carta que se coloca
                   posicionActiva.value.carta = {
                     nombre: mazo.value.shift(),
                     bocaArriba: bocaArriba.value,
@@ -528,13 +531,22 @@
                   // Gesto izquierda: la cima pasa al fondo del mazo y la
                   // siguiente ocupa la cima con el dorso; la carta saliente
                   // sigue su camino hacia afuera por la izquierda
+                  nombreSaliente.value = mazo.value[0]; // la carta que se avanza
                   mazo.value.push(mazo.value.shift());
                   bocaArriba.value = false;
                   saliendo.value = true;
                   salida.value = { x: -(window.innerWidth + anchoCarta.value), y: 0 };
                 } else if (derecha >= 1) {
-                  // Gesto derecha: alterna entre dorso y cara
-                  bocaArriba.value = !bocaArriba.value;
+                  // Gesto derecha: la carta del fondo del mazo pasa a ocupar
+                  // la cima (rotación inversa: navegación hacia atrás, espejo
+                  // del gesto izquierda). La saliente se voltea al dorso
+                  // mientras sale por la derecha (toda carta que entra en el
+                  // mazo queda boca abajo) y la nueva cima aparece con el dorso
+                  nombreSaliente.value = mazo.value[0]; // la carta que se estaba viendo
+                  mazo.value.unshift(mazo.value.pop());
+                  bocaArriba.value = false;
+                  saliendo.value = true;
+                  salida.value = { x: window.innerWidth + anchoCarta.value, y: 0 };
                 }
                 // En cualquier caso, el puntero vuelve a su posición de
                 // reposo, el origen de coordenadas (0, 0).
@@ -560,6 +572,8 @@
           tirada,
           posicionActiva,
           estadoTirada,
+          saliendo,
+          nombreSaliente,
           giro,
           deslizamientoX,
           deslizamientoY,
