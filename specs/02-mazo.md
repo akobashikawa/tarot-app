@@ -1,6 +1,6 @@
 # SPEC 02 — El mazo y los gestos horizontales
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01
 > **Fecha:** 2026-09-26
 > **Objetivo:** Construir el mazo de 78 cartas y los dos gestos horizontales sobre la pantalla de SPEC 01: deslizar a la izquierda avanza a la siguiente carta (que sale con el dorso) y deslizar a la derecha voltea la carta entre dorso y cara con animación 3D.
@@ -71,22 +71,22 @@ Convenciones:
 
 ## Criterios de aceptación
 
-- [ ] El mazo contiene exactamente 78 nombres: 22 mayores + 4 palos × 14 (1–10, PAJE, CABALLO, REINA, REY).
-- [ ] Al abrir `index.html`, se ve el dorso de la cima centrado, 8:13, igual que en SPEC 01.
-- [ ] Deslizar el puntero a la izquierda más del 25% del ancho: la cima pasa al fondo y la siguiente aparece con su dorso.
-- [ ] Tras la última carta del mazo, la primera vuelve a ocupar la cima (ciclo infinito).
-- [ ] Deslizar a la derecha más del 25%: la carta se voltea 3D y muestra su cara con el texto centrado (p. ej. «I: EL MAGO»).
-- [ ] Con la carta boca arriba, deslizar de nuevo a la derecha la devuelve al dorso.
-- [ ] Al completar el gesto izquierda, la cima sale de la pantalla por la izquierda en lugar de regresar con el puntero, y la siguiente ya ocupa la cima.
-- [ ] Tras avanzar (izquierda), la nueva cima siempre aparece con el dorso.
-- [ ] Durante el arrastre, la carta acompaña al puntero: se desliza a la izquierda o se va volteando a la derecha.
-- [ ] Al deslizar a la izquierda, el dorso de la carta siguiente se asoma bajo la cima en movimiento.
-- [ ] Al soltar antes del umbral, la carta regresa animada a dorso/centro y el puntero vuelve a (0, 0).
-- [ ] La zona de coordenadas sigue mostrando el desplazamiento en tiempo real y (0, 0) en reposo.
-- [ ] La zona de coordenadas muestra, junto a las coordenadas, el nombre de la carta en la cima del mazo.
-- [ ] En móvil, el gesto no hace scroll de la página (`touch-action: none`).
-- [ ] No hay errores en la consola del navegador.
-- [ ] Identificadores, comentarios y UI en español.
+- [x] El mazo contiene exactamente 78 nombres: 22 mayores + 4 palos × 14 (1–10, PAJE, CABALLO, REINA, REY).
+- [x] Al abrir `index.html`, se ve el dorso de la cima centrado, 8:13, igual que en SPEC 01.
+- [x] Deslizar el puntero a la izquierda más del 25% del ancho: la cima pasa al fondo y la siguiente aparece con su dorso.
+- [x] Tras la última carta del mazo, la primera vuelve a ocupar la cima (ciclo infinito).
+- [x] Deslizar a la derecha más del 25%: la carta se voltea 3D y muestra su cara con el texto centrado (p. ej. «I: EL MAGO»).
+- [x] Con la carta boca arriba, deslizar de nuevo a la derecha la devuelve al dorso.
+- [x] Al completar el gesto izquierda, la cima sale de la pantalla por la izquierda en lugar de regresar con el puntero, y la siguiente ya ocupa la cima.
+- [x] Tras avanzar (izquierda), la nueva cima siempre aparece con el dorso.
+- [x] Durante el arrastre, la carta acompaña al puntero: se desliza a la izquierda o se va volteando a la derecha.
+- [x] Al deslizar a la izquierda, el dorso de la carta siguiente se asoma bajo la cima en movimiento.
+- [x] Al soltar antes del umbral, la carta regresa animada a dorso/centro y el puntero vuelve a (0, 0).
+- [x] La zona de coordenadas sigue mostrando el desplazamiento en tiempo real y (0, 0) en reposo.
+- [x] La zona de coordenadas muestra, junto a las coordenadas, el nombre de la carta en la cima del mazo.
+- [x] En móvil, el gesto no hace scroll de la página (`touch-action: none`).
+- [x] No hay errores en la consola del navegador.
+- [x] Identificadores, comentarios y UI en español.
 
 ## Decisiones
 
