@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prototipo Carta Tarot - Vue + Interact.js</title>
+  <style>
+    /* Reseteo básico para ocupar toda la pantalla */
+    body, html {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: #1a1a24; /* Un tono oscuro de fondo */
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden; /* Evita el scroll al arrastrar */
+      font-family: sans-serif;
+    }
+
+    /* Diseño de la carta */
+    .carta {
+      width: 160px;
+      height: 280px;
+      background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
+      border-radius: 12px;
+      border: 2px solid #5a7ec4;
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 1.5rem;
+      font-weight: bold;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+      position: absolute;
+      
+      /* ESTO ES VITAL: Evita que el navegador intente hacer scroll en móviles */
+      touch-action: none; 
+      user-select: none;
+      cursor: grab;
+
+      /* Transición suave para cuando la carta regresa a su lugar */
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    /* Clase que se aplica SOLO mientras tienes la carta agarrada */
+    .carta.arrastrando {
+      cursor: grabbing;
+      transition: none; /* Quitamos la transición para que siga al puntero al milímetro */
+      box-shadow: 0 25px 40px rgba(0,0,0,0.6);
+      border-color: #f6d365; /* Se ilumina un poco al agarrarla */
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Contenedor de Vue -->
+  <div id="app">
+    <!-- 
+      Usamos estilos en línea reactivos para posicionar la carta.
+      La clase 'arrastrando' se activa mediante el estado de Vue.
+    -->
+    <div 
+      ref="cartaRef" 
+      class="carta" 
+      :class="{ 'arrastrando': estaArrastrando }"
+      :style="{ transform: `translate(${posX}px, ${posY}px)` }">
+      Dorso
+    </div>
+  </div>
+
+  <!-- Vue 3 vía CDN -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <!-- Interact.js vía CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
+
+  <script>
+    const { createApp, ref, onMounted } = Vue;
+
+    createApp({
+      setup() {
+        // Referencia al elemento DOM de la carta
+        const cartaRef = ref(null);
+        
+        // Coordenadas reactivas
+        const posX = ref(0);
+        const posY = ref(0);
+        
+        // Estado visual
+        const estaArrastrando = ref(false);
+
+        onMounted(() => {
+          // Inicializamos interact en el elemento de la carta
+          interact(cartaRef.value).draggable({
+            // Habilita un poco de inercia al soltar (se siente más natural)
+            inertia: true, 
+            
+            listeners: {
+              start(event) {
+                // Al tocar/hacer clic
+                estaArrastrando.value = true;
+              },
+              move(event) {
+                // event.dx y event.dy son la diferencia de movimiento 
+                // desde el último cuadro (frame). Los sumamos a nuestra posición.
+                posX.value += event.dx;
+                posY.value += event.dy;
+              },
+              end(event) {
+                // Al soltar
+                estaArrastrando.value = false;
+                
+                // Aquí es donde entraría tu lógica:
+                // ¿Está cerca de una esquina? -> Muestra ícono.
+                // ¿Fue un gesto a un borde? -> Lanza la carta.
+                
+                // Por ahora, simulamos el comportamiento que mencionaste: 
+                // la carta vuelve a su posición neutral.
+                posX.value = 0;
+                posY.value = 0;
+              }
+            }
+          });
+        });
+
+        return {
+          cartaRef,
+          posX,
+          posY,
+          estaArrastrando
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>

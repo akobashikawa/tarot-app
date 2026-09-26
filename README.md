@@ -1,0 +1,64 @@
+# Tarot app
+Baraja de tarot virtual.
+
+## Ventanas
+- Aparece la ventana principal la cual ocupa toda el area visible.
+- Encima de la ventana principal, flota una ventana secundaria pequeña, con fondo difuminado, que se puede mover, redimensionar, ampliar, o minimizar como un icono.
+- Cuando una ventana secundaria se amplia, pasa a ocupar toda el area visible y la que era la ventana principal pasa a flotar encima más pequeña.
+- La ventana principal es ocupada por la pantalla del mazo activo.
+- La ventana secundaria es ocupada por la pantalla de la tirada activa.
+
+## Guía
+- La primera vez, se muestra el puntero iluminado, emitiendo ondas sutiles y un globo informativo con la opción de hacer el onboarding
+
+## Puntero
+- El puntero es un icono que flota discretamente en una posición determinada y es el que se arrastra para hacer los gestos, volviendo a su posición al ser soltado.
+- Cuando el puntero se arrastra hacia las esquinas, se visualizan iconos que permiten acceder a otras zonas de la aplicación.
+	- En la esquina inferior derecha, para la administración.
+	- En la esquina superior derecha, para más información contextual.
+	- En la esquina inferior izquierda, escape, o volver un paso atrás.
+	- La visualización previa del icono ayuda a asegurar la opción deseada.
+- Gestos
+	- Las cartas se deslizan siguiendo el movimiento del puntero, iluminando el borde del lado hacia el que se dirigen, entonces se pueden soltarlo para completar el gesto.
+	- Si el puntero cambia de dirección hacia una esquina, la iluminación del borde se apaga, la carta vuelve a su posición neutral y se muestra el icono hacia el que dirige, entonces puede soltarlo para completar el gesto.
+	- Si el puntero cambia de dirección hacia un borde, la carta se desliza para volver a acompañar al puntero, y la iluminación del borde se enciende, entonces puede soltarlo para completar el gesto.
+- Cuando pasa mucho tiempo sin moverse, el aspecto del puntero empieza a cambiar
+	- Primero empieza a iluminarse
+	- Luego empieza a emitir ondas sutiles
+	- Luego muestra la guía
+
+## Pantalla del mazo
+- Se ve el diseño del dorso de la carta que está encima del mazo activo.
+	- El mazo activo por default son las 78 cartas pero podría luego configurarse para que sea un subconjunto (arcanos mayores, arcanos menores, personalizados).
+- El mazo se manipula mediante gestos.
+	- Si el usuario desliza la carta a la izquierda, ésta pasa al fondo del mazo y la siguiente pasa a ocupar la cima.
+	- Si el usuario desliza la carta a la derecha, se muestra la cara de la carta.
+	- Si el usuario desliza la carta hacia arriba, se coloca en la siguiente posición de la tirada activa. La siguiente carta pasa a ocupar la cima del mazo.
+	- Si el usuario desliza la carta hacia abajo, se coloca en la siguiente posición de la tirada activa pero con la cara hacia arriba. La siguiente carta pasa a ocupar la cima de la baraja.
+	- Si el usuario mantiene la presión sobre el mazo durante más de 3 segundos, las cartas del mazo se barajan hasta que suelte la presión.
+- Puntero
+	- El puntero flota en el centro de la pantalla.
+- Información contextual
+	- Cuando se muestra la carta boca arriba, la información contextual muestra su significado.
+	- Cuando se muestra el dorso de la carta, la información contextual muestra una descripción del mazo usado.
+
+## Pantalla de la tirada
+- Se ven las posiciones de la tirada y las cartas que se van colocando sucesivamente.
+- Se puede hacer zoom in / zoom out y scroll.
+- Puntero
+	- El puntero flota en la parte superior central.
+- Información contextual
+	- Muestra información sobre la tirada.
+
+## Administrador
+- Permite crear nuevos mazos, copiarlos, editarlos, y seleccionar el mazo activo
+- Permite crear nuevas tiradas, copiarlas, editarlas, y seleccionar la tirada activa 
+- Permite indicar la pantalla que ocupa la ventana principal y la secundaria al inicio
+- Permite configurar la aplicación: tema (colores, fuentes, modo claro/oscuro), animaciones, sonido, aspecto del puntero
+- Puntero
+	- El puntero se libera para comportarse como un puntero de mouse normal
+
+## Arquitectura
+- El objetivo de esta maqueta es ir descubriendo las mecánicas de uso y cómo implementarlas.
+- HTML/CSS/JS, sin build, sin bundler y sin gestor de paquetes: se abre y funciona.
+- Vue3 vía CDN
