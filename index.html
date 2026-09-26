@@ -140,6 +140,78 @@
       user-select: none;
       z-index: 20;
     }
+
+    /* Franja superior: vista reducida de la tirada activa, superpuesta a la
+       carta (como la zona de coordenadas inferior). Solo visual en esta
+       fase: los huecos no son interactivos. */
+    .franja-tirada {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      /* Hueco: carta 8:13 en miniatura; su tamaño fija la unidad de las
+         ubicaciones de las posiciones (anchos de hueco) */
+      --alto-hueco: 12dvh;
+      --ancho-hueco: calc(var(--alto-hueco) * 8 / 13);
+      display: flex;
+      justify-content: center; /* ubicación absoluta de la tirada: centrada en la franja */
+      padding: 8px 0;
+      background: rgba(26, 26, 36, 0.5); /* mismo fondo tenue que la zona inferior */
+      user-select: none;
+      z-index: 20;
+      pointer-events: none; /* no interfiere con el puntero ni sus arrastres */
+    }
+
+    /* Lienzo de la tirada dentro de la franja: las posiciones se colocan
+       absolutas respecto a él (la ubicación de la tirada) */
+    .tirada-vista {
+      position: relative;
+      width: calc(var(--ancho-hueco) * 3.5); /* margen alrededor de los 3 huecos */
+      height: calc(var(--alto-hueco) + 2.4em); /* hueco + etiqueta debajo */
+    }
+
+    /* Hueco de una posición: carta 8:13 en miniatura, centrado sobre su
+       ubicación (left/top inline, relativos a la tirada, en anchos de hueco) */
+    .hueco {
+      position: absolute;
+      width: var(--ancho-hueco);
+      height: var(--alto-hueco);
+      transform: translateX(-50%); /* centra el hueco sobre su ubicación */
+      border-radius: 8px;
+      border: 2px dashed rgba(255, 255, 255, 0.35); /* vacío: contorno tenue */
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    /* Hueco de la posición activa: resaltado (recibe la próxima carta) */
+    .hueco.activa {
+      border-color: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
+    }
+
+    /* Número de orden de la posición, centrado como fondo del hueco
+       (la carta colocada lo cubrirá al llenarse) */
+    .hueco .numero {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: calc(var(--alto-hueco) * 0.4);
+      color: rgba(255, 255, 255, 0.28);
+    }
+
+    /* Etiqueta de la posición, centrada bajo el hueco */
+    .hueco .etiqueta {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+    }
   </style>
 </head>
 <body>
@@ -176,6 +248,31 @@
       :style="{ transform: `translate(-50%, -50%) translate(${posX}px, ${posY}px)` }">
     </div>
 
+    <!-- Franja superior: vista reducida de la tirada activa, superpuesta a la
+         carta (como la zona de coordenadas inferior). La ubicación de la
+         tirada es absoluta (centrada en la franja) y la de cada posición
+         relativa a ella, en anchos de hueco. -->
+    <div class="franja-tirada">
+      <div class="tirada-vista">
+        <!-- Cada hueco se coloca según su ubicación relativa a la tirada;
+             el de la posición activa (primera sin carta) queda resaltado -->
+        <div
+          v-for="(posicion, indice) in tirada.posiciones"
+          :key="posicion.nombre"
+          class="hueco"
+          :class="{ 'activa': posicionActiva === posicion }"
+          :style="{
+            left: `calc(50% + (${posicion.ubicacion.x} * var(--ancho-hueco)))`,
+            top: `calc(0px + (${posicion.ubicacion.y} * var(--ancho-hueco)))`,
+          }">
+          <!-- Número de orden de la posición, centrado como fondo del hueco -->
+          <div class="numero">{{ indice + 1 }}</div>
+          <!-- Etiqueta de la posición, bajo el hueco -->
+          <div class="etiqueta">{{ posicion.nombre }}</div>
+        </div>
+      </div>
+    </div>
+
     <!-- Zona fija inferior: coordenadas del puntero y carta en la cima, en tiempo real -->
     <div class="zona-coordenadas">({{ coordX }}, {{ coordY }}) · {{ cima }}</div>
   </div>
@@ -206,6 +303,36 @@
       ...PALOS.flatMap(palo => NUMEROS.map(numero => `${palo} ${numero}`)),
     ];
 
+    // Tirada activa de esta etapa: secuencia de posiciones que pueden
+    // contener cartas. La ubicación de la tirada es absoluta (centrada en
+    // la franja superior de la vista) y la de cada posición relativa a la
+    // de la tirada, en anchos de hueco (x: -1.1 queda 1.1 huecos a la
+    // izquierda del centro de la tirada).
+    const TIRADA_TIEMPO = {
+      nombre: 'PRESENTE-PASADO-FUTURO',
+      ubicacion: { x: 0, y: 0 }, // absoluta: centrada en la franja superior
+      // El orden del array es el de colocación (1: PRESENTE, 2: PASADO,
+      // 3: FUTURO); las ubicaciones los reparten en la fila: PRESENTE al
+      // centro, PASADO a la izquierda y FUTURO a la derecha
+      posiciones: [
+        { nombre: 'PRESENTE', ubicacion: { x:  0.0, y: 0 }, carta: null },
+        { nombre: 'PASADO',   ubicacion: { x: -1.1, y: 0 }, carta: null },
+        { nombre: 'FUTURO',   ubicacion: { x:  1.1, y: 0 }, carta: null },
+      ],
+    };
+
+    // Copia de una tirada para el estado: las posiciones parten vacías
+    // (carta: null) y se van llenando al colocar cartas del mazo
+    const copiarTirada = (definicion) => ({
+      nombre: definicion.nombre,
+      ubicacion: { ...definicion.ubicacion },
+      posiciones: definicion.posiciones.map((posicion) => ({
+        nombre: posicion.nombre,
+        ubicacion: { ...posicion.ubicacion },
+        carta: null, // hueco vacío hasta que se coloca una carta
+      })),
+    });
+
     // Guardamos la instancia de Vue para poder alternar bocaArriba desde la
     // consola del navegador en las pruebas manuales (p. ej. vm.bocaArriba = true)
     const vm = createApp({
@@ -234,6 +361,14 @@
         const bocaArriba = ref(false);
         // Carta en la cima del mazo
         const cima = computed(() => mazo.value[0]);
+
+        // Tirada activa: copia reactiva de TIRADA_TIEMPO; cada posición
+        // guarda la carta colocada, { nombre, bocaArriba }, o null (vacía)
+        const tirada = ref(copiarTirada(TIRADA_TIEMPO));
+        // La posición activa es la primera sin carta (recibe la próxima
+        // carta del mazo); null cuando la tirada está completa
+        const posicionActiva = computed(() =>
+          tirada.value.posiciones.find((posicion) => posicion.carta === null) ?? null);
 
         // Salida de la cima al completar el gesto izquierda: la carta no
         // regresa con el puntero, sigue su camino hacia afuera por la
@@ -350,6 +485,8 @@
           mazo,
           bocaArriba,
           cima,
+          tirada,
+          posicionActiva,
           giro,
           deslizamiento,
           sinTransicion,
