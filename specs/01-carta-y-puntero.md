@@ -1,6 +1,6 @@
 # SPEC 01 — Carta y puntero
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** Ninguna
 > **Fecha:** 2026-09-26
 > **Objetivo:** Mostrar una carta a pantalla completa con el puntero circular arrastrable al centro, que regresa a su posición al soltarse y muestra sus coordenadas en una zona fija inferior.
