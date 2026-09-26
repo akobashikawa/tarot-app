@@ -6,6 +6,10 @@
   <title>Prototipo Carta Tarot - Vue + Interact.js</title>
   <style>
     /* Reseteo básico para ocupar toda la pantalla */
+    *, *::before, *::after {
+      box-sizing: border-box; /* Los bordes cuentan dentro del ancho/alto declarado */
+    }
+
     body, html {
       margin: 0;
       padding: 0;
@@ -18,10 +22,21 @@
       font-family: sans-serif;
     }
 
-    /* Diseño de la carta */
+    /* Contenedor de Vue: centra la carta en toda la pantalla */
+    #app {
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Diseño de la carta: fondo estático, no interactiva en esta fase */
     .carta {
-      width: 160px;
-      height: 280px;
+      /* Proporción real de carta de tarot: 8 de ancho por 13 de alto,
+         ocupando el máximo espacio posible sin deformarse ni recortarse */
+      aspect-ratio: 8 / 13;
+      width: min(100vw, calc(100dvh * 8 / 13));
+      height: min(100dvh, calc(100vw * 13 / 8));
       background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
       border-radius: 12px;
       border: 2px solid #5a7ec4;
@@ -32,23 +47,6 @@
       font-size: 1.5rem;
       font-weight: bold;
       box-shadow: 0 10px 20px rgba(0,0,0,0.3);
-      position: absolute;
-      
-      /* ESTO ES VITAL: Evita que el navegador intente hacer scroll en móviles */
-      touch-action: none; 
-      user-select: none;
-      cursor: grab;
-
-      /* Transición suave para cuando la carta regresa a su lugar */
-      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
-
-    /* Clase que se aplica SOLO mientras tienes la carta agarrada */
-    .carta.arrastrando {
-      cursor: grabbing;
-      transition: none; /* Quitamos la transición para que siga al puntero al milímetro */
-      box-shadow: 0 25px 40px rgba(0,0,0,0.6);
-      border-color: #f6d365; /* Se ilumina un poco al agarrarla */
     }
   </style>
 </head>
@@ -56,17 +54,10 @@
 
   <!-- Contenedor de Vue -->
   <div id="app">
-    <!-- 
-      Usamos estilos en línea reactivos para posicionar la carta.
-      La clase 'arrastrando' se activa mediante el estado de Vue.
-    -->
-    <div 
-      ref="cartaRef" 
-      class="carta" 
-      :class="{ 'arrastrando': estaArrastrando }"
-      :style="{ transform: `translate(${posX}px, ${posY}px)` }">
-      Dorso
-    </div>
+    <!-- La carta es fondo estático en esta fase: no se arrastra ni responde a gestos.
+         Conservamos la ref para que el draggable del prototipo no dé errores
+         hasta que el Paso 3 lo traslade al puntero. -->
+    <div ref="cartaRef" class="carta">Dorso</div>
   </div>
 
   <!-- Vue 3 vía CDN -->
