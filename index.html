@@ -299,6 +299,54 @@
     .semicirculo.encendido {
       opacity: 1;
     }
+
+    /* Círculo del barajado (SPEC 05): disco alrededor del puntero (hijo
+       suyo: le acompaña en el arrastre), mismo dorado tenue de cuadrantes
+       y semicírculos (cuarto de disco = esquina, medio = lado, disco
+       completo = barajado). En reposo: invisible, del diámetro del puntero. */
+    .circulo-armado {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 48px; /* mismo diámetro que el puntero al aparecer */
+      height: 48px;
+      transform: translate(-50%, -50%); /* centrado sobre el puntero */
+      border-radius: 50%;
+      background: rgba(255, 225, 150, 0.38);
+      box-shadow: 0 0 40px rgba(255, 225, 150, 0.3);
+      opacity: 0; /* apagado: invisible hasta pulsarse */
+      /* Al cancelarse el conteo: se apaga y encoge rápido (0,2 s) */
+      transition: opacity 0.2s ease, width 0.2s ease, height 0.2s ease;
+      pointer-events: none; /* solo visual */
+    }
+
+    /* Durante el conteo (pulsado): aparece con el diámetro del puntero y
+       crece de forma acelerada (ease-in: suave al principio, cada vez más
+       rápido) hasta el disco completo (radio 88 px) a lo largo de los
+       2000 ms del conteo */
+    .circulo-armado.conteando {
+      opacity: 1;
+      width: 176px;
+      height: 176px;
+      transition: opacity 0.2s ease, width 2s ease-in, height 2s ease-in;
+    }
+
+    /* Gesto armado (2000 ms completos): disco completo y titilando hasta
+       soltar; en el modo barajado sigue titilando */
+    .circulo-armado.armado {
+      opacity: 1;
+      width: 176px;
+      height: 176px;
+      /* Con alternate, cada iteración (0,1 s) es media oscilación:
+         ciclo completo de 0,2 s ≈ 5 titileos por segundo */
+      animation: titilar 0.1s ease-in-out infinite alternate;
+    }
+
+    /* Titileo: pulso de opacidad del círculo armado */
+    @keyframes titilar {
+      from { opacity: 1; }
+      to   { opacity: 0.25; }
+    }
   </style>
 </head>
 <body>
@@ -335,6 +383,13 @@
       class="puntero"
       :class="{ 'arrastrando': estaArrastrando }"
       :style="{ transform: `translate(-50%, -50%) translate(${posX}px, ${posY}px)` }">
+      <!-- Círculo del barajado: aparece al pulsar con el diámetro del
+           puntero y crece durante el conteo (2000 ms); al armarse queda
+           completo y titila hasta soltar. Hijo del puntero para
+           acompañarlo en el arrastre -->
+      <div
+        class="circulo-armado"
+        :class="{ 'conteando': conteando, 'armado': armado }"></div>
     </div>
 
     <!-- Franja superior: vista reducida de la tirada activa, superpuesta a la
@@ -476,6 +531,29 @@
         // Carta en la cima del mazo
         const cima = computed(() => mazo.value[0]);
 
+        // Barajado por presión larga (SPEC 05): la dimensión temporal de
+        // los gestos. Conteando = pulsado: el círculo crece del diámetro
+        // del puntero al disco completo. Armado = 2000 ms de pulsación
+        // sin moverse: disco completo y titilando hasta soltar.
+        const conteando = ref(false);
+        const armado = ref(false);
+        // Modo barajado (armado + movimiento): la cima rota cartas en
+        // vivo hasta soltar y los gestos quedan suspendidos
+        const barajando = ref(false);
+        // Temporizador del conteo de armado (2000 ms); interno, no reactivo
+        let temporizadorArmado = null;
+        // Ciclo en vivo de la cima en modo barajado (~100 ms); no reactivo
+        let intervaloBarajado = null;
+
+        // Fisher-Yates in situ sobre el mazo restante (incluida la cima
+        // actual); se aplica una única vez, al soltar en modo barajado
+        const barajar = (mazo) => {
+          for (let i = mazo.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [mazo[i], mazo[j]] = [mazo[j], mazo[i]]; // intercambio in situ
+          }
+        };
+
         // Tirada activa: copia reactiva de TIRADA_TIEMPO; cada posición
         // guarda la carta colocada, { nombre, bocaArriba }, o null (vacía)
         const tirada = ref(copiarTirada(TIRADA_TIEMPO));
@@ -573,6 +651,8 @@
         // `mayor` queda expuesto: es el desplazamiento normalizado del eje
         // dominante (gesto completable e indicador encendido cuando >= 1).
         const direccion = computed(() => {
+          // Modo barajado: gestos e indicadores suspendidos (SPEC 05)
+          if (barajando.value) return null;
           if (!estaArrastrando.value || !umbral.value || !umbralVertical.value) return null;
           const ejeX = Math.abs(posX.value) / umbral.value;
           const ejeY = Math.abs(posY.value) / umbralVertical.value;
@@ -619,8 +699,35 @@
           medirCarta();
           window.addEventListener('resize', medirCarta);
 
+          // Prevenir el menú contextual sobre el puntero: en móvil, la
+          // pulsación larga del barajado no debe abrirlo
+          punteroRef.value.addEventListener('contextmenu', (e) => e.preventDefault());
+
           // Inicializamos interact en el elemento del puntero: el único arrastrable
-          interact(punteroRef.value).draggable({
+          const punteroInteract = interact(punteroRef.value);
+
+          // Barajado: el conteo de armado (2000 ms de pulsación sin moverse)
+          // arranca al pulsar (evento `down` de interact): el drag no empieza
+          // hasta que el puntero se mueve (down→move), así que una pulsación
+          // quieta nunca recibiría el `start` del drag. Se limpia al soltar
+          // (`up`/`cancel`), que se disparan aunque el drag no llegara a
+          // empezar; el `end` del drag repite la limpieza (idempotente).
+          punteroInteract
+            .on('down', () => {
+              clearTimeout(temporizadorArmado);
+              conteando.value = true; // el círculo aparece y crece
+              temporizadorArmado = setTimeout(() => {
+                conteando.value = false;
+                armado.value = true; // disco completo: empieza a titilar
+              }, 2000);
+            })
+            .on('up cancel', () => {
+              clearTimeout(temporizadorArmado);
+              conteando.value = false;
+              armado.value = false;
+            });
+
+          punteroInteract.draggable({
             // Sin inercia: al soltar, el puntero regresa al centro de inmediato
             // y la transición tipo resorte de .puntero anima ese regreso.
             listeners: {
@@ -634,8 +741,52 @@
                 // dedo/ratón sin retardo.
                 posX.value += event.dx;
                 posY.value += event.dy;
+                // Barajado: superar la tolerancia de vibración (10 px) antes
+                // de armar cancela el conteo (el arrastre es un gesto normal)
+                if (!armado.value &&
+                    (Math.abs(posX.value) > 10 || Math.abs(posY.value) > 10)) {
+                  clearTimeout(temporizadorArmado);
+                  conteando.value = false; // el círculo se apaga y encoge
+                }
+                // Barajado: con el gesto armado, superar la tolerancia en
+                // cualquier dirección dispara el modo barajado: el círculo
+                // sigue titilando y la cima rota cartas en vivo (~100 ms)
+                // hasta soltar; sigue aunque el puntero se detenga
+                if (armado.value && !barajando.value &&
+                    (Math.abs(posX.value) > 10 || Math.abs(posY.value) > 10)) {
+                  barajando.value = true; // direccion → null: gestos suspendidos
+                  clearInterval(intervaloBarajado); // idempotente
+                  intervaloBarajado = setInterval(() => {
+                    mazo.value.push(mazo.value.shift()); // la cima rota
+                  }, 100);
+                }
               },
               end(event) {
+                // Barajado: el `up`/`cancel` de interact ya limpió el conteo y
+                // apagó el círculo; se repite aquí (idempotente). Armado y
+                // soltar sin moverse no completa nada: la dirección es null
+                // (cancelación sin efectos)
+                clearTimeout(temporizadorArmado);
+                conteando.value = false;
+                armado.value = false;
+
+                // Dirección resuelta al soltar, ANTES de apagar el modo
+                // barajado: mientras barajando, direccion es null y no se
+                // completa ningún gesto de carta
+                const d = direccion.value;
+                const lado = (d && d.tipo === 'cardinal' && d.mayor >= 1) ? d.lado : null;
+
+                // Modo barajado: el ciclo en vivo termina al soltar y se
+                // aplica el barajado real (Fisher-Yates) al mazo restante
+                // (la cima actual incluida); la nueva cima aparece con el
+                // dorso, como toda carta que entra en el mazo (SPEC 04)
+                if (barajando.value) {
+                  clearInterval(intervaloBarajado);
+                  barajando.value = false;
+                  barajar(mazo.value); // el orden real del mazo restante
+                  bocaArriba.value = false; // la nueva cima, con el dorso
+                }
+
                 // Mientras la cima anterior sale de pantalla, se ignoran
                 // los gestos (dura lo que la animación de salida)
                 if (saliendo.value) {
@@ -644,13 +795,6 @@
                   posY.value = 0;
                   return;
                 }
-                // Dirección resuelta al soltar (modelo de dirección): el
-                // gesto se completa SOLO en dirección cardinal pasada el
-                // umbral (desplazamiento normalizado del eje dominante
-                // >= 1); hacia esquina no se completa ningún gesto de
-                // carta (las acciones de esquina van en spec propio)
-                const d = direccion.value;
-                const lado = (d && d.tipo === 'cardinal' && d.mayor >= 1) ? d.lado : null;
                 if (lado === 'arriba' && posicionActiva.value) {
                   // Gesto arriba: la cima se coloca en la posición activa
                   // de la tirada con la cara si estaba boca arriba o el dorso
@@ -710,6 +854,9 @@
           mazo,
           bocaArriba,
           cima,
+          conteando,
+          armado,
+          barajando,
           tirada,
           posicionActiva,
           estadoTirada,
