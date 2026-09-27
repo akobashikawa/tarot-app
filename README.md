@@ -36,7 +36,7 @@ Baraja de tarot virtual.
 	- Si el usuario desliza la carta a la derecha, la carta del fondo del mazo pasa a ocupar la cima.
 	- Si el usuario desliza la carta hacia arriba, se coloca en la siguiente posición de la tirada activa. La siguiente carta pasa a ocupar la cima del mazo.
 	- Si el usuario desliza la carta hacia abajo, se muestra la cara de la carta.
-	- Si el usuario mantiene la presión sobre el mazo durante más de 3 segundos, las cartas del mazo se barajan hasta que suelte la presión.
+	- Si el usuario mantiene pulsado el puntero, un círculo a su alrededor crece durante 2 segundos hasta completarse y titilar: si lo suelta sin mover no ocurre nada, pero si lo mueve en cualquier dirección la carta de la cima va cambiando en vivo hasta que lo suelta y el mazo queda barajado.
 - Puntero
 	- El puntero flota en el centro de la pantalla.
 - Información contextual
