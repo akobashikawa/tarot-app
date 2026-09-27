@@ -347,6 +347,113 @@
       from { opacity: 1; }
       to   { opacity: 0.25; }
     }
+
+    /* ===== Pantalla de tiradas (SPEC 06) ===== */
+
+    /* Pantalla de tiradas: cubre toda la vista encima de la pantalla del
+       mazo cuando es la pantalla activa (la del mazo sigue montada e
+       intacta debajo: puntero, franja de la tirada y zona de
+       coordenadas) */
+    .pantalla-tiradas {
+      position: fixed;
+      inset: 0;
+      z-index: 30; /* sobre la franja, la zona y los indicadores */
+      background: #1a1a24; /* opaca: tapa la pantalla del mazo */
+      /* Pellizco y arrastre se gestionan manualmente (SPEC 06): el
+         navegador no debe interceptarlos como zoom o scroll de página */
+      touch-action: none;
+      user-select: none; /* sin selección de texto al pellizcar */
+      /* Hueco a tamaño real (como la cima del mazo): mismas dimensiones
+         de la pila, 8 de ancho por 13 de alto */
+      --alto-hueco: min(100dvh, calc(100vw * 13 / 8));
+      --ancho-hueco: calc(var(--alto-hueco) * 8 / 13);
+    }
+
+    /* Fundido entre pantallas (SPEC 06): la pantalla de tiradas entra y
+       sale fundida (~200 ms); al salir revela la del mazo debajo */
+    .fundido-enter-active,
+    .fundido-leave-active {
+      transition: opacity 0.2s ease;
+    }
+
+    .fundido-enter-from,
+    .fundido-leave-to {
+      opacity: 0;
+    }
+
+    /* Lienzo de la tirada a pantalla completa: la ubicación de la tirada
+       es absoluta (centrada en la vista) y la de cada posición relativa
+       a ella, en anchos de hueco (SPEC 03) */
+    .pantalla-tiradas .tirada-lienzo {
+      position: absolute;
+      inset: 0;
+    }
+
+    /* Hueco a tamaño real: centrado sobre su ubicación (la etiqueta
+       cuelga debajo); mismo contorno tenue que la franja */
+    .pantalla-tiradas .hueco {
+      transform: translate(-50%, -50%);
+      border-radius: 12px; /* mismo radio que las cartas del mazo */
+    }
+
+    /* Etiqueta de la posición bajo el hueco, algo mayor que en la franja
+       (el lienzo también lo es) */
+    .pantalla-tiradas .hueco .etiqueta {
+      font-size: 1rem;
+    }
+
+    /* Carta colocada a tamaño real (como la cima del mazo): el dorso o
+       la cara con su nombre, según la orientación con la que se colocó;
+       cubre el número de orden de fondo */
+    .pantalla-tiradas .hueco .carta-colocada {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      border: 2px solid #5a7ec4; /* mismo borde que el dorso del mazo */
+      background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: clamp(1.1rem, 5.5vw, 2.2rem); /* mismo cuerpo que la cara del mazo */
+      letter-spacing: 0.06em;
+      padding: 8%;
+      user-select: none;
+    }
+
+    /* Colocada boca arriba: la cara con el nombre de la carta centrado */
+    .pantalla-tiradas .hueco .carta-colocada.boca-arriba {
+      background: #f2ecd8; /* misma cara que el mazo */
+      border-color: #b3a97a;
+      color: #1a1a24;
+    }
+
+    /* Botón de volver a la pantalla del mazo: fijo en la esquina superior
+       izquierda de la pantalla de tiradas (espejo del gesto que llega a
+       esta pantalla) */
+    .pantalla-tiradas .boton-volver {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 5; /* sobre el lienzo, dentro de la pantalla */
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.85);
+      font-family: sans-serif;
+      font-size: 0.95rem;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation; /* sin zoom por doble toque en móvil */
+    }
+
+    /* El botón se ilumina al pasar el ratón, como el puntero agarrado */
+    .pantalla-tiradas .boton-volver:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
   </style>
 </head>
 <body>
@@ -444,6 +551,63 @@
     <!-- Zona fija inferior: coordenadas del puntero, carta en la cima y
          estado de la tirada, en tiempo real -->
     <div class="zona-coordenadas">({{ coordX }}, {{ coordY }}) · {{ cima }} · {{ estadoTirada }}</div>
+
+    <!-- ===== Pantalla de tiradas (SPEC 06) ===== -->
+
+    <!-- Pantalla de tiradas: cubre la vista cuando es la pantalla activa.
+         La tirada activa completa y centrada: las posiciones en fila con
+         su etiqueta y su número de orden tenue de fondo; cada carta
+         colocada cubre su hueco con la orientación con la que se colocó.
+         La transition envolvente la funde al entrar y al salir (~200 ms,
+         revelando la pantalla del mazo debajo) -->
+    <transition name="fundido">
+      <!-- La pantalla entera atiende los gestos de la vista (rueda,
+           pellizco y arrastre): el lienzo no sirve de superficie porque
+           su caja visual se encoge al alejar (el transform escala su
+           geometría de hit-test) y el tapete caería fuera de él -->
+      <div
+        class="pantalla-tiradas"
+        v-show="pantallaActiva === 'tiradas'"
+        @wheel="alRodar"
+        @pointerdown="alPonerPuntero"
+        @pointermove="alMoverPuntero"
+        @pointerup="alQuitarPuntero"
+        @pointercancel="alQuitarPuntero">
+        <!-- Botón de volver: fijo arriba a la izquierda (espejo del gesto
+             que llega a esta pantalla desde la pantalla del mazo) -->
+        <button class="boton-volver" @click="pantallaActiva = 'mazo'">← Mazo</button>
+        <!-- Lienzo de la tirada: la ubicación de la tirada es absoluta
+             (centrada en la vista) y la de cada posición relativa a ella,
+             en anchos de hueco. El transform escala y desplaza la vista
+             (zoom y scroll, con límites) -->
+        <div
+          ref="lienzoRef"
+          class="tirada-lienzo"
+          :style="{ transform: `translate(${desplazamiento.x}px, ${desplazamiento.y}px) scale(${zoom})` }">
+          <div
+            v-for="(posicion, indice) in tirada.posiciones"
+            :key="posicion.nombre"
+            class="hueco"
+            :style="{
+              left: `calc(50% + (${posicion.ubicacion.x} * var(--ancho-hueco)))`,
+              top: `calc(50% + (${posicion.ubicacion.y} * var(--ancho-hueco)))`,
+            }">
+            <!-- Número de orden de la posición, centrado como fondo del hueco -->
+            <div class="numero">{{ indice + 1 }}</div>
+            <!-- Carta colocada: el dorso o la cara con su nombre, según la
+                 orientación con la que se colocó; cubre el número de fondo -->
+            <div
+              v-if="posicion.carta"
+              class="carta-colocada"
+              :class="{ 'boca-arriba': posicion.carta.bocaArriba }">
+              {{ posicion.carta.bocaArriba ? posicion.carta.nombre : '' }}
+            </div>
+            <!-- Etiqueta de la posición, bajo el hueco -->
+            <div class="etiqueta">{{ posicion.nombre }}</div>
+          </div>
+        </div>
+      </div>
+    </transition>
   </div>
 
   <!-- Vue 3 vía CDN -->
@@ -452,7 +616,7 @@
   <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
 
   <script>
-    const { createApp, ref, computed, onMounted, nextTick } = Vue;
+    const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
 
     // Nombres de las 78 cartas; la cara muestra el nombre como texto centrado
     const NOMBRES_MAYORES = [
@@ -568,6 +732,178 @@
           `[${tirada.value.posiciones
             .map((posicion, indice) => `${indice + 1}: ${posicion.carta ? posicion.carta.nombre : '—'}`)
             .join(', ')}]`);
+
+        // Pantalla activa (SPEC 06): cuál de las dos pantallas se muestra.
+        // La del mazo es la inicial y la principal (puntero, franja de la
+        // tirada y zona de coordenadas); la de tiradas la cubre cuando
+        // está activa
+        const pantallaActiva = ref('mazo'); // 'mazo' | 'tiradas'
+
+        // Vista de la pantalla de tiradas (SPEC 06): la escala de la vista
+        // y su desplazamiento (scroll) en px; recuerdan mientras viva la
+        // app y la primera entrada muestra la tirada centrada al 100%
+        const zoom = ref(1); // escala de la vista: 0.5 a 3
+        const desplazamiento = ref({ x: 0, y: 0 }); // px, respecto al centro
+
+        // Referencia al elemento DOM del lienzo (para medir los límites
+        // del contenido de la tirada)
+        const lienzoRef = ref(null);
+
+        // Límites del contenido (la tirada: huecos con sus etiquetas) sin
+        // escalar, en px respecto al centro de la vista, medidos del DOM
+        // (el transform del lienzo no afecta a offset*, que son métricas
+        // de maquetación); null con la pantalla oculta (sin caja visible
+        // no hay límites que medir)
+        const contenidoTirada = () => {
+          const lienzo = lienzoRef.value;
+          if (!lienzo || !lienzo.offsetWidth) return null;
+          const cx = lienzo.offsetWidth / 2;
+          const cy = lienzo.offsetHeight / 2;
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+          for (const hueco of lienzo.querySelectorAll('.hueco')) {
+            // El left/top de maquetación del hueco es su CENTRO visual:
+            // el translate(-50%, -50%) centra la caja sobre él (offset*
+            // ignoran el transform). Límites = centro ± media caja
+            const centroX = hueco.offsetLeft - cx;
+            const centroY = hueco.offsetTop - cy;
+            const etiqueta = hueco.querySelector('.etiqueta');
+            // Cuánto sobresale la etiqueta bajo la caja del hueco
+            const sobresalEtiqueta = etiqueta.offsetTop
+                                   + etiqueta.offsetHeight - hueco.offsetHeight;
+            minX = Math.min(minX, centroX - hueco.offsetWidth / 2);
+            maxX = Math.max(maxX, centroX + hueco.offsetWidth / 2);
+            minY = Math.min(minY, centroY - hueco.offsetHeight / 2);
+            maxY = Math.max(maxY, centroY + hueco.offsetHeight / 2 + sobresalEtiqueta);
+          }
+          return { minX, maxX, minY, maxY };
+        };
+
+        // Fija el desplazamiento de la vista limitándolo a los límites
+        // del contenido ampliado: la tirada nunca sale de la vista; si el
+        // contenido cabe en un eje, ese eje queda centrado (fijado, el
+        // arrastre no lo desplaza)
+        const fijarDesplazamiento = (d) => {
+          const contenido = contenidoTirada();
+          if (!contenido) return; // pantalla oculta: sin límites
+          const z = zoom.value;
+          // Límite de un eje: centrado si el contenido cabe; si no, el
+          // desplazamiento no deja ver más allá de los bordes del contenido
+          const limitarEje = (min, max, tamano, valor) => {
+            if (z * (max - min) <= tamano) return -z * (min + max) / 2;
+            const inferior = tamano / 2 - z * max;
+            const superior = -tamano / 2 - z * min;
+            return Math.min(superior, Math.max(inferior, valor));
+          };
+          desplazamiento.value = {
+            x: limitarEje(contenido.minX, contenido.maxX, innerWidth, d.x),
+            y: limitarEje(contenido.minY, contenido.maxY, innerHeight, d.y),
+          };
+        };
+
+        // Zoom mínimo: el que encaja la tirada completa en la vista (toda
+        // ella a la vista), medido de los límites del contenido; con la
+        // pantalla oculta (sin contenido medible) se conserva el zoom
+        // actual como suelo
+        const zoomMinimo = () => {
+          const c = contenidoTirada();
+          if (!c) return zoom.value;
+          return Math.min(innerWidth / (c.maxX - c.minX),
+                          innerHeight / (c.maxY - c.minY));
+        };
+
+        // Escala la vista al nuevo zoom (limitado entre el zoom mínimo y
+        // 3×) anclada a un punto de la pantalla (el cursor de la rueda o
+        // el punto medio del pellizco): el punto del contenido bajo el
+        // ancla sigue bajo el ancla tras el zoom, y el desplazamiento
+        // queda limitado (si el contenido cabe, centrado). El transform
+        // del lienzo es translate(desplazamiento) scale(zoom) con origen
+        // en el centro de la vista
+        const escalar = (nuevo, ancla) => {
+          const z = Math.min(3, Math.max(zoomMinimo(), nuevo));
+          const c = { x: ancla.x - innerWidth / 2, y: ancla.y - innerHeight / 2 };
+          const razon = z / zoom.value;
+          const d = {
+            x: c.x + razon * (desplazamiento.value.x - c.x),
+            y: c.y + razon * (desplazamiento.value.y - c.y),
+          };
+          zoom.value = z;
+          fijarDesplazamiento(d);
+        };
+
+        // Zoom con la rueda (escritorio): ~10% por tick hacia el cursor;
+        // rueda arriba (deltaY < 0) acerca. preventDefault evita el
+        // scroll y el zoom de página con Ctrl+rueda
+        const alRodar = (e) => {
+          e.preventDefault();
+          escalar(zoom.value * (e.deltaY < 0 ? 1.1 : 1 / 1.1),
+                  { x: e.clientX, y: e.clientY });
+        };
+
+        // Gestos de la vista, atendidos en la pantalla entera (no en el
+        // lienzo: su caja visual se encoge al alejar y el tapete quedaría
+        // fuera): pellizco de dos dedos (táctil) = zoom anclado al punto
+        // medio; arrastre de un puntero (ratón o dedo) = scroll/pan.
+        // Punteros activos y estado del pellizco en curso (internos, no
+        // reactivos)
+        const punterosVista = new Map(); // pointerId → posición
+        let pellizco = null; // { distancia, zoom } al empezar el pellizco
+
+        const alPonerPuntero = (e) => {
+          // El botón de volver se queda con sus punteros y sus clics:
+          // ni captura ni gesto
+          if (e.target.closest('.boton-volver')) return;
+          // Captura del puntero: la pantalla sigue recibiendo sus move/up
+          // aunque salga de ella (el táctil ya la tiene implícita, el
+          // ratón no)
+          e.currentTarget.setPointerCapture(e.pointerId);
+          punterosVista.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (punterosVista.size === 2) {
+            const [a, b] = [...punterosVista.values()];
+            pellizco = {
+              distancia: Math.hypot(a.x - b.x, a.y - b.y),
+              zoom: zoom.value,
+            };
+          } else if (punterosVista.size > 2) {
+            pellizco = null; // un tercer puntero cancela el pellizco
+          }
+        };
+
+        const alMoverPuntero = (e) => {
+          if (!punterosVista.has(e.pointerId)) return;
+          const previa = punterosVista.get(e.pointerId);
+          punterosVista.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          // Pellizco de dos punteros: zoom anclado al punto medio
+          if (pellizco && punterosVista.size === 2) {
+            const [a, b] = [...punterosVista.values()];
+            const distancia = Math.hypot(a.x - b.x, a.y - b.y);
+            const medio = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+            escalar(pellizco.zoom * (distancia / pellizco.distancia), medio);
+            return;
+          }
+          // Arrastre de un puntero (ratón o dedo): scroll/pan de la
+          // vista, limitado a los límites del contenido
+          if (punterosVista.size === 1) {
+            fijarDesplazamiento({
+              x: desplazamiento.value.x + (e.clientX - previa.x),
+              y: desplazamiento.value.y + (e.clientY - previa.y),
+            });
+          }
+        };
+
+        const alQuitarPuntero = (e) => {
+          punterosVista.delete(e.pointerId);
+          if (punterosVista.size < 2) pellizco = null;
+        };
+
+        // Al entrar en la pantalla de tiradas se re-fija el clamp por si
+        // la ventana se redimensionó mientras estuvo oculta (sus límites
+        // cambiaron): la vista recuerda zoom y scroll salvo que hayan
+        // quedado fuera de los límites nuevos
+        watch(pantallaActiva, (pantalla) => {
+          if (pantalla === 'tiradas') {
+            nextTick(() => fijarDesplazamiento(desplazamiento.value));
+          }
+        });
 
         // Salida de la cima al completar un gesto: la carta no regresa
         // con el puntero, sigue su camino hacia afuera de la pantalla por
@@ -697,7 +1033,15 @@
             altoCarta.value = cartaRef.value.offsetHeight;
           };
           medirCarta();
-          window.addEventListener('resize', medirCarta);
+          // Al redimensionar cambian también los límites del contenido de
+          // la vista de tiradas: se re-fija el clamp (actúa solo si esa
+          // pantalla está visible; si estaba oculta, el watch de
+          // pantallaActiva lo re-fija al entrar)
+          const alRedimensionar = () => {
+            medirCarta();
+            fijarDesplazamiento(desplazamiento.value);
+          };
+          window.addEventListener('resize', alRedimensionar);
 
           // Prevenir el menú contextual sobre el puntero: en móvil, la
           // pulsación larga del barajado no debe abrirlo
@@ -775,6 +1119,10 @@
                 // completa ningún gesto de carta
                 const d = direccion.value;
                 const lado = (d && d.tipo === 'cardinal' && d.mayor >= 1) ? d.lado : null;
+                // Esquina con su cuadrante encendido al soltar (SPEC 06):
+                // navegación a la pantalla de tiradas; las demás esquinas
+                // siguen sin acción (solo iluminación)
+                const esquina = (d && d.tipo === 'esquina' && d.mayor >= 1) ? d.esquina : null;
 
                 // Modo barajado: el ciclo en vivo termina al soltar y se
                 // aplica el barajado real (Fisher-Yates) al mazo restante
@@ -794,6 +1142,14 @@
                   posX.value = 0;
                   posY.value = 0;
                   return;
+                }
+                // Gesto de esquina superior izquierda (SPEC 06): se pasa a
+                // la pantalla de tiradas al soltar con el cuadrante
+                // encendido; la cima queda neutra (hacia esquina no se
+                // completa ningún gesto de carta) y el puntero regresa al
+                // centro como siempre
+                if (esquina === 'superior-izquierda') {
+                  pantallaActiva.value = 'tiradas';
                 }
                 if (lado === 'arriba' && posicionActiva.value) {
                   // Gesto arriba: la cima se coloca en la posición activa
@@ -860,6 +1216,14 @@
           tirada,
           posicionActiva,
           estadoTirada,
+          pantallaActiva,
+          lienzoRef,
+          zoom,
+          desplazamiento,
+          alRodar,
+          alPonerPuntero,
+          alMoverPuntero,
+          alQuitarPuntero,
           saliendo,
           nombreSaliente,
           direccion,
