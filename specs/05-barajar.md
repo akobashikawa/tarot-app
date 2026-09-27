@@ -59,25 +59,25 @@ Convenciones:
 2. **Cancelar: soltar sin mover.** En `end` con `armado && !barajando`: apagar el círculo y no hacer nada más. Prueba manual: armar, soltar: la cima y el orden de `vm.mazo` quedan intactos y el puntero regresa al centro.
 3. **Modo barajado: mover con el gesto armado.** En `move` con `armado` y desplazamiento superando 10 px: `barajando = true`, intervalo de ~100 ms que rota la cima (`push(shift())`) y titileo del círculo (pulso de opacidad CSS); `direccion` devuelve `null` mientras `barajando`. Prueba manual: armar, arrastrar: el círculo titila acompañando al puntero, la cima cambia de carta cada ~100 ms en la zona inferior y no se enciende ningún indicador; detener el dedo y comprobar que el titileo y el ciclo continúan.
 4. **Barajado real al soltar.** En `end` con `barajando`: limpiar el intervalo, `barajar(mazo.value)`, `bocaArriba = false`, apagar círculo y estados. Prueba manual: comparar `vm.mazo` antes y después (el orden cambia); la nueva cima aparece con el dorso; la franja de la tirada queda intacta y los cuatro gestos siguen funcionando.
-5. **Actualizar el README.** Reescribir la línea de la pulsación larga en «Pantalla del mazo»: «Si el usuario mantiene pulsado el puntero durante más de 2 segundos sin moverlo, se enciende un círculo a su alrededor: si lo suelta no ocurre nada, pero si lo mueve en cualquier dirección el círculo titila y la carta de la cima va cambiando en vivo hasta que lo suelta y el mazo queda barajado.» Prueba manual: releer la línea y comprobar que describe lo implementado.
+5. **Actualizar el README.** Reescribir la línea de la pulsación larga en «Pantalla del mazo»: «Si el usuario mantiene pulsado el puntero, un círculo a su alrededor crece durante 2 segundos hasta completarse y titilar: si lo suelta sin mover no ocurre nada, pero si lo mueve en cualquier dirección la carta de la cima va cambiando en vivo hasta que lo suelta y el mazo queda barajado.» Prueba manual: releer la línea y comprobar que describe lo implementado.
 
 ## Criterios de aceptación
 
-- [ ] Al pulsar el puntero, el círculo aparece con su mismo diámetro (48 px) y crece de forma acelerada hasta el disco completo (radio 88 px, mismo estilo que cuadrantes y semicírculos) durante los 2000 ms del conteo.
-- [ ] A los 2000 ms, el círculo ya completo empieza a titilar (pulso de opacidad, ~5 por segundo) y sigue titilando hasta soltar.
-- [ ] Mover el puntero más de 10 px antes de armar cancela el conteo: el círculo se apaga (deja de crecer) y el arrastre es un gesto normal de SPEC 04.
-- [ ] Soltar armado sin moverse: no ocurre nada — el círculo se apaga, la cima y el orden del mazo quedan intactos y el puntero regresa al centro.
-- [ ] Mover armado más de 10 px en cualquier dirección dispara el modo barajado: la cima rota cartas cada ~100 ms (visible en la zona de coordenadas y en la cara si estaba boca arriba), con el círculo titilante acompañando al puntero.
-- [ ] Durante el modo barajado, la cima queda neutral (no acompaña el arrastre, no se voltea) y no se enciende ningún semicírculo ni cuadrante.
-- [ ] El modo barajado continúa, aunque el dedo se detenga, hasta soltar.
-- [ ] Al soltar en modo barajado, el mazo restante queda barajado (Fisher-Yates): el orden cambia respecto al previo (comprobable con `vm.mazo`) y la nueva cima aparece con el dorso.
-- [ ] El barajado incluye la cima actual (aunque estuviera boca arriba) y no altera las cartas colocadas en la tirada (la franja superior queda intacta).
-- [ ] El barajado funciona con la tirada completa o incompleta, y los gestos izquierda/derecha/arriba/abajo siguen funcionando igual tras barajar.
-- [ ] Los arrastres que empiezan y terminan en menos de 2 s funcionan exactamente igual que antes de este spec.
-- [ ] Al soltar en modo barajado no se completa ningún gesto de carta (izquierda/derecha/arriba/abajo).
-- [ ] En móvil, la pulsación larga no abre el menú contextual ni hace scroll de la página (`touch-action: none`).
-- [ ] No hay errores en la consola del navegador.
-- [ ] Identificadores, comentarios y UI en español.
+- [x] Al pulsar el puntero, el círculo aparece con su mismo diámetro (48 px) y crece de forma acelerada hasta el disco completo (radio 88 px, mismo estilo que cuadrantes y semicírculos) durante los 2000 ms del conteo.
+- [x] A los 2000 ms, el círculo ya completo empieza a titilar (pulso de opacidad, ~5 por segundo) y sigue titilando hasta soltar.
+- [x] Mover el puntero más de 10 px antes de armar cancela el conteo: el círculo se apaga (deja de crecer) y el arrastre es un gesto normal de SPEC 04.
+- [x] Soltar armado sin moverse: no ocurre nada — el círculo se apaga, la cima y el orden del mazo quedan intactos y el puntero regresa al centro.
+- [x] Mover armado más de 10 px en cualquier dirección dispara el modo barajado: la cima rota cartas cada ~100 ms (visible en la zona de coordenadas y en la cara si estaba boca arriba), con el círculo titilante acompañando al puntero.
+- [x] Durante el modo barajado, la cima queda neutral (no acompaña el arrastre, no se voltea) y no se enciende ningún semicírculo ni cuadrante.
+- [x] El modo barajado continúa, aunque el dedo se detenga, hasta soltar.
+- [x] Al soltar en modo barajado, el mazo restante queda barajado (Fisher-Yates): el orden cambia respecto al previo (comprobable con `vm.mazo`) y la nueva cima aparece con el dorso.
+- [x] El barajado incluye la cima actual (aunque estuviera boca arriba) y no altera las cartas colocadas en la tirada (la franja superior queda intacta).
+- [x] El barajado funciona con la tirada completa o incompleta, y los gestos izquierda/derecha/arriba/abajo siguen funcionando igual tras barajar.
+- [x] Los arrastres que empiezan y terminan en menos de 2 s funcionan exactamente igual que antes de este spec.
+- [x] Al soltar en modo barajado no se completa ningún gesto de carta (izquierda/derecha/arriba/abajo).
+- [x] En móvil, la pulsación larga no abre el menú contextual ni hace scroll de la página (`touch-action: none`).
+- [x] No hay errores en la consola del navegador.
+- [x] Identificadores, comentarios y UI en español.
 
 ## Decisiones
 
@@ -104,6 +104,7 @@ Convenciones:
 - **Sí:** conteo de 2000 ms y titileo a ~5 pulsos por segundo (ajuste manual del usuario durante el Paso 1; originalmente 3000 ms y ~4): el armado llega antes y el titileo es más vivo.
 - **Sí:** la cancelación (Paso 2) vive en `up`/`cancel` sin rama propia en `end`, quedando cubierta por la corrección del Paso 1: el soltar sin moverse nunca dispara `end` (el drag no llegó a empezar) y, cuando lo dispara, `up` ya se ejecutó antes (interact lanza `up` y luego `end`), así que `armado` es siempre false en `end` y la rama «`armado && !barajando`» prevista sería código muerto; un micro-arrastre (<10 px) cancela igual: sin superar el umbral del gesto, `direccion` es null y no se completa nada.
 - **Sí:** el fin del ciclo en vivo (limpiar el intervalo y apagar `barajando` en `end`) se incorporó ya en el Paso 3 —sin el barajado real del Paso 4— para dejar el sistema funcional entre pasos; la dirección se lee en el `end` antes de apagar `barajando`, porque `direccion` depende de él y apagarlo antes completaría un gesto de carta al soltar.
+- **Sí:** la línea final del README (Paso 5) describe también el crecimiento del círculo durante el conteo y el titileo desde el armado, actualizando la cita prevista del plan a la mecánica final: la prueba del paso («comprobar que describe lo implementado») lo exige.
 
 ## Riesgos
 
