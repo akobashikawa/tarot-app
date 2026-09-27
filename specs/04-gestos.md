@@ -1,6 +1,6 @@
 # SPEC 04 — Los gestos derecha y abajo, y la iluminación de bordes y esquinas
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 02, SPEC 03
 > **Fecha:** 2026-09-26
 > **Objetivo:** Reasignar los gestos del mazo según el README actualizado —derecha trae la carta del fondo del mazo a la cima y abajo alterna el volteo de la carta— e introducir la iluminación de bordes y cuadrantes de esquina como vista previa de los gestos.
@@ -22,7 +22,7 @@ El `README.md` cambió la asignación de los gestos: derecha pasa de «mostrar l
   - Razón menor/mayor ≥ 0.5 (≈ 45° ± 18°) → dirección **hacia esquina**: la cima vuelve a posición neutral (no acompaña en ningún eje, sin volteo progresivo) y al soltar no completa ningún gesto de carta.
   - Razón < 0.5 → dirección **cardinal por el eje dominante**: la cima acompaña solo por ese eje (ignora el menor) y al soltar, pasado el umbral, completa el gesto de ese lado.
 - **Iluminación (nueva):**
-  - En dirección cardinal, el borde de la cima del lado dominante se ilumina **solo al superar el umbral**; se apaga al caer por debajo, al cambiar de dirección y al soltar.
+  - En dirección cardinal, se enciende el semicírculo a la mitad del lado dominante de la pantalla **solo al superar el umbral**; se apaga al caer por debajo, al cambiar de dirección y al soltar.
   - En dirección hacia esquina, se ilumina el cuadrante circular de esa esquina de la pantalla (cuarto de disco, tenue, sin icono todavía) cuando el desplazamiento mayor supera el umbral; se apaga al cambiar de dirección y al soltar. Al soltar hacia una esquina no ocurre nada más: las acciones de esquina van en spec propio.
 - El gesto izquierda (SPEC 02) y el gesto arriba (SPEC 03) se mantienen, integrados al modelo de dirección.
 - Nota al implementar en SPEC 02: su gesto derecha queda reemplazado por este spec y el volteo pasa al gesto abajo. Nota al implementar en SPEC 03: la regla «empate exacto gana el vertical» queda absorbida por el sector de esquina (un empate exacto es razón 1 ≥ 0.5: dirección hacia esquina, sin gesto de carta).
@@ -64,7 +64,7 @@ Convenciones:
 
 - La saliente (derecha e izquierda) renderiza `nombreSaliente` (no `cima`), para que se vea la carta que se estaba viendo mientras se voltea al dorso.
 - La cima acompaña al puntero solo en dirección cardinal, por el eje dominante; el volteo progresivo acompaña solo el gesto abajo.
-- El borde/cuadrante se enciende con el desplazamiento mayor normalizado ≥ 1 en la dirección resuelta.
+- El semicírculo/cuadrante se enciende con el desplazamiento mayor normalizado ≥ 1 en la dirección resuelta.
 
 ## Plan de implementación
 
@@ -76,23 +76,23 @@ Convenciones:
 
 ## Criterios de aceptación
 
-- [ ] Deslizar a la derecha más del 25% del ancho: la carta del fondo del mazo pasa a ocupar la cima.
-- [ ] Al completar el gesto derecha, la saliente sale de pantalla por la derecha y, si estaba boca arriba, se voltea al dorso mientras sale.
-- [ ] La saliente muestra la carta que se estaba viendo (su nombre), no el de la nueva cima.
-- [ ] Tras el gesto derecha, la nueva cima aparece con el dorso.
-- [ ] Izquierda y luego derecha devuelven exactamente a la carta anterior (navegación simétrica; el orden del mazo solo rota).
-- [ ] Deslizar hacia abajo más del 25% de la altura: alterna entre dorso y cara con volteo 3D.
-- [ ] Durante el arrastre hacia abajo, la cima acompaña al puntero y se voltea progresivamente.
-- [ ] En un arrastre casi cardinal (razón < 0.5), la cima acompaña solo por el eje dominante y al soltar pasado el umbral completa ese gesto.
-- [ ] En un arrastre hacia esquina (razón ≥ 0.5), la cima queda en posición neutral (sin acompañar ni voltearse) y al soltar no completa ningún gesto de carta.
-- [ ] En dirección cardinal, el borde de la cima del lado dominante se ilumina solo al superar el umbral, y se apaga al caer por debajo, cambiar de dirección o soltar.
-- [ ] En dirección hacia esquina, el cuadrante circular de esa esquina se ilumina cuando el desplazamiento mayor supera el umbral, y se apaga al cambiar de dirección o soltar.
-- [ ] Al soltar hacia una esquina no ocurre nada más (sin acciones de esquina).
-- [ ] Los gestos izquierda (SPEC 02) y arriba (SPEC 03) siguen funcionando igual bajo el modelo de dirección.
-- [ ] La franja de la tirada y la zona de coordenadas (SPEC 03) siguen funcionando igual.
-- [ ] En móvil, el gesto no hace scroll de la página (`touch-action: none`).
-- [ ] No hay errores en la consola del navegador.
-- [ ] Identificadores, comentarios y UI en español.
+- [x] Deslizar a la derecha más del 25% del ancho: la carta del fondo del mazo pasa a ocupar la cima.
+- [x] Al completar el gesto derecha, la saliente sale de pantalla por la derecha y, si estaba boca arriba, se voltea al dorso mientras sale.
+- [x] La saliente muestra la carta que se estaba viendo (su nombre), no el de la nueva cima.
+- [x] Tras el gesto derecha, la nueva cima aparece con el dorso.
+- [x] Izquierda y luego derecha devuelven exactamente a la carta anterior (navegación simétrica; el orden del mazo solo rota).
+- [x] Deslizar hacia abajo más del 25% de la altura: alterna entre dorso y cara con volteo 3D.
+- [x] Durante el arrastre hacia abajo, la cima acompaña al puntero y se voltea progresivamente.
+- [x] En un arrastre casi cardinal (razón < 0.5), la cima acompaña solo por el eje dominante y al soltar pasado el umbral completa ese gesto.
+- [x] En un arrastre hacia esquina (razón ≥ 0.5), la cima queda en posición neutral (sin acompañar ni voltearse) y al soltar no completa ningún gesto de carta.
+- [x] En dirección cardinal, se enciende el semicírculo a la mitad del lado dominante de la pantalla solo al superar el umbral, y se apaga al caer por debajo, cambiar de dirección o soltar.
+- [x] En dirección hacia esquina, el cuadrante circular de esa esquina se ilumina cuando el desplazamiento mayor supera el umbral, y se apaga al cambiar de dirección o soltar.
+- [x] Al soltar hacia una esquina no ocurre nada más (sin acciones de esquina).
+- [x] Los gestos izquierda (SPEC 02) y arriba (SPEC 03) siguen funcionando igual bajo el modelo de dirección.
+- [x] La franja de la tirada y la zona de coordenadas (SPEC 03) siguen funcionando igual.
+- [x] En móvil, el gesto no hace scroll de la página (`touch-action: none`).
+- [x] No hay errores en la consola del navegador.
+- [x] Identificadores, comentarios y UI en español.
 
 ## Decisiones
 
@@ -105,8 +105,13 @@ Convenciones:
 - **Sí:** modelo de dirección con razón ≥ 0.5 como frontera esquina/cardinal (decisión del usuario: ≈ 45° ± 18°) y carta neutral hacia esquina (según el README).
 - **Sí:** el empate exacto (razón 1) cae en el sector de esquina: absorbe la regla de SPEC 03 «empate exacto gana el vertical», que queda sustituida; nota al implementar en SPEC 03.
 - **Sí:** nota al implementar en SPEC 02 (gesto derecha reemplazado; volteo pasa al gesto abajo) (decisión del usuario).
-- **No:** bordes dobles iluminados en diagonal: un diagonal es dirección hacia esquina y se representa con su cuadrante.
+- **No:** semicírculos dobles encendidos en diagonal: un diagonal es dirección hacia esquina y se representa con su cuadrante.
 - **No:** acciones e iconos de esquina, barajado, pantallas/ventanas: specs propios.
+
+**Durante la implementación:**
+
+- **Sí:** semicírculo a la mitad de cada lado de la pantalla como indicador de dirección cardinal, en lugar del brillo interior del borde de la cima previsto (petición del usuario durante el Paso 4: el brillo no se apreciaba al arrastrar la carta; unifica el lenguaje visual con los cuadrantes de esquina).
+- **Sí:** `nombreSaliente` también en el gesto arriba (colocar en la tirada): la saliente muestra la carta que se estaba viendo mientras se voltea al dorso (mismo artefacto del texto de la nueva cima, visible al colocar boca arriba).
 
 ## Qué **no** está en este spec
 
