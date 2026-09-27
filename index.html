@@ -359,6 +359,10 @@
       inset: 0;
       z-index: 30; /* sobre la franja, la zona y los indicadores */
       background: #1a1a24; /* opaca: tapa la pantalla del mazo */
+      /* Pellizco y arrastre se gestionan manualmente (SPEC 06): el
+         navegador no debe interceptarlos como zoom o scroll de página */
+      touch-action: none;
+      user-select: none; /* sin selección de texto al pellizcar */
       /* Hueco a tamaño real (como la cima del mazo): mismas dimensiones
          de la pila, 8 de ancho por 13 de alto */
       --alto-hueco: min(100dvh, calc(100vw * 13 / 8));
@@ -557,14 +561,22 @@
          La transition envolvente la funde al entrar y al salir (~200 ms,
          revelando la pantalla del mazo debajo) -->
     <transition name="fundido">
-      <div class="pantalla-tiradas" v-show="pantallaActiva === 'tiradas'">
+      <div class="pantalla-tiradas" v-show="pantallaActiva === 'tiradas'" @wheel="alRodar">
         <!-- Botón de volver: fijo arriba a la izquierda (espejo del gesto
              que llega a esta pantalla desde la pantalla del mazo) -->
         <button class="boton-volver" @click="pantallaActiva = 'mazo'">← Mazo</button>
         <!-- Lienzo de la tirada: la ubicación de la tirada es absoluta
              (centrada en la vista) y la de cada posición relativa a ella,
-             en anchos de hueco -->
-        <div class="tirada-lienzo">
+             en anchos de hueco. El transform escala y desplaza la vista
+             (zoom y scroll); el pellizco de dos punteros hace zoom
+             anclado a su punto medio -->
+        <div
+          class="tirada-lienzo"
+          :style="{ transform: `translate(${desplazamiento.x}px, ${desplazamiento.y}px) scale(${zoom})` }"
+          @pointerdown="alPonerPuntero"
+          @pointermove="alMoverPuntero"
+          @pointerup="alQuitarPuntero"
+          @pointercancel="alQuitarPuntero">
           <div
             v-for="(posicion, indice) in tirada.posiciones"
             :key="posicion.nombre"
@@ -719,6 +731,73 @@
         // tirada y zona de coordenadas); la de tiradas la cubre cuando
         // está activa
         const pantallaActiva = ref('mazo'); // 'mazo' | 'tiradas'
+
+        // Vista de la pantalla de tiradas (SPEC 06): la escala de la vista
+        // y su desplazamiento (scroll) en px; recuerdan mientras viva la
+        // app y la primera entrada muestra la tirada centrada al 100%
+        const zoom = ref(1); // escala de la vista: 0.5 a 3
+        const desplazamiento = ref({ x: 0, y: 0 }); // px, respecto al centro
+
+        // Escala la vista al nuevo zoom (limitado a 0.5–3) anclada a un
+        // punto de la pantalla (el cursor de la rueda o el punto medio
+        // del pellizco): el punto del contenido bajo el ancla sigue bajo
+        // el ancla tras el zoom. El transform del lienzo es
+        // translate(desplazamiento) scale(zoom) con origen en el centro
+        // de la vista
+        const escalar = (nuevo, ancla) => {
+          const z = Math.min(3, Math.max(0.5, nuevo));
+          const c = { x: ancla.x - innerWidth / 2, y: ancla.y - innerHeight / 2 };
+          const razon = z / zoom.value;
+          desplazamiento.value = {
+            x: c.x + razon * (desplazamiento.value.x - c.x),
+            y: c.y + razon * (desplazamiento.value.y - c.y),
+          };
+          zoom.value = z;
+        };
+
+        // Zoom con la rueda (escritorio): ~10% por tick hacia el cursor;
+        // rueda arriba (deltaY < 0) acerca. preventDefault evita el
+        // scroll y el zoom de página con Ctrl+rueda
+        const alRodar = (e) => {
+          e.preventDefault();
+          escalar(zoom.value * (e.deltaY < 0 ? 1.1 : 1 / 1.1),
+                  { x: e.clientX, y: e.clientY });
+        };
+
+        // Pellizco de dos dedos (táctil): zoom anclado al punto medio de
+        // ambos. Punteros activos sobre el lienzo y estado del pellizco
+        // en curso (internos, no reactivos); los punteros táctiles tienen
+        // captura implícita: el lienzo sigue recibiendo sus move/up
+        const punterosVista = new Map(); // pointerId → posición
+        let pellizco = null; // { distancia, zoom } al empezar el pellizco
+
+        const alPonerPuntero = (e) => {
+          punterosVista.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (punterosVista.size === 2) {
+            const [a, b] = [...punterosVista.values()];
+            pellizco = {
+              distancia: Math.hypot(a.x - b.x, a.y - b.y),
+              zoom: zoom.value,
+            };
+          } else if (punterosVista.size > 2) {
+            pellizco = null; // un tercer puntero cancela el pellizco
+          }
+        };
+
+        const alMoverPuntero = (e) => {
+          if (!punterosVista.has(e.pointerId)) return;
+          punterosVista.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (!pellizco || punterosVista.size !== 2) return;
+          const [a, b] = [...punterosVista.values()];
+          const distancia = Math.hypot(a.x - b.x, a.y - b.y);
+          const medio = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+          escalar(pellizco.zoom * (distancia / pellizco.distancia), medio);
+        };
+
+        const alQuitarPuntero = (e) => {
+          punterosVista.delete(e.pointerId);
+          if (punterosVista.size < 2) pellizco = null;
+        };
 
         // Salida de la cima al completar un gesto: la carta no regresa
         // con el puntero, sigue su camino hacia afuera de la pantalla por
@@ -1024,6 +1103,12 @@
           posicionActiva,
           estadoTirada,
           pantallaActiva,
+          zoom,
+          desplazamiento,
+          alRodar,
+          alPonerPuntero,
+          alMoverPuntero,
+          alQuitarPuntero,
           saliendo,
           nombreSaliente,
           direccion,
