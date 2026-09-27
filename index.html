@@ -561,22 +561,29 @@
          La transition envolvente la funde al entrar y al salir (~200 ms,
          revelando la pantalla del mazo debajo) -->
     <transition name="fundido">
-      <div class="pantalla-tiradas" v-show="pantallaActiva === 'tiradas'" @wheel="alRodar">
+      <!-- La pantalla entera atiende los gestos de la vista (rueda,
+           pellizco y arrastre): el lienzo no sirve de superficie porque
+           su caja visual se encoge al alejar (el transform escala su
+           geometría de hit-test) y el tapete caería fuera de él -->
+      <div
+        class="pantalla-tiradas"
+        v-show="pantallaActiva === 'tiradas'"
+        @wheel="alRodar"
+        @pointerdown="alPonerPuntero"
+        @pointermove="alMoverPuntero"
+        @pointerup="alQuitarPuntero"
+        @pointercancel="alQuitarPuntero">
         <!-- Botón de volver: fijo arriba a la izquierda (espejo del gesto
              que llega a esta pantalla desde la pantalla del mazo) -->
         <button class="boton-volver" @click="pantallaActiva = 'mazo'">← Mazo</button>
         <!-- Lienzo de la tirada: la ubicación de la tirada es absoluta
              (centrada en la vista) y la de cada posición relativa a ella,
              en anchos de hueco. El transform escala y desplaza la vista
-             (zoom y scroll); el pellizco de dos punteros hace zoom
-             anclado a su punto medio -->
+             (zoom y scroll, con límites) -->
         <div
+          ref="lienzoRef"
           class="tirada-lienzo"
-          :style="{ transform: `translate(${desplazamiento.x}px, ${desplazamiento.y}px) scale(${zoom})` }"
-          @pointerdown="alPonerPuntero"
-          @pointermove="alMoverPuntero"
-          @pointerup="alQuitarPuntero"
-          @pointercancel="alQuitarPuntero">
+          :style="{ transform: `translate(${desplazamiento.x}px, ${desplazamiento.y}px) scale(${zoom})` }">
           <div
             v-for="(posicion, indice) in tirada.posiciones"
             :key="posicion.nombre"
@@ -609,7 +616,7 @@
   <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
 
   <script>
-    const { createApp, ref, computed, onMounted, nextTick } = Vue;
+    const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
 
     // Nombres de las 78 cartas; la cara muestra el nombre como texto centrado
     const NOMBRES_MAYORES = [
@@ -738,21 +745,89 @@
         const zoom = ref(1); // escala de la vista: 0.5 a 3
         const desplazamiento = ref({ x: 0, y: 0 }); // px, respecto al centro
 
-        // Escala la vista al nuevo zoom (limitado a 0.5–3) anclada a un
-        // punto de la pantalla (el cursor de la rueda o el punto medio
-        // del pellizco): el punto del contenido bajo el ancla sigue bajo
-        // el ancla tras el zoom. El transform del lienzo es
-        // translate(desplazamiento) scale(zoom) con origen en el centro
-        // de la vista
+        // Referencia al elemento DOM del lienzo (para medir los límites
+        // del contenido de la tirada)
+        const lienzoRef = ref(null);
+
+        // Límites del contenido (la tirada: huecos con sus etiquetas) sin
+        // escalar, en px respecto al centro de la vista, medidos del DOM
+        // (el transform del lienzo no afecta a offset*, que son métricas
+        // de maquetación); null con la pantalla oculta (sin caja visible
+        // no hay límites que medir)
+        const contenidoTirada = () => {
+          const lienzo = lienzoRef.value;
+          if (!lienzo || !lienzo.offsetWidth) return null;
+          const cx = lienzo.offsetWidth / 2;
+          const cy = lienzo.offsetHeight / 2;
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+          for (const hueco of lienzo.querySelectorAll('.hueco')) {
+            // El left/top de maquetación del hueco es su CENTRO visual:
+            // el translate(-50%, -50%) centra la caja sobre él (offset*
+            // ignoran el transform). Límites = centro ± media caja
+            const centroX = hueco.offsetLeft - cx;
+            const centroY = hueco.offsetTop - cy;
+            const etiqueta = hueco.querySelector('.etiqueta');
+            // Cuánto sobresale la etiqueta bajo la caja del hueco
+            const sobresalEtiqueta = etiqueta.offsetTop
+                                   + etiqueta.offsetHeight - hueco.offsetHeight;
+            minX = Math.min(minX, centroX - hueco.offsetWidth / 2);
+            maxX = Math.max(maxX, centroX + hueco.offsetWidth / 2);
+            minY = Math.min(minY, centroY - hueco.offsetHeight / 2);
+            maxY = Math.max(maxY, centroY + hueco.offsetHeight / 2 + sobresalEtiqueta);
+          }
+          return { minX, maxX, minY, maxY };
+        };
+
+        // Fija el desplazamiento de la vista limitándolo a los límites
+        // del contenido ampliado: la tirada nunca sale de la vista; si el
+        // contenido cabe en un eje, ese eje queda centrado (fijado, el
+        // arrastre no lo desplaza)
+        const fijarDesplazamiento = (d) => {
+          const contenido = contenidoTirada();
+          if (!contenido) return; // pantalla oculta: sin límites
+          const z = zoom.value;
+          // Límite de un eje: centrado si el contenido cabe; si no, el
+          // desplazamiento no deja ver más allá de los bordes del contenido
+          const limitarEje = (min, max, tamano, valor) => {
+            if (z * (max - min) <= tamano) return -z * (min + max) / 2;
+            const inferior = tamano / 2 - z * max;
+            const superior = -tamano / 2 - z * min;
+            return Math.min(superior, Math.max(inferior, valor));
+          };
+          desplazamiento.value = {
+            x: limitarEje(contenido.minX, contenido.maxX, innerWidth, d.x),
+            y: limitarEje(contenido.minY, contenido.maxY, innerHeight, d.y),
+          };
+        };
+
+        // Zoom mínimo: el que encaja la tirada completa en la vista (toda
+        // ella a la vista), medido de los límites del contenido; con la
+        // pantalla oculta (sin contenido medible) se conserva el zoom
+        // actual como suelo
+        const zoomMinimo = () => {
+          const c = contenidoTirada();
+          if (!c) return zoom.value;
+          return Math.min(innerWidth / (c.maxX - c.minX),
+                          innerHeight / (c.maxY - c.minY));
+        };
+
+        // Escala la vista al nuevo zoom (limitado entre el zoom mínimo y
+        // 3×) anclada a un punto de la pantalla (el cursor de la rueda o
+        // el punto medio del pellizco): el punto del contenido bajo el
+        // ancla sigue bajo el ancla tras el zoom, y el desplazamiento
+        // queda limitado (si el contenido cabe, centrado). El transform
+        // del lienzo es translate(desplazamiento) scale(zoom) con origen
+        // en el centro de la vista
         const escalar = (nuevo, ancla) => {
-          const z = Math.min(3, Math.max(0.5, nuevo));
+          const z = Math.min(3, Math.max(zoomMinimo(), nuevo));
           const c = { x: ancla.x - innerWidth / 2, y: ancla.y - innerHeight / 2 };
           const razon = z / zoom.value;
-          desplazamiento.value = {
+          const d = {
             x: c.x + razon * (desplazamiento.value.x - c.x),
             y: c.y + razon * (desplazamiento.value.y - c.y),
           };
           zoom.value = z;
+          fijarDesplazamiento(d);
         };
 
         // Zoom con la rueda (escritorio): ~10% por tick hacia el cursor;
@@ -764,14 +839,23 @@
                   { x: e.clientX, y: e.clientY });
         };
 
-        // Pellizco de dos dedos (táctil): zoom anclado al punto medio de
-        // ambos. Punteros activos sobre el lienzo y estado del pellizco
-        // en curso (internos, no reactivos); los punteros táctiles tienen
-        // captura implícita: el lienzo sigue recibiendo sus move/up
+        // Gestos de la vista, atendidos en la pantalla entera (no en el
+        // lienzo: su caja visual se encoge al alejar y el tapete quedaría
+        // fuera): pellizco de dos dedos (táctil) = zoom anclado al punto
+        // medio; arrastre de un puntero (ratón o dedo) = scroll/pan.
+        // Punteros activos y estado del pellizco en curso (internos, no
+        // reactivos)
         const punterosVista = new Map(); // pointerId → posición
         let pellizco = null; // { distancia, zoom } al empezar el pellizco
 
         const alPonerPuntero = (e) => {
+          // El botón de volver se queda con sus punteros y sus clics:
+          // ni captura ni gesto
+          if (e.target.closest('.boton-volver')) return;
+          // Captura del puntero: la pantalla sigue recibiendo sus move/up
+          // aunque salga de ella (el táctil ya la tiene implícita, el
+          // ratón no)
+          e.currentTarget.setPointerCapture(e.pointerId);
           punterosVista.set(e.pointerId, { x: e.clientX, y: e.clientY });
           if (punterosVista.size === 2) {
             const [a, b] = [...punterosVista.values()];
@@ -786,18 +870,40 @@
 
         const alMoverPuntero = (e) => {
           if (!punterosVista.has(e.pointerId)) return;
+          const previa = punterosVista.get(e.pointerId);
           punterosVista.set(e.pointerId, { x: e.clientX, y: e.clientY });
-          if (!pellizco || punterosVista.size !== 2) return;
-          const [a, b] = [...punterosVista.values()];
-          const distancia = Math.hypot(a.x - b.x, a.y - b.y);
-          const medio = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-          escalar(pellizco.zoom * (distancia / pellizco.distancia), medio);
+          // Pellizco de dos punteros: zoom anclado al punto medio
+          if (pellizco && punterosVista.size === 2) {
+            const [a, b] = [...punterosVista.values()];
+            const distancia = Math.hypot(a.x - b.x, a.y - b.y);
+            const medio = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+            escalar(pellizco.zoom * (distancia / pellizco.distancia), medio);
+            return;
+          }
+          // Arrastre de un puntero (ratón o dedo): scroll/pan de la
+          // vista, limitado a los límites del contenido
+          if (punterosVista.size === 1) {
+            fijarDesplazamiento({
+              x: desplazamiento.value.x + (e.clientX - previa.x),
+              y: desplazamiento.value.y + (e.clientY - previa.y),
+            });
+          }
         };
 
         const alQuitarPuntero = (e) => {
           punterosVista.delete(e.pointerId);
           if (punterosVista.size < 2) pellizco = null;
         };
+
+        // Al entrar en la pantalla de tiradas se re-fija el clamp por si
+        // la ventana se redimensionó mientras estuvo oculta (sus límites
+        // cambiaron): la vista recuerda zoom y scroll salvo que hayan
+        // quedado fuera de los límites nuevos
+        watch(pantallaActiva, (pantalla) => {
+          if (pantalla === 'tiradas') {
+            nextTick(() => fijarDesplazamiento(desplazamiento.value));
+          }
+        });
 
         // Salida de la cima al completar un gesto: la carta no regresa
         // con el puntero, sigue su camino hacia afuera de la pantalla por
@@ -927,7 +1033,15 @@
             altoCarta.value = cartaRef.value.offsetHeight;
           };
           medirCarta();
-          window.addEventListener('resize', medirCarta);
+          // Al redimensionar cambian también los límites del contenido de
+          // la vista de tiradas: se re-fija el clamp (actúa solo si esa
+          // pantalla está visible; si estaba oculta, el watch de
+          // pantallaActiva lo re-fija al entrar)
+          const alRedimensionar = () => {
+            medirCarta();
+            fijarDesplazamiento(desplazamiento.value);
+          };
+          window.addEventListener('resize', alRedimensionar);
 
           // Prevenir el menú contextual sobre el puntero: en móvil, la
           // pulsación larga del barajado no debe abrirlo
@@ -1103,6 +1217,7 @@
           posicionActiva,
           estadoTirada,
           pantallaActiva,
+          lienzoRef,
           zoom,
           desplazamiento,
           alRodar,
