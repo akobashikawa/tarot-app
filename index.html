@@ -365,6 +365,18 @@
       --ancho-hueco: calc(var(--alto-hueco) * 8 / 13);
     }
 
+    /* Fundido entre pantallas (SPEC 06): la pantalla de tiradas entra y
+       sale fundida (~200 ms); al salir revela la del mazo debajo */
+    .fundido-enter-active,
+    .fundido-leave-active {
+      transition: opacity 0.2s ease;
+    }
+
+    .fundido-enter-from,
+    .fundido-leave-to {
+      opacity: 0;
+    }
+
     /* Lienzo de la tirada a pantalla completa: la ubicación de la tirada
        es absoluta (centrada en la vista) y la de cada posición relativa
        a ella, en anchos de hueco (SPEC 03) */
@@ -541,38 +553,42 @@
     <!-- Pantalla de tiradas: cubre la vista cuando es la pantalla activa.
          La tirada activa completa y centrada: las posiciones en fila con
          su etiqueta y su número de orden tenue de fondo; cada carta
-         colocada cubre su hueco con la orientación con la que se colocó -->
-    <div class="pantalla-tiradas" v-show="pantallaActiva === 'tiradas'">
-      <!-- Botón de volver: fijo arriba a la izquierda (espejo del gesto
-           que llega a esta pantalla desde la pantalla del mazo) -->
-      <button class="boton-volver" @click="pantallaActiva = 'mazo'">← Mazo</button>
-      <!-- Lienzo de la tirada: la ubicación de la tirada es absoluta
-           (centrada en la vista) y la de cada posición relativa a ella,
-           en anchos de hueco -->
-      <div class="tirada-lienzo">
-        <div
-          v-for="(posicion, indice) in tirada.posiciones"
-          :key="posicion.nombre"
-          class="hueco"
-          :style="{
-            left: `calc(50% + (${posicion.ubicacion.x} * var(--ancho-hueco)))`,
-            top: `calc(50% + (${posicion.ubicacion.y} * var(--ancho-hueco)))`,
-          }">
-          <!-- Número de orden de la posición, centrado como fondo del hueco -->
-          <div class="numero">{{ indice + 1 }}</div>
-          <!-- Carta colocada: el dorso o la cara con su nombre, según la
-               orientación con la que se colocó; cubre el número de fondo -->
+         colocada cubre su hueco con la orientación con la que se colocó.
+         La transition envolvente la funde al entrar y al salir (~200 ms,
+         revelando la pantalla del mazo debajo) -->
+    <transition name="fundido">
+      <div class="pantalla-tiradas" v-show="pantallaActiva === 'tiradas'">
+        <!-- Botón de volver: fijo arriba a la izquierda (espejo del gesto
+             que llega a esta pantalla desde la pantalla del mazo) -->
+        <button class="boton-volver" @click="pantallaActiva = 'mazo'">← Mazo</button>
+        <!-- Lienzo de la tirada: la ubicación de la tirada es absoluta
+             (centrada en la vista) y la de cada posición relativa a ella,
+             en anchos de hueco -->
+        <div class="tirada-lienzo">
           <div
-            v-if="posicion.carta"
-            class="carta-colocada"
-            :class="{ 'boca-arriba': posicion.carta.bocaArriba }">
-            {{ posicion.carta.bocaArriba ? posicion.carta.nombre : '' }}
+            v-for="(posicion, indice) in tirada.posiciones"
+            :key="posicion.nombre"
+            class="hueco"
+            :style="{
+              left: `calc(50% + (${posicion.ubicacion.x} * var(--ancho-hueco)))`,
+              top: `calc(50% + (${posicion.ubicacion.y} * var(--ancho-hueco)))`,
+            }">
+            <!-- Número de orden de la posición, centrado como fondo del hueco -->
+            <div class="numero">{{ indice + 1 }}</div>
+            <!-- Carta colocada: el dorso o la cara con su nombre, según la
+                 orientación con la que se colocó; cubre el número de fondo -->
+            <div
+              v-if="posicion.carta"
+              class="carta-colocada"
+              :class="{ 'boca-arriba': posicion.carta.bocaArriba }">
+              {{ posicion.carta.bocaArriba ? posicion.carta.nombre : '' }}
+            </div>
+            <!-- Etiqueta de la posición, bajo el hueco -->
+            <div class="etiqueta">{{ posicion.nombre }}</div>
           </div>
-          <!-- Etiqueta de la posición, bajo el hueco -->
-          <div class="etiqueta">{{ posicion.nombre }}</div>
         </div>
       </div>
-    </div>
+    </transition>
   </div>
 
   <!-- Vue 3 vía CDN -->
@@ -910,6 +926,10 @@
                 // completa ningún gesto de carta
                 const d = direccion.value;
                 const lado = (d && d.tipo === 'cardinal' && d.mayor >= 1) ? d.lado : null;
+                // Esquina con su cuadrante encendido al soltar (SPEC 06):
+                // navegación a la pantalla de tiradas; las demás esquinas
+                // siguen sin acción (solo iluminación)
+                const esquina = (d && d.tipo === 'esquina' && d.mayor >= 1) ? d.esquina : null;
 
                 // Modo barajado: el ciclo en vivo termina al soltar y se
                 // aplica el barajado real (Fisher-Yates) al mazo restante
@@ -929,6 +949,14 @@
                   posX.value = 0;
                   posY.value = 0;
                   return;
+                }
+                // Gesto de esquina superior izquierda (SPEC 06): se pasa a
+                // la pantalla de tiradas al soltar con el cuadrante
+                // encendido; la cima queda neutra (hacia esquina no se
+                // completa ningún gesto de carta) y el puntero regresa al
+                // centro como siempre
+                if (esquina === 'superior-izquierda') {
+                  pantallaActiva.value = 'tiradas';
                 }
                 if (lado === 'arriba' && posicionActiva.value) {
                   // Gesto arriba: la cima se coloca en la posición activa
