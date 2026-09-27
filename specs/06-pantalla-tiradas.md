@@ -17,7 +17,7 @@ La pantalla completa de la tirada fue diferida como «pantalla completa de la ti
 - Gesto de esquina superior izquierda (pantalla del mazo): al soltar con el cuadrante encendido (dirección hacia esquina con el desplazamiento mayor pasado el umbral, según SPEC 04), se pasa a la pantalla de tiradas; el puntero regresa al centro como siempre y la cima queda neutra (sin gesto de carta). Las otras tres esquinas siguen sin acción (solo iluminación).
 - Pantalla de tiradas: la tirada activa de SPEC 03 completa y centrada; las 3 posiciones en fila con su etiqueta (PRESENTE, PASADO, FUTURO) y su número de orden tenue de fondo en el hueco vacío; cada carta colocada cubre su hueco con la orientación con la que se colocó (dorso, o cara con su nombre); cartas 8:13 a tamaño real (como la cima del mazo).
 - Botón «← Mazo», fijo en la esquina superior izquierda de la pantalla de tiradas (espejo del gesto que llega): vuelve a la pantalla del mazo.
-- Zoom estilo mapa: la rueda del ratón hace zoom in/out anclado al cursor (~10% por tick); el pellizco de dos dedos hace zoom anclado al punto medio; límites 0.5×–3×.
+- Zoom estilo mapa: la rueda del ratón hace zoom in/out anclado al cursor (~10% por tick); el pellizco de dos dedos hace zoom anclado al punto medio; el alejamiento se limita al zoom que encaja la tirada completa en la vista (toda la tirada a la vista, centrada) y el acercamiento a 3×.
 - Scroll estilo mapa: el arrastre con un puntero (ratón o dedo) desplaza la vista (pan), limitado para que la tirada no salga de la pantalla; si el contenido cabe, la vista no se desplaza.
 - La vista recuerda zoom y scroll mientras viva la app; la primera entrada muestra la tirada centrada al 100% (zoom 1).
 - Fundido breve (~200 ms) entre las dos pantallas al cambiar la activa.
@@ -51,7 +51,7 @@ const desplazamiento = ref({ x: 0, y: 0 }); // scroll/pan en px de la vista
 Convenciones:
 
 - Navegación por esquina: en el `end` del drag, si `direccion` es esquina `superior-izquierda` con el desplazamiento mayor pasado el umbral → `pantallaActiva = 'tiradas'`; el resto del `end` (regreso del puntero a (0, 0)) no cambia.
-- El zoom se ancla al punto de interés: cursor de la rueda, punto medio del pellizco; la escala se limita a [0.5, 3].
+- El zoom se ancla al punto de interés: cursor de la rueda, punto medio del pellizco; la escala se limita entre el zoom mínimo —el que encaja la tirada completa en la vista, medido de los límites del contenido— y 3.
 - El pan se limita (clamp) a los límites del contenido ampliado: la tirada nunca sale de la vista; si el contenido cabe, `desplazamiento` queda fijado al centrado.
 - `touch-action: none` en la vista de tiradas: pellizco, pan y rueda se gestionan manualmente y el navegador no debe interceptarlos.
 
@@ -69,10 +69,12 @@ Convenciones:
 - [ ] La pantalla de tiradas muestra las 3 posiciones en fila con sus etiquetas PRESENTE, PASADO y FUTURO, y el número de orden tenue de fondo en cada hueco vacío.
 - [ ] Cada carta colocada se muestra en su posición con la orientación con la que se colocó: dorso, o cara con su nombre.
 - [ ] El botón «← Mazo», fijo arriba a la izquierda de la pantalla de tiradas, vuelve a la pantalla del mazo.
-- [ ] La rueda del ratón hace zoom in/out anclado al cursor (~10% por tick) entre 0.5× y 3×.
-- [ ] El pellizco de dos dedos hace zoom anclado al punto medio entre 0.5× y 3×.
+- [ ] La rueda del ratón hace zoom in/out anclado al cursor (~10% por tick), desde el zoom que encaja la tirada completa hasta 3×.
+- [ ] El pellizco de dos dedos hace zoom anclado al punto medio, desde el zoom que encaja la tirada completa hasta 3×.
+- [ ] Alejando al máximo, la tirada completa queda a la vista (centrada), también en pantallas estrechas.
 - [ ] Arrastrar en la pantalla de tiradas desplaza la vista (scroll/pan).
-- [ ] El desplazamiento está limitado: la tirada no se puede sacar de la pantalla; si el contenido cabe (p. ej. al 100%), el arrastre no desplaza.
+- [ ] El desplazamiento está limitado: la tirada no se puede sacar de la pantalla; si el contenido cabe (p. ej. al zoom mínimo), el arrastre no desplaza.
+- [ ] Con zoom in, el desplazamiento permite llevar a la vista cualquier parte de las cartas.
 - [ ] La primera entrada muestra la tirada centrada al 100% (zoom 1).
 - [ ] Al salir y volver a entrar (misma sesión), la pantalla de tiradas recuerda su zoom y scroll.
 - [ ] El cambio entre pantallas es un fundido breve (~200 ms).
@@ -90,7 +92,7 @@ Convenciones:
 - **Sí:** los cuadrantes siguen siendo solo iluminación, sin iconos (decisión del usuario); los iconos accionables van en spec propio.
 - **Sí:** fundido breve (~200 ms) entre pantallas (decisión del usuario). **No:** cambio instantáneo.
 - **Sí:** las cartas colocadas se ven con la orientación con la que se colocaron (decisión del usuario): reutiliza el `bocaArriba` capturado por SPEC 03. **No:** mostrarlas siempre boca arriba ni voltearlas con un toque (spec propio si llega).
-- **Sí:** límites de zoom 0.5×–3× (decisión del usuario).
+- **Sí:** acercamiento hasta 3×; alejamiento hasta el zoom que encaja la tirada completa en la vista, medido de los límites del contenido (decisión del usuario; revisada durante la implementación). **No:** un suelo fijo como el 0.5× original: en pantallas estrechas no alcanza para ver la tirada completa.
 - **Sí:** las 3 posiciones siempre visibles, con etiqueta y número de orden tenue en los huecos vacíos (decisión del usuario): mismo lenguaje visual que la franja de SPEC 03.
 - **Sí:** botón «← Mazo» fijo en la esquina superior izquierda, espejo del gesto que llega (decisión del usuario).
 - **Sí:** la vista recuerda zoom y scroll en memoria mientras viva la app (decisión del usuario); ir a colocar otra carta no pierde la vista. **No:** reiniciarla en cada entrada ni persistirla entre sesiones.
@@ -98,6 +100,12 @@ Convenciones:
 - **Sí:** archivo `06-pantalla-tiradas` (sembrado por el usuario): numeración secuencial y slug en español como los existentes.
 - **No:** tocar el README: la sección «Pantalla de la tirada» ya describe la vista (posiciones, zoom, scroll); su subsección «Puntero» queda como visión del spec futuro del puntero.
 - **No:** sistema de ventanas flotantes del README (aquí la pantalla de tiradas reemplaza a la del mazo a pantalla completa), información contextual de la tirada, interacción con cartas colocadas, administrador, persistencia: specs propios si llegan.
+
+**Durante la implementación:**
+
+- **Sí:** el mínimo de zoom pasa de 0.5× fijo al que encaja la tirada completa en la vista (petición del usuario durante el Paso 4: en móvil, 0.5× dejaba parte de la tirada fuera); el máximo sigue en 3×.
+- **Sí:** corregidos los límites del contenido que mide el clamp: `offset*` ignoran el `translate(-50%, -50%)` que centra cada hueco, así que el left/top de maquetación del hueco es su centro visual y los límites son centro ± media caja (la versión inicial medía el contenido desplazado media carta: en móvil el eje vertical parecía caber y quedaba congelado, con la parte alta de las cartas fuera de la vista).
+- **Sí:** los punteros de la vista (pellizco y arrastre) se atienden en la pantalla entera, no en el lienzo (petición del usuario durante el Paso 4): el `transform` del lienzo escala también su geometría de hit-test, así que al alejar su caja visual se encoge y el tapete —la zona fuera de la tirada a la vista— quedaba sin gesto; el botón de volver queda fuera de los gestos (conserva sus clics).
 
 ## Riesgos
 
