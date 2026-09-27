@@ -1,6 +1,6 @@
 # SPEC 05 — El barajado por presión larga
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 02, SPEC 04
 > **Fecha:** 2026-09-26
 > **Objetivo:** Añadir el barajado del mazo: mantener pulsado el puntero más de 2 s sin moverse arma el gesto con un círculo que crece hasta el disco completo y titila; moverlo hace rotar la cima en vivo, y al soltar se aplica el barajado real (Fisher-Yates) al mazo restante; soltar sin mover cancela.
@@ -110,7 +110,7 @@ Convenciones:
 
 | Riesgo | Mitigación |
 | --- | --- |
-| Temporizador o intervalo vivos si el arrastre termina de forma anómala | Limpiarlos en `down`/`up`/`cancel` y en el `end` del drag (idempotente) |
+| Temporizador o intervalo vivos si el arrastre termina de forma anómala | Limpiar el temporizador en `down`/`up`/`cancel` y el intervalo al dispararse (`move`) y en el `end` del drag (idempotentes) |
 | Menú contextual del navegador en la pulsación larga táctil | Prevenir `contextmenu` sobre el puntero |
 
 ## Qué **no** está en este spec
