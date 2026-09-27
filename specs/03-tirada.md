@@ -118,6 +118,8 @@ Convenciones:
 - **Sí:** cada hueco muestra su número de orden centrado como fondo, en tono tenue; la carta colocada lo cubre al llenarse (petición del usuario durante el Paso 1).
 - **Sí:** reparto en la fila ajustado (petición del usuario durante el Paso 1): PRESENTE (orden 1) al centro, PASADO (orden 2) a la izquierda y FUTURO (orden 3) a la derecha. El orden de colocación del array no cambia (1: PRESENTE, 2: PASADO, 3: FUTURO).
 
+**Nota (reemplazo posterior por SPEC 04):** la regla de arrastre diagonal de este spec —gana el eje con mayor desplazamiento normalizado, empate exacto gana el vertical— queda absorbida por el modelo de dirección de SPEC 04: un empate exacto (razón 1 ≥ 0.5) es dirección hacia esquina y al soltar no completa ningún gesto de carta. El resto del spec se mantiene.
+
 ## Qué **no** está en este spec
 
 - Gesto abajo, barajado por presión larga, gestos hacia esquinas/bordes e iluminación de bordes.
