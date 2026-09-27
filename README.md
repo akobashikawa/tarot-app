@@ -16,7 +16,8 @@ Baraja de tarot virtual.
 - Cuando el puntero se arrastra hacia las esquinas, se visualizan iconos que permiten acceder a otras zonas de la aplicación.
 	- En la esquina inferior derecha, para la administración.
 	- En la esquina superior derecha, para más información contextual.
-	- En la esquina inferior izquierda, escape, o volver un paso atrás.
+	- En la esquina inferior izquierda, escape, volver un paso atrás.
+	- En la esquina superior izquierda, volver a la pantalla anterior (o si se está en la del mazo pasar a la de la tirada).
 	- La visualización previa del icono ayuda a asegurar la opción deseada.
 - Gestos
 	- Las cartas se deslizan siguiendo el movimiento del puntero, iluminando el borde del lado hacia el que se dirigen, entonces se pueden soltarlo para completar el gesto.
@@ -32,9 +33,9 @@ Baraja de tarot virtual.
 	- El mazo activo por default son las 78 cartas pero podría luego configurarse para que sea un subconjunto (arcanos mayores, arcanos menores, personalizados).
 - El mazo se manipula mediante gestos.
 	- Si el usuario desliza la carta a la izquierda, ésta pasa al fondo del mazo y la siguiente pasa a ocupar la cima.
-	- Si el usuario desliza la carta a la derecha, se muestra la cara de la carta.
+	- Si el usuario desliza la carta a la derecha, la carta del fondo del mazo pasa a ocupar la cima.
 	- Si el usuario desliza la carta hacia arriba, se coloca en la siguiente posición de la tirada activa. La siguiente carta pasa a ocupar la cima del mazo.
-	- Si el usuario desliza la carta hacia abajo, se coloca en la siguiente posición de la tirada activa pero con la cara hacia arriba. La siguiente carta pasa a ocupar la cima de la baraja.
+	- Si el usuario desliza la carta hacia abajo, se muestra la cara de la carta.
 	- Si el usuario mantiene la presión sobre el mazo durante más de 3 segundos, las cartas del mazo se barajan hasta que suelte la presión.
 - Puntero
 	- El puntero flota en el centro de la pantalla.
@@ -47,6 +48,7 @@ Baraja de tarot virtual.
 - Se puede hacer zoom in / zoom out y scroll.
 - Puntero
 	- El puntero flota en la parte superior central.
+	- Si se arrastra a la esquina superior izquierda, se pasa a la pantalla del mazo.
 - Información contextual
 	- Muestra información sobre la tirada.
 
