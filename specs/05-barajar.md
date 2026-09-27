@@ -1,0 +1,109 @@
+# SPEC 05 — El barajado por presión larga
+
+> **Estado:** Aprobado
+> **Depende de:** SPEC 02, SPEC 04
+> **Fecha:** 2026-09-26
+> **Objetivo:** Añadir el barajado del mazo: mantener pulsado el puntero más de 3 s sin moverse arma el gesto encendiendo un círculo a su alrededor; moverlo hace titilar el círculo mientras la cima rota cartas en vivo, y al soltar se aplica el barajado real (Fisher-Yates) al mazo restante; soltar sin mover cancela.
+
+## Por qué existe este spec
+
+El barajado fue diferido como «presión larga» en SPEC 02, 03 y 04. Es el primer gesto con dimensión temporal (tiempo de pulsación) en un modelo puramente espacial (desplazamientos desde el centro), y completa el lenguaje visual de los indicadores de SPEC 04: cuarto de disco = esquina, medio disco = lado cardinal, disco completo = barajado. Además refina la línea del README: la presión pasa del mazo al puntero, con armado, cancelación y confirmación por movimiento.
+
+## Alcance
+
+**In:**
+
+- Mantener pulsado el puntero (el «botón central») sin moverse durante más de 3 s arma el barajado: se enciende un círculo completo a su alrededor (radio 88 px, mismo dorado tenue que cuadrantes y semicírculos, hijo del puntero para acompañarlo).
+- Tolerancia de vibración de 10 px (desplazamiento desde el punto de pulsación): superarla antes de armar cancela el conteo y el arrastre es un gesto normal de SPEC 04.
+- Armado y soltar sin moverse: cancelación sin efectos — el círculo se apaga, nada ocurre.
+- Armado y mover más de 10 px en cualquier dirección: modo barajado — el círculo titila (pulso de opacidad) acompañando al puntero, la cima rota cartas cada ~100 ms (`push(shift())`, visible en la zona de coordenadas y en la cara si estaba boca arriba) y los gestos e indicadores normales quedan suspendidos (cima neutral, sin semicírculos ni cuadrantes, sin volteo; el `end` no completa ningún gesto de carta).
+- El modo barajado continúa, aunque el dedo se detenga, hasta soltar; al soltar se aplica un único Fisher-Yates in situ al mazo restante (la cima actual incluida), la nueva cima aparece con el dorso y el puntero regresa al centro como siempre.
+- La tirada no se toca: las cartas colocadas permanecen; el barajado funciona con la tirada completa o incompleta.
+- Actualizar la línea de la pulsación larga del README («Pantalla del mazo») con la mecánica final.
+
+**Fuera de alcance (para specs futuros):**
+
+- Acciones de esquina e iconos accionables (spec propio).
+- Barajar o resetear las cartas ya colocadas en la tirada.
+- Estados del puntero por inactividad en reposo, sin pulsar (iluminación, ondas, guía del README).
+- Subconjuntos configurables del mazo y administrador.
+- Persistencia entre sesiones (nada se guarda).
+- Cualquier cambio en `specs/.spec-config.yml`.
+
+## Modelo de datos
+
+```js
+// Barajado por presión larga: la dimensión temporal de los gestos
+// (hasta SPEC 04 todos eran espaciales: desplazamientos desde el centro)
+const armado = ref(false);    // pulsado >3 s sin moverse: círculo encendido
+const barajando = ref(false); // armado + movimiento: el círculo titila y la cima rota
+
+// Fisher-Yates in situ sobre el mazo restante (incluida la cima actual);
+// se aplica una única vez, al soltar en modo barajado
+const barajar = (mazo) => { /* … */ };
+```
+
+Convenciones:
+
+- Temporizador de armado: 3000 ms desde `start`; se cancela si el puntero supera la tolerancia antes de armar o si se suelta antes.
+- Tolerancia de vibración: 10 px (`|posX| > 10 || |posY| > 10`): antes de armar cancela el conteo; con el gesto armado dispara el modo barajado.
+- Ciclo en vivo: `mazo.value.push(mazo.value.shift())` cada ~100 ms mientras `barajando`; el orden real lo fija Fisher-Yates al soltar.
+- Mientras `barajando`, `direccion` devuelve `null` (y con ella `ladoEncendido` y `esquinaEncendida`): gestos e indicadores suspendidos.
+- Al soltar en modo barajado: `barajar(mazo.value)` y `bocaArriba.value = false`; el resto del `end` es el regreso habitual del puntero a (0, 0).
+
+## Plan de implementación
+
+1. **Armar: mantener pulsado sin moverse.** En `start` lanzar el temporizador de 3000 ms (limpio en `end` y en `start`, idempotente); en `move`, si `!armado` y el desplazamiento supera 10 px, cancelarlo (gesto normal); al disparar, `armado = true`. Añadir el círculo (disco de radio 88 px, hijo del puntero) encendido con `armado` y prevenir `contextmenu` sobre el puntero. Prueba manual: mantener pulsado 3 s y ver el círculo encendido; moverse antes y comprobar que no se enciende y los gestos siguen igual.
+2. **Cancelar: soltar sin mover.** En `end` con `armado && !barajando`: apagar el círculo y no hacer nada más. Prueba manual: armar, soltar: la cima y el orden de `vm.mazo` quedan intactos y el puntero regresa al centro.
+3. **Modo barajado: mover con el gesto armado.** En `move` con `armado` y desplazamiento superando 10 px: `barajando = true`, intervalo de ~100 ms que rota la cima (`push(shift())`) y titileo del círculo (pulso de opacidad CSS); `direccion` devuelve `null` mientras `barajando`. Prueba manual: armar, arrastrar: el círculo titila acompañando al puntero, la cima cambia de carta cada ~100 ms en la zona inferior y no se enciende ningún indicador; detener el dedo y comprobar que el titileo y el ciclo continúan.
+4. **Barajado real al soltar.** En `end` con `barajando`: limpiar el intervalo, `barajar(mazo.value)`, `bocaArriba = false`, apagar círculo y estados. Prueba manual: comparar `vm.mazo` antes y después (el orden cambia); la nueva cima aparece con el dorso; la franja de la tirada queda intacta y los cuatro gestos siguen funcionando.
+5. **Actualizar el README.** Reescribir la línea de la pulsación larga en «Pantalla del mazo»: «Si el usuario mantiene pulsado el puntero durante más de 3 segundos sin moverlo, se enciende un círculo a su alrededor: si lo suelta no ocurre nada, pero si lo mueve en cualquier dirección el círculo titila y la carta de la cima va cambiando en vivo hasta que lo suelta y el mazo queda barajado.» Prueba manual: releer la línea y comprobar que describe lo implementado.
+
+## Criterios de aceptación
+
+- [ ] Mantener el puntero pulsado sin moverse más de 3 s enciende el círculo a su alrededor (disco completo, mismo estilo que cuadrantes y semicírculos) y permanece encendido mientras dure la pulsación.
+- [ ] Mover el puntero más de 10 px antes de armar cancela el conteo: el círculo no se enciende y el arrastre es un gesto normal de SPEC 04.
+- [ ] Soltar armado sin moverse: no ocurre nada — el círculo se apaga, la cima y el orden del mazo quedan intactos y el puntero regresa al centro.
+- [ ] Mover armado más de 10 px en cualquier dirección: el círculo titila acompañando al puntero y la cima rota cartas cada ~100 ms (visible en la zona de coordenadas y en la cara si estaba boca arriba).
+- [ ] Durante el modo barajado, la cima queda neutral (no acompaña el arrastre, no se voltea) y no se enciende ningún semicírculo ni cuadrante.
+- [ ] El modo barajado continúa, aunque el dedo se detenga, hasta soltar.
+- [ ] Al soltar en modo barajado, el mazo restante queda barajado (Fisher-Yates): el orden cambia respecto al previo (comprobable con `vm.mazo`) y la nueva cima aparece con el dorso.
+- [ ] El barajado incluye la cima actual (aunque estuviera boca arriba) y no altera las cartas colocadas en la tirada (la franja superior queda intacta).
+- [ ] El barajado funciona con la tirada completa o incompleta, y los gestos izquierda/derecha/arriba/abajo siguen funcionando igual tras barajar.
+- [ ] Los arrastres que empiezan y terminan en menos de 3 s funcionan exactamente igual que antes de este spec.
+- [ ] Al soltar en modo barajado no se completa ningún gesto de carta (izquierda/derecha/arriba/abajo).
+- [ ] En móvil, la pulsación larga no abre el menú contextual ni hace scroll de la página (`touch-action: none`).
+- [ ] No hay errores en la consola del navegador.
+- [ ] Identificadores, comentarios y UI en español.
+
+## Decisiones
+
+- **Sí:** el «botón central» es el puntero (decisión del usuario). **No:** la presión sobre la carta: todo gesto pasa por el puntero desde SPEC 01.
+- **Sí:** armar a los 3 s de pulsación sin moverse; moverse antes cancela el conteo y el arrastre es un gesto normal (decisión del usuario).
+- **Sí:** soltar armado sin mover cancela sin efectos (decisión del usuario).
+- **Sí:** mover armado en cualquier dirección dispara el modo barajado hasta soltar, y el barajado real se aplica una única vez al soltar («en vivo + al soltar», decisión del usuario). **No:** reordenar con Fisher-Yates repetidamente durante el arrastre: el resultado final es el mismo y mutaría el estado sin necesidad.
+- **Sí:** gestos e indicadores suspendidos durante el modo barajado; al soltar no se completa ningún gesto de carta (decisión del usuario).
+- **Sí:** círculo completo alrededor del puntero, radio 88 px y mismo dorado tenue de SPEC 04 (cuarto de disco = esquina, medio = lado, disco completo = barajado), hijo del puntero para acompañarlo; el titileo es un pulso de opacidad.
+- **Sí:** ciclo en vivo rotando la cima al fondo cada ~100 ms: la cima cambia de verdad y reutiliza los renders existentes (zona inferior y cara). **No:** vista aparte con nombres al azar: duplicaría el estado de la cima.
+- **Sí:** tolerancia de vibración de 10 px, la misma antes (cancelar el conteo) y después de armar (disparar el modo): evita disparos por temblor sin exigir desplazamientos largos.
+- **Sí:** la cima conserva su orientación durante el ciclo (si estaba boca arriba se ven los nombres rotar en la cara); al soltar, `bocaArriba = false`: la nueva cima aparece con el dorso, coherente con SPEC 04 («toda carta que entra en el mazo queda boca abajo, preparado para el barajado futuro»).
+- **Sí:** el barajado incluye la cima actual y solo reordena el mazo restante; las cartas colocadas en la tirada no se tocan.
+- **Sí:** actualizar la línea del README como paso del plan (decisión del usuario). **No:** tocar nada más del README.
+- **Sí:** archivo `05-barajar` (decisión del usuario): numeración secuencial y slug en español como los existentes. **No:** «06-shuffle»: dejaría el 05 sin usar y rompería el idioma de los slugs.
+- **No:** persistencia, barajar la tirada colocada, subconjuntos de mazo, acciones de esquina: specs propios si llegan.
+
+## Riesgos
+
+| Riesgo | Mitigación |
+| --- | --- |
+| Temporizador o intervalo vivos si el arrastre termina de forma anómala | Limpiar ambos en `start` y `end` (idempotente) |
+| Menú contextual del navegador en la pulsación larga táctil | Prevenir `contextmenu` sobre el puntero |
+
+## Qué **no** está en este spec
+
+- Acciones de esquina e iconos accionables.
+- Barajar o resetear las cartas colocadas en la tirada.
+- Estados del puntero por inactividad en reposo, subconjuntos de mazo, administrador.
+- Persistencia entre sesiones.
+
+Cada uno de esos puntos, si llega, va en su propio spec.
