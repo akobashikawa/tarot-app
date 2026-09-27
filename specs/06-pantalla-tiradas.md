@@ -64,25 +64,25 @@ Convenciones:
 
 ## Criterios de aceptación
 
-- [ ] Arrastrar el puntero hacia la esquina superior izquierda pasado el umbral ilumina su cuadrante (SPEC 04) y al soltar se pasa a la pantalla de tiradas; el puntero regresa al centro.
-- [ ] Al soltar hacia cualquiera de las otras tres esquinas no ocurre nada de carta ni de pantalla (solo la iluminación de SPEC 04).
-- [ ] La pantalla de tiradas muestra las 3 posiciones en fila con sus etiquetas PRESENTE, PASADO y FUTURO, y el número de orden tenue de fondo en cada hueco vacío.
-- [ ] Cada carta colocada se muestra en su posición con la orientación con la que se colocó: dorso, o cara con su nombre.
-- [ ] El botón «← Mazo», fijo arriba a la izquierda de la pantalla de tiradas, vuelve a la pantalla del mazo.
-- [ ] La rueda del ratón hace zoom in/out anclado al cursor (~10% por tick), desde el zoom que encaja la tirada completa hasta 3×.
-- [ ] El pellizco de dos dedos hace zoom anclado al punto medio, desde el zoom que encaja la tirada completa hasta 3×.
-- [ ] Alejando al máximo, la tirada completa queda a la vista (centrada), también en pantallas estrechas.
-- [ ] Arrastrar en la pantalla de tiradas desplaza la vista (scroll/pan).
-- [ ] El desplazamiento está limitado: la tirada no se puede sacar de la pantalla; si el contenido cabe (p. ej. al zoom mínimo), el arrastre no desplaza.
-- [ ] Con zoom in, el desplazamiento permite llevar a la vista cualquier parte de las cartas.
-- [ ] La primera entrada muestra la tirada centrada al 100% (zoom 1).
-- [ ] Al salir y volver a entrar (misma sesión), la pantalla de tiradas recuerda su zoom y scroll.
-- [ ] El cambio entre pantallas es un fundido breve (~200 ms).
-- [ ] Navegar no altera el estado: el mazo y la tirada quedan intactos (ni se baraja, coloca, voltea ni resetea nada).
-- [ ] Tras navegar y volver, los cuatro gestos de carta, el barajado, la franja de la tirada y la zona de coordenadas siguen funcionando igual.
-- [ ] En móvil, el pellizco y el pan no hacen zoom de página ni scroll del documento (`touch-action: none` en la vista).
-- [ ] No hay errores en la consola del navegador.
-- [ ] Identificadores, comentarios y UI en español.
+- [x] Arrastrar el puntero hacia la esquina superior izquierda pasado el umbral ilumina su cuadrante (SPEC 04) y al soltar se pasa a la pantalla de tiradas; el puntero regresa al centro.
+- [x] Al soltar hacia cualquiera de las otras tres esquinas no ocurre nada de carta ni de pantalla (solo la iluminación de SPEC 04).
+- [x] La pantalla de tiradas muestra las 3 posiciones en fila con sus etiquetas PRESENTE, PASADO y FUTURO, y el número de orden tenue de fondo en cada hueco vacío.
+- [x] Cada carta colocada se muestra en su posición con la orientación con la que se colocó: dorso, o cara con su nombre.
+- [x] El botón «← Mazo», fijo arriba a la izquierda de la pantalla de tiradas, vuelve a la pantalla del mazo.
+- [x] La rueda del ratón hace zoom in/out anclado al cursor (~10% por tick), desde el zoom que encaja la tirada completa hasta 3×.
+- [x] El pellizco de dos dedos hace zoom anclado al punto medio, desde el zoom que encaja la tirada completa hasta 3×.
+- [x] Alejando al máximo, la tirada completa queda a la vista (centrada), también en pantallas estrechas.
+- [x] Arrastrar en la pantalla de tiradas desplaza la vista (scroll/pan).
+- [x] El desplazamiento está limitado: la tirada no se puede sacar de la pantalla; si el contenido cabe (p. ej. al zoom mínimo), el arrastre no desplaza.
+- [x] Con zoom in, el desplazamiento permite llevar a la vista cualquier parte de las cartas.
+- [x] La primera entrada muestra la tirada centrada al 100% (zoom 1).
+- [x] Al salir y volver a entrar (misma sesión), la pantalla de tiradas recuerda su zoom y scroll.
+- [x] El cambio entre pantallas es un fundido breve (~200 ms).
+- [x] Navegar no altera el estado: el mazo y la tirada quedan intactos (ni se baraja, coloca, voltea ni resetea nada).
+- [x] Tras navegar y volver, los cuatro gestos de carta, el barajado, la franja de la tirada y la zona de coordenadas siguen funcionando igual.
+- [x] En móvil, el pellizco y el pan no hacen zoom de página ni scroll del documento (`touch-action: none` en la vista).
+- [x] No hay errores en la consola del navegador.
+- [x] Identificadores, comentarios y UI en español.
 
 ## Decisiones
 
