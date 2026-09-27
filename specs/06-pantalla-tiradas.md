@@ -41,7 +41,7 @@ const pantallaActiva = ref('mazo'); // 'mazo' | 'tiradas'
 
 // Vista de la pantalla de tiradas (recuerda mientras viva la app;
 // primera entrada: zoom 1 y tirada centrada)
-const zoom = ref(1);                        // escala de la vista: 0.5 a 3
+const zoom = ref(1); // escala: mínima, la que encaja la tirada completa; máxima, 3
 const desplazamiento = ref({ x: 0, y: 0 }); // scroll/pan en px de la vista
 
 // La tirada, sus posiciones y las cartas colocadas con su orientación
@@ -53,14 +53,15 @@ Convenciones:
 - Navegación por esquina: en el `end` del drag, si `direccion` es esquina `superior-izquierda` con el desplazamiento mayor pasado el umbral → `pantallaActiva = 'tiradas'`; el resto del `end` (regreso del puntero a (0, 0)) no cambia.
 - El zoom se ancla al punto de interés: cursor de la rueda, punto medio del pellizco; la escala se limita entre el zoom mínimo —el que encaja la tirada completa en la vista, medido de los límites del contenido— y 3.
 - El pan se limita (clamp) a los límites del contenido ampliado: la tirada nunca sale de la vista; si el contenido cabe, `desplazamiento` queda fijado al centrado.
+- Los punteros de la vista (pellizco y arrastre) se atienden en la pantalla entera, no en el lienzo: el `transform` del lienzo escala también su geometría de hit-test y al alejar su caja visual se encoge (el tapete quedaría fuera); el botón de volver queda fuera de los gestos.
 - `touch-action: none` en la vista de tiradas: pellizco, pan y rueda se gestionan manualmente y el navegador no debe interceptarlos.
 
 ## Plan de implementación
 
 1. **Pantalla de tiradas estática con botón.** Añadir `pantallaActiva` ('mazo' inicial) y la nueva vista (visible con `pantallaActiva === 'tiradas'`) con las 3 posiciones de `tirada` en fila (etiqueta y número de orden tenue, carta colocada con su orientación cubriendo el hueco) y el botón «← Mazo» fijo arriba a la izquierda. Prueba manual: en consola `vm.pantallaActiva = 'tiradas'` y ver la tirada con sus posiciones y cartas como se colocaron; el botón vuelve al mazo.
 2. **Navegación por esquina y fundido.** En el `end`, rama de dirección esquina `superior-izquierda` pasado el umbral: `pantallaActiva = 'tiradas'` (el puntero regresa al centro como siempre); fundido de ~200 ms entre pantallas al cambiar `pantallaActiva`. Prueba manual: arrastrar el puntero a la esquina superior izquierda cambia de pantalla al soltar; las otras tres esquinas siguen sin acción; los cuatro gestos de carta y el barajado siguen igual.
-3. **Zoom.** Rueda del ratón (anclada al cursor, ~10% por tick) y pellizco de dos dedos (anclado al punto medio) escalan la vista entre 0.5× y 3×. Prueba manual: acercar y alejar con rueda y con dos dedos; la escala nunca sale de [0.5, 3].
-4. **Scroll (pan) con límites.** El arrastre de un puntero desplaza la vista, con clamp para que la tirada no salga de la pantalla; primera entrada centrada al 100%; el estado de vista vive mientras la app. Prueba manual: pan con zoom in; al 0.5× no se puede desplazar la tirada fuera; salir al mazo, colocar otra carta y volver: la vista se recuerda y el hueco nuevo muestra su carta.
+3. **Zoom.** Rueda del ratón (anclada al cursor, ~10% por tick) y pellizco de dos dedos (anclado al punto medio) escalan la vista desde el zoom que encaja la tirada completa hasta 3×. Prueba manual: acercar y alejar con rueda y con dos dedos; la escala nunca baja del zoom que encaja la tirada completa ni sube de 3×.
+4. **Scroll (pan) con límites.** El arrastre de un puntero desplaza la vista, con clamp para que la tirada no salga de la pantalla; primera entrada centrada al 100%; el estado de vista vive mientras la app. Prueba manual: pan con zoom in; al alejar al máximo (la tirada completa a la vista) el arrastre no desplaza; salir al mazo, colocar otra carta y volver: la vista se recuerda y el hueco nuevo muestra su carta.
 
 ## Criterios de aceptación
 
@@ -114,6 +115,8 @@ Convenciones:
 | El navegador intercepta el pellizco táctil como zoom de página | `touch-action: none` en la vista de tiradas y `preventDefault` en los gestos gestionados |
 | interact.js o el drag existente interfieren con el pan/zoom de la nueva vista | El puntero y su drag viven solo en la pantalla del mazo; la vista de tiradas gestiona sus propios eventos |
 | Al redimensionar la ventana, el clamp del pan queda desfasado | Recalcular el clamp (y recentrar si el contenido cabe) al redimensionar |
+| El `transform` del lienzo escala también su geometría de hit-test: al alejar, su caja visual se encoge y el tapete queda sin gesto | Atender los punteros en la pantalla entera, no en el lienzo; excluir el botón de volver |
+| `offset*` ignora el `translate(-50%, -50%)` que centra cada hueco: límites del clamp desplazados media carta | El left/top de maquetación del hueco es su centro visual: límites = centro ± media caja |
 
 ## Qué **no** está en este spec
 
