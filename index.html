@@ -545,6 +545,15 @@
         // Ciclo en vivo de la cima en modo barajado (~100 ms); no reactivo
         let intervaloBarajado = null;
 
+        // Fisher-Yates in situ sobre el mazo restante (incluida la cima
+        // actual); se aplica una única vez, al soltar en modo barajado
+        const barajar = (mazo) => {
+          for (let i = mazo.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [mazo[i], mazo[j]] = [mazo[j], mazo[i]]; // intercambio in situ
+          }
+        };
+
         // Tirada activa: copia reactiva de TIRADA_TIEMPO; cada posición
         // guarda la carta colocada, { nombre, bocaArriba }, o null (vacía)
         const tirada = ref(copiarTirada(TIRADA_TIEMPO));
@@ -767,10 +776,16 @@
                 const d = direccion.value;
                 const lado = (d && d.tipo === 'cardinal' && d.mayor >= 1) ? d.lado : null;
 
-                // Modo barajado: el ciclo en vivo termina al soltar; el
-                // barajado real se aplica aquí en el Paso 4
-                clearInterval(intervaloBarajado);
-                barajando.value = false;
+                // Modo barajado: el ciclo en vivo termina al soltar y se
+                // aplica el barajado real (Fisher-Yates) al mazo restante
+                // (la cima actual incluida); la nueva cima aparece con el
+                // dorso, como toda carta que entra en el mazo (SPEC 04)
+                if (barajando.value) {
+                  clearInterval(intervaloBarajado);
+                  barajando.value = false;
+                  barajar(mazo.value); // el orden real del mazo restante
+                  bocaArriba.value = false; // la nueva cima, con el dorso
+                }
 
                 // Mientras la cima anterior sale de pantalla, se ignoran
                 // los gestos (dura lo que la animación de salida)
