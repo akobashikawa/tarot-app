@@ -107,6 +107,8 @@ Convenciones:
 - **Sí:** apilar una carta siguiente (`mazo[1]`, solo dorso) bajo la cima, en la misma posición exacta (petición del usuario durante el Paso 4): su dorso se asoma cuando la cima acompaña al puntero a la izquierda y en reposo queda oculta, sin alterar el aspecto de SPEC 01.
 - **Sí:** al completar el gesto izquierda, la cima continúa su deslizamiento hacia afuera por la izquierda hasta desaparecer y se recoloca en el centro sin transición (invisible) al servicio de la nueva cima (petición del usuario durante las pruebas del Paso 4). **No:** regresar al centro junto con el puntero: insinuaría que la carta vuelve en vez de ir al fondo del mazo.
 
+**Nota (reemplazo posterior por SPEC 04):** el gesto derecha de este spec —alternar entre dorso y cara— queda reemplazado por el de SPEC 04: la carta del fondo del mazo pasa a ocupar la cima (navegación hacia atrás) y el volteo pasa al gesto abajo. El resto del spec se mantiene.
+
 ## Qué **no** está en este spec
 
 - Gestos hacia arriba/abajo y barajado por presión larga.
