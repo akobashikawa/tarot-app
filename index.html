@@ -537,8 +537,13 @@
         // sin moverse: disco completo y titilando hasta soltar.
         const conteando = ref(false);
         const armado = ref(false);
+        // Modo barajado (armado + movimiento): la cima rota cartas en
+        // vivo hasta soltar y los gestos quedan suspendidos
+        const barajando = ref(false);
         // Temporizador del conteo de armado (2000 ms); interno, no reactivo
         let temporizadorArmado = null;
+        // Ciclo en vivo de la cima en modo barajado (~100 ms); no reactivo
+        let intervaloBarajado = null;
 
         // Tirada activa: copia reactiva de TIRADA_TIEMPO; cada posición
         // guarda la carta colocada, { nombre, bocaArriba }, o null (vacía)
@@ -637,6 +642,8 @@
         // `mayor` queda expuesto: es el desplazamiento normalizado del eje
         // dominante (gesto completable e indicador encendido cuando >= 1).
         const direccion = computed(() => {
+          // Modo barajado: gestos e indicadores suspendidos (SPEC 05)
+          if (barajando.value) return null;
           if (!estaArrastrando.value || !umbral.value || !umbralVertical.value) return null;
           const ejeX = Math.abs(posX.value) / umbral.value;
           const ejeY = Math.abs(posY.value) / umbralVertical.value;
@@ -732,6 +739,18 @@
                   clearTimeout(temporizadorArmado);
                   conteando.value = false; // el círculo se apaga y encoge
                 }
+                // Barajado: con el gesto armado, superar la tolerancia en
+                // cualquier dirección dispara el modo barajado: el círculo
+                // sigue titilando y la cima rota cartas en vivo (~100 ms)
+                // hasta soltar; sigue aunque el puntero se detenga
+                if (armado.value && !barajando.value &&
+                    (Math.abs(posX.value) > 10 || Math.abs(posY.value) > 10)) {
+                  barajando.value = true; // direccion → null: gestos suspendidos
+                  clearInterval(intervaloBarajado); // idempotente
+                  intervaloBarajado = setInterval(() => {
+                    mazo.value.push(mazo.value.shift()); // la cima rota
+                  }, 100);
+                }
               },
               end(event) {
                 // Barajado: el `up`/`cancel` de interact ya limpió el conteo y
@@ -741,6 +760,18 @@
                 clearTimeout(temporizadorArmado);
                 conteando.value = false;
                 armado.value = false;
+
+                // Dirección resuelta al soltar, ANTES de apagar el modo
+                // barajado: mientras barajando, direccion es null y no se
+                // completa ningún gesto de carta
+                const d = direccion.value;
+                const lado = (d && d.tipo === 'cardinal' && d.mayor >= 1) ? d.lado : null;
+
+                // Modo barajado: el ciclo en vivo termina al soltar; el
+                // barajado real se aplica aquí en el Paso 4
+                clearInterval(intervaloBarajado);
+                barajando.value = false;
+
                 // Mientras la cima anterior sale de pantalla, se ignoran
                 // los gestos (dura lo que la animación de salida)
                 if (saliendo.value) {
@@ -749,13 +780,6 @@
                   posY.value = 0;
                   return;
                 }
-                // Dirección resuelta al soltar (modelo de dirección): el
-                // gesto se completa SOLO en dirección cardinal pasada el
-                // umbral (desplazamiento normalizado del eje dominante
-                // >= 1); hacia esquina no se completa ningún gesto de
-                // carta (las acciones de esquina van en spec propio)
-                const d = direccion.value;
-                const lado = (d && d.tipo === 'cardinal' && d.mayor >= 1) ? d.lado : null;
                 if (lado === 'arriba' && posicionActiva.value) {
                   // Gesto arriba: la cima se coloca en la posición activa
                   // de la tirada con la cara si estaba boca arriba o el dorso
@@ -817,6 +841,7 @@
           cima,
           conteando,
           armado,
+          barajando,
           tirada,
           posicionActiva,
           estadoTirada,
