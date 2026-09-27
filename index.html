@@ -239,6 +239,66 @@
       font-size: 0.7rem;
       letter-spacing: 0.08em;
     }
+
+    /* Cuadrantes de esquina y semicírculos de lado: indicadores de
+       dirección durante el arrastre (cuarto de disco en cada esquina,
+       semicírculo a la mitad de cada lado de la pantalla). Se enciende el
+       de la dirección hacia la que se dirige el arrastre, pasado el umbral
+       del eje mayor; solo iluminación (vista previa): las acciones de
+       esquina van en spec propio */
+    .cuadrante,
+    .semicirculo {
+      position: fixed;
+      background: rgba(255, 225, 150, 0.38);
+      box-shadow: 0 0 40px rgba(255, 225, 150, 0.3);
+      opacity: 0; /* apagado: invisible hasta encenderse */
+      transition: opacity 0.2s ease;
+      pointer-events: none; /* solo visual */
+      z-index: 25; /* sobre la franja y la zona (bordes de pantalla) */
+    }
+
+    /* Cuarto de disco de radio 88 en cada esquina */
+    .cuadrante { width: 88px; height: 88px; }
+    .cuadrante.superior-izquierda { top: 0; left: 0; border-radius: 0 0 100% 0; }
+    .cuadrante.superior-derecha { top: 0; right: 0; border-radius: 0 0 0 100%; }
+    .cuadrante.inferior-izquierda { bottom: 0; left: 0; border-radius: 0 100% 0 0; }
+    .cuadrante.inferior-derecha { bottom: 0; right: 0; border-radius: 100% 0 0 0; }
+
+    /* Semicírculo de radio 88 a la mitad de cada lado, abombado hacia
+       adentro de la pantalla */
+    .semicirculo.izquierda {
+      top: 50%; left: 0;
+      width: 88px; height: 176px;
+      transform: translateY(-50%);
+      border-radius: 0 88px 88px 0 / 0 88px 88px 0;
+    }
+
+    .semicirculo.derecha {
+      top: 50%; right: 0;
+      width: 88px; height: 176px;
+      transform: translateY(-50%);
+      border-radius: 88px 0 0 88px / 88px 0 0 88px;
+    }
+
+    .semicirculo.arriba {
+      top: 0; left: 50%;
+      width: 176px; height: 88px;
+      transform: translateX(-50%);
+      border-radius: 0 0 88px 88px / 0 0 88px 88px;
+    }
+
+    .semicirculo.abajo {
+      bottom: 0; left: 50%;
+      width: 176px; height: 88px;
+      transform: translateX(-50%);
+      border-radius: 88px 88px 0 0 / 88px 88px 0 0;
+    }
+
+    /* Indicador encendido: la dirección hacia la que se dirige el arrastre */
+    .cuadrante.encendido,
+    .semicirculo.encendido {
+      opacity: 1;
+    }
   </style>
 </head>
 <body>
@@ -309,6 +369,22 @@
         </div>
       </div>
     </div>
+
+    <!-- Cuadrantes de esquina: se enciende el de la esquina hacia la que se
+         dirige el arrastre, pasado el umbral del eje mayor. Solo iluminación
+         (vista previa): las acciones de esquina van en spec propio. -->
+    <div class="cuadrante superior-izquierda" :class="{ 'encendido': esquinaEncendida === 'superior-izquierda' }"></div>
+    <div class="cuadrante superior-derecha" :class="{ 'encendido': esquinaEncendida === 'superior-derecha' }"></div>
+    <div class="cuadrante inferior-izquierda" :class="{ 'encendido': esquinaEncendida === 'inferior-izquierda' }"></div>
+    <div class="cuadrante inferior-derecha" :class="{ 'encendido': esquinaEncendida === 'inferior-derecha' }"></div>
+
+    <!-- Semicírculos de lado: se enciende el del lado cardinal dominante
+         hacia el que se dirige el arrastre, pasado el umbral. Solo
+         iluminación (vista previa) del gesto de ese lado. -->
+    <div class="semicirculo izquierda" :class="{ 'encendido': ladoEncendido === 'izquierda' }"></div>
+    <div class="semicirculo derecha" :class="{ 'encendido': ladoEncendido === 'derecha' }"></div>
+    <div class="semicirculo arriba" :class="{ 'encendido': ladoEncendido === 'arriba' }"></div>
+    <div class="semicirculo abajo" :class="{ 'encendido': ladoEncendido === 'abajo' }"></div>
 
     <!-- Zona fija inferior: coordenadas del puntero, carta en la cima y
          estado de la tirada, en tiempo real -->
@@ -495,7 +571,7 @@
         //   desplazamiento): la cima acompaña solo por ese eje.
         // - sin arrastre o sin desplazamiento → null.
         // `mayor` queda expuesto: es el desplazamiento normalizado del eje
-        // dominante (gesto completable y borde encendido cuando >= 1).
+        // dominante (gesto completable e indicador encendido cuando >= 1).
         const direccion = computed(() => {
           if (!estaArrastrando.value || !umbral.value || !umbralVertical.value) return null;
           const ejeX = Math.abs(posX.value) / umbral.value;
@@ -512,6 +588,25 @@
             return { tipo: 'cardinal', lado: posX.value < 0 ? 'izquierda' : 'derecha', mayor };
           }
           return { tipo: 'cardinal', lado: posY.value < 0 ? 'arriba' : 'abajo', mayor };
+        });
+
+        // Lado cardinal encendido durante el arrastre: el dominante, solo
+        // cuando su desplazamiento normalizado (mayor) supera el umbral;
+        // null si apagado (se enciende el semicírculo de ese lado de la
+        // pantalla). Es derivado: se apaga solo al caer del umbral,
+        // cambiar de dirección o soltar
+        const ladoEncendido = computed(() => {
+          const d = direccion.value;
+          return (d && d.tipo === 'cardinal' && d.mayor >= 1) ? d.lado : null;
+        });
+
+        // Cuadrante de esquina encendido durante el arrastre: la esquina
+        // hacia la que se dirige, solo cuando el desplazamiento mayor
+        // supera el umbral; null si apagado (solo visual: las acciones de
+        // esquina van en spec propio)
+        const esquinaEncendida = computed(() => {
+          const d = direccion.value;
+          return (d && d.tipo === 'esquina' && d.mayor >= 1) ? d.esquina : null;
         });
 
         onMounted(() => {
@@ -621,6 +716,8 @@
           saliendo,
           nombreSaliente,
           direccion,
+          ladoEncendido,
+          esquinaEncendida,
           giro,
           deslizamientoX,
           deslizamientoY,
