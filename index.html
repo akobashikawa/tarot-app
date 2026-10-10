@@ -888,10 +888,15 @@
         };
 
         // Acción del doble toque sobre la posición tocada: en vacío coloca
-        // la cima del mazo y en ocupado voltea la carta (Paso 4)
+        // la cima del mazo y en ocupado voltea la carta
         const aplicarDobleToque = (posicion) => {
-          // Posición ocupada: el volteo llega en el Paso 4
-          if (posicion.carta) return;
+          // Posición ocupada: alterna dorso ↔ cara; el giro 3D del
+          // contenedor (Paso 1) anima el volteo (~0.5 s). La orientación
+          // queda guardada en la carta y no toca bocaArriba del mazo
+          if (posicion.carta) {
+            posicion.carta.bocaArriba = !posicion.carta.bocaArriba;
+            return;
+          }
           // Posición vacía: la cima del mazo se coloca tal cual se estaba
           // viendo (cara si estaba boca arriba, dorso si no); con el mazo
           // vacío no hay carta que colocar
