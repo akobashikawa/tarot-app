@@ -1,6 +1,6 @@
 # SPEC 07 — El doble toque en la pantalla de tiradas
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 03, SPEC 04, SPEC 06
 > **Fecha:** 2026-09-26
 > **Objetivo:** Añadir el doble toque en la pantalla de tiradas: sobre una posición vacía trae la carta de la cima del mazo tal cual se estaba viendo (la siguiente pasa a ocupar la cima) y sobre una posición ocupada voltea su carta, alternando dorso y cara con el volteo 3D animado del mazo.
