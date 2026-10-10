@@ -608,6 +608,7 @@
             v-for="(posicion, indice) in tirada.posiciones"
             :key="posicion.nombre"
             class="hueco"
+            :data-indice="indice"
             :style="{
               left: `calc(50% + (${posicion.ubicacion.x} * var(--ancho-hueco)))`,
               top: `calc(50% + (${posicion.ubicacion.y} * var(--ancho-hueco)))`,
@@ -867,9 +868,44 @@
         // fuera): pellizco de dos dedos (táctil) = zoom anclado al punto
         // medio; arrastre de un puntero (ratón o dedo) = scroll/pan.
         // Punteros activos y estado del pellizco en curso (internos, no
-        // reactivos)
-        const punterosVista = new Map(); // pointerId → posición
+        // reactivos); cada puntero guarda su posición actual, el punto de
+        // pulsación, el hueco pulsado (o null sobre el tapete) y si el
+        // gesto quedó invalidado como toque (pellizco o arrastre)
+        const punterosVista = new Map(); // pointerId → { x, y, inicioX, inicioY, hueco, cancelado }
         let pellizco = null; // { distancia, zoom } al empezar el pellizco
+
+        // Doble toque en la pantalla de tiradas (SPEC 07): posición del
+        // primer toque, a la espera del segundo; el temporizador abre la
+        // ventana de ~300 ms (interno, no reactivo)
+        const toquePendiente = ref(null);
+        let temporizadorDobleToque = null;
+
+        // Limpia el toque pendiente y su ventana (idempotente)
+        const limpiarToquePendiente = () => {
+          clearTimeout(temporizadorDobleToque);
+          temporizadorDobleToque = null;
+          toquePendiente.value = null;
+        };
+
+        // Acción del doble toque sobre la posición tocada; se implementa
+        // en los pasos 3 (colocar en vacío) y 4 (voltear en ocupado)
+        const aplicarDobleToque = (posicion) => {};
+
+        // Registra un toque válido: sobre la misma posición que el
+        // pendiente, el segundo dentro de la ventana dispara la acción;
+        // sobre otra posición (o si no había pendiente), abre la ventana
+        const registrarToque = (hueco) => {
+          const posicion = tirada.value.posiciones[Number(hueco.dataset.indice)];
+          if (!posicion) return;
+          if (toquePendiente.value === posicion) {
+            limpiarToquePendiente();
+            aplicarDobleToque(posicion);
+            return;
+          }
+          toquePendiente.value = posicion;
+          clearTimeout(temporizadorDobleToque);
+          temporizadorDobleToque = setTimeout(limpiarToquePendiente, 300);
+        };
 
         const alPonerPuntero = (e) => {
           // El botón de volver se queda con sus punteros y sus clics:
@@ -879,13 +915,26 @@
           // aunque salga de ella (el táctil ya la tiene implícita, el
           // ratón no)
           e.currentTarget.setPointerCapture(e.pointerId);
-          punterosVista.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          // Punto de pulsación y hueco pulsado (o null sobre el tapete):
+          // la base del toque y su doble toque (SPEC 07)
+          punterosVista.set(e.pointerId, {
+            x: e.clientX,
+            y: e.clientY,
+            inicioX: e.clientX,
+            inicioY: e.clientY,
+            hueco: e.target.closest('.hueco'),
+            cancelado: false,
+          });
           if (punterosVista.size === 2) {
             const [a, b] = [...punterosVista.values()];
             pellizco = {
               distancia: Math.hypot(a.x - b.x, a.y - b.y),
               zoom: zoom.value,
             };
+            // Un segundo puntero invalida el toque de todos: un dedo
+            // dentro de un pellizco no es un toque
+            for (const p of punterosVista.values()) p.cancelado = true;
+            limpiarToquePendiente();
           } else if (punterosVista.size > 2) {
             pellizco = null; // un tercer puntero cancela el pellizco
           }
@@ -894,7 +943,18 @@
         const alMoverPuntero = (e) => {
           if (!punterosVista.has(e.pointerId)) return;
           const previa = punterosVista.get(e.pointerId);
-          punterosVista.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          const dx = e.clientX - previa.x;
+          const dy = e.clientY - previa.y;
+          previa.x = e.clientX;
+          previa.y = e.clientY;
+          // Superar la tolerancia de toque (~10 px) convierte el gesto en
+          // arrastre (pan): el puntero deja de contar como toque y el
+          // pendiente se invalida (SPEC 07)
+          if (!previa.cancelado &&
+              Math.hypot(e.clientX - previa.inicioX, e.clientY - previa.inicioY) > 10) {
+            previa.cancelado = true;
+            limpiarToquePendiente();
+          }
           // Pellizco de dos punteros: zoom anclado al punto medio
           if (pellizco && punterosVista.size === 2) {
             const [a, b] = [...punterosVista.values()];
@@ -907,15 +967,24 @@
           // vista, limitado a los límites del contenido
           if (punterosVista.size === 1) {
             fijarDesplazamiento({
-              x: desplazamiento.value.x + (e.clientX - previa.x),
-              y: desplazamiento.value.y + (e.clientY - previa.y),
+              x: desplazamiento.value.x + dx,
+              y: desplazamiento.value.y + dy,
             });
           }
         };
 
         const alQuitarPuntero = (e) => {
+          const info = punterosVista.get(e.pointerId);
           punterosVista.delete(e.pointerId);
           if (punterosVista.size < 2) pellizco = null;
+          // Toque válido: soltada sobre un hueco (no sobre el tapete ni
+          // el botón de volver), sin superar la tolerancia y sin haber
+          // habido más punteros (pellizco); el pointercancel no es una
+          // soltada normal
+          if (e.type === 'pointerup' && info && info.hueco && !info.cancelado &&
+              punterosVista.size === 0) {
+            registrarToque(info.hueco);
+          }
         };
 
         // Al entrar en la pantalla de tiradas se re-fija el clamp por si
@@ -923,6 +992,9 @@
         // cambiaron): la vista recuerda zoom y scroll salvo que hayan
         // quedado fuera de los límites nuevos
         watch(pantallaActiva, (pantalla) => {
+          // Al cambiar de pantalla se limpia cualquier toque pendiente
+          // (SPEC 07): un toque que cruza de pantalla no forma doble toque
+          limpiarToquePendiente();
           if (pantalla === 'tiradas') {
             nextTick(() => fijarDesplazamiento(desplazamiento.value));
           }
