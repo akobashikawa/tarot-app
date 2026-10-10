@@ -402,31 +402,51 @@
       font-size: 1rem;
     }
 
-    /* Carta colocada a tamaño real (como la cima del mazo): el dorso o
-       la cara con su nombre, según la orientación con la que se colocó;
+    /* Carta colocada a tamaño real: contenedor 3D con dorso y cara (mismo
+       artefacto que la cima del mazo en reposo), giro 0/180 según
+       posicion.carta.bocaArriba y volteo animado en 0.5 s (SPEC 07);
        cubre el número de orden de fondo */
     .pantalla-tiradas .hueco .carta-colocada {
       position: absolute;
       inset: 0;
       border-radius: 12px;
-      border: 2px solid #5a7ec4; /* mismo borde que el dorso del mazo */
+      transform-style: preserve-3d;
+      transition: transform 0.5s ease;
+    }
+
+    /* Las dos caras de la carta colocada ocupan la caja completa y cada
+       una se oculta al girar */
+    .pantalla-tiradas .hueco .carta-colocada .dorso,
+    .pantalla-tiradas .hueco .carta-colocada .cara {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      backface-visibility: hidden;
+    }
+
+    /* Dorso de la carta colocada: mismo diseño que el dorso del mazo */
+    .pantalla-tiradas .hueco .carta-colocada .dorso {
       background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
+      border: 2px solid #5a7ec4; /* mismo borde que el dorso del mazo */
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Cara de la carta colocada: el nombre centrado; pre-rotada para
+       quedar boca abajo junto al dorso */
+    .pantalla-tiradas .hueco .carta-colocada .cara {
+      transform: rotateY(180deg); /* pre-rotada: queda boca abajo con el dorso */
+      background: #f2ecd8; /* misma cara que el mazo */
+      border: 2px solid #b3a97a;
       box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
       display: flex;
       align-items: center;
       justify-content: center;
       text-align: center;
+      color: #1a1a24;
       font-size: clamp(1.1rem, 5.5vw, 2.2rem); /* mismo cuerpo que la cara del mazo */
       letter-spacing: 0.06em;
       padding: 8%;
       user-select: none;
-    }
-
-    /* Colocada boca arriba: la cara con el nombre de la carta centrado */
-    .pantalla-tiradas .hueco .carta-colocada.boca-arriba {
-      background: #f2ecd8; /* misma cara que el mazo */
-      border-color: #b3a97a;
-      color: #1a1a24;
     }
 
     /* Botón de volver a la pantalla del mazo: fijo en la esquina superior
@@ -588,19 +608,23 @@
             v-for="(posicion, indice) in tirada.posiciones"
             :key="posicion.nombre"
             class="hueco"
+            :data-indice="indice"
             :style="{
               left: `calc(50% + (${posicion.ubicacion.x} * var(--ancho-hueco)))`,
               top: `calc(50% + (${posicion.ubicacion.y} * var(--ancho-hueco)))`,
             }">
             <!-- Número de orden de la posición, centrado como fondo del hueco -->
             <div class="numero">{{ indice + 1 }}</div>
-            <!-- Carta colocada: el dorso o la cara con su nombre, según la
-                 orientación con la que se colocó; cubre el número de fondo -->
+            <!-- Carta colocada: contenedor 3D que muestra el dorso o la
+                 cara según la orientación con la que se colocó; gira 0/180
+                 con `bocaArriba` (volteo animado 0.5 s). Cubre el número
+                 de fondo -->
             <div
               v-if="posicion.carta"
               class="carta-colocada"
-              :class="{ 'boca-arriba': posicion.carta.bocaArriba }">
-              {{ posicion.carta.bocaArriba ? posicion.carta.nombre : '' }}
+              :style="{ transform: `rotateY(${posicion.carta.bocaArriba ? 180 : 0}deg)` }">
+              <div class="dorso"></div>
+              <div class="cara">{{ posicion.carta.nombre }}</div>
             </div>
             <!-- Etiqueta de la posición, bajo el hueco -->
             <div class="etiqueta">{{ posicion.nombre }}</div>
@@ -844,9 +868,61 @@
         // fuera): pellizco de dos dedos (táctil) = zoom anclado al punto
         // medio; arrastre de un puntero (ratón o dedo) = scroll/pan.
         // Punteros activos y estado del pellizco en curso (internos, no
-        // reactivos)
-        const punterosVista = new Map(); // pointerId → posición
+        // reactivos); cada puntero guarda su posición actual, el punto de
+        // pulsación, el hueco pulsado (o null sobre el tapete) y si el
+        // gesto quedó invalidado como toque (pellizco o arrastre)
+        const punterosVista = new Map(); // pointerId → { x, y, inicioX, inicioY, hueco, cancelado }
         let pellizco = null; // { distancia, zoom } al empezar el pellizco
+
+        // Doble toque en la pantalla de tiradas (SPEC 07): posición del
+        // primer toque, a la espera del segundo; el temporizador abre la
+        // ventana de ~300 ms (interno, no reactivo)
+        const toquePendiente = ref(null);
+        let temporizadorDobleToque = null;
+
+        // Limpia el toque pendiente y su ventana (idempotente)
+        const limpiarToquePendiente = () => {
+          clearTimeout(temporizadorDobleToque);
+          temporizadorDobleToque = null;
+          toquePendiente.value = null;
+        };
+
+        // Acción del doble toque sobre la posición tocada: en vacío coloca
+        // la cima del mazo y en ocupado voltea la carta
+        const aplicarDobleToque = (posicion) => {
+          // Posición ocupada: alterna dorso ↔ cara; el giro 3D del
+          // contenedor (Paso 1) anima el volteo (~0.5 s). La orientación
+          // queda guardada en la carta y no toca bocaArriba del mazo
+          if (posicion.carta) {
+            posicion.carta.bocaArriba = !posicion.carta.bocaArriba;
+            return;
+          }
+          // Posición vacía: la cima del mazo se coloca tal cual se estaba
+          // viendo (cara si estaba boca arriba, dorso si no); con el mazo
+          // vacío no hay carta que colocar
+          if (mazo.value.length === 0) return;
+          posicion.carta = {
+            nombre: mazo.value.shift(), // sale del mazo: el mazo encoge
+            bocaArriba: bocaArriba.value,
+          };
+          bocaArriba.value = false; // la nueva cima aparece con el dorso
+        };
+
+        // Registra un toque válido: sobre la misma posición que el
+        // pendiente, el segundo dentro de la ventana dispara la acción;
+        // sobre otra posición (o si no había pendiente), abre la ventana
+        const registrarToque = (hueco) => {
+          const posicion = tirada.value.posiciones[Number(hueco.dataset.indice)];
+          if (!posicion) return;
+          if (toquePendiente.value === posicion) {
+            limpiarToquePendiente();
+            aplicarDobleToque(posicion);
+            return;
+          }
+          toquePendiente.value = posicion;
+          clearTimeout(temporizadorDobleToque);
+          temporizadorDobleToque = setTimeout(limpiarToquePendiente, 300);
+        };
 
         const alPonerPuntero = (e) => {
           // El botón de volver se queda con sus punteros y sus clics:
@@ -856,13 +932,26 @@
           // aunque salga de ella (el táctil ya la tiene implícita, el
           // ratón no)
           e.currentTarget.setPointerCapture(e.pointerId);
-          punterosVista.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          // Punto de pulsación y hueco pulsado (o null sobre el tapete):
+          // la base del toque y su doble toque (SPEC 07)
+          punterosVista.set(e.pointerId, {
+            x: e.clientX,
+            y: e.clientY,
+            inicioX: e.clientX,
+            inicioY: e.clientY,
+            hueco: e.target.closest('.hueco'),
+            cancelado: false,
+          });
           if (punterosVista.size === 2) {
             const [a, b] = [...punterosVista.values()];
             pellizco = {
               distancia: Math.hypot(a.x - b.x, a.y - b.y),
               zoom: zoom.value,
             };
+            // Un segundo puntero invalida el toque de todos: un dedo
+            // dentro de un pellizco no es un toque
+            for (const p of punterosVista.values()) p.cancelado = true;
+            limpiarToquePendiente();
           } else if (punterosVista.size > 2) {
             pellizco = null; // un tercer puntero cancela el pellizco
           }
@@ -871,7 +960,18 @@
         const alMoverPuntero = (e) => {
           if (!punterosVista.has(e.pointerId)) return;
           const previa = punterosVista.get(e.pointerId);
-          punterosVista.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          const dx = e.clientX - previa.x;
+          const dy = e.clientY - previa.y;
+          previa.x = e.clientX;
+          previa.y = e.clientY;
+          // Superar la tolerancia de toque (~10 px) convierte el gesto en
+          // arrastre (pan): el puntero deja de contar como toque y el
+          // pendiente se invalida (SPEC 07)
+          if (!previa.cancelado &&
+              Math.hypot(e.clientX - previa.inicioX, e.clientY - previa.inicioY) > 10) {
+            previa.cancelado = true;
+            limpiarToquePendiente();
+          }
           // Pellizco de dos punteros: zoom anclado al punto medio
           if (pellizco && punterosVista.size === 2) {
             const [a, b] = [...punterosVista.values()];
@@ -884,15 +984,24 @@
           // vista, limitado a los límites del contenido
           if (punterosVista.size === 1) {
             fijarDesplazamiento({
-              x: desplazamiento.value.x + (e.clientX - previa.x),
-              y: desplazamiento.value.y + (e.clientY - previa.y),
+              x: desplazamiento.value.x + dx,
+              y: desplazamiento.value.y + dy,
             });
           }
         };
 
         const alQuitarPuntero = (e) => {
+          const info = punterosVista.get(e.pointerId);
           punterosVista.delete(e.pointerId);
           if (punterosVista.size < 2) pellizco = null;
+          // Toque válido: soltada sobre un hueco (no sobre el tapete ni
+          // el botón de volver), sin superar la tolerancia y sin haber
+          // habido más punteros (pellizco); el pointercancel no es una
+          // soltada normal
+          if (e.type === 'pointerup' && info && info.hueco && !info.cancelado &&
+              punterosVista.size === 0) {
+            registrarToque(info.hueco);
+          }
         };
 
         // Al entrar en la pantalla de tiradas se re-fija el clamp por si
@@ -900,6 +1009,9 @@
         // cambiaron): la vista recuerda zoom y scroll salvo que hayan
         // quedado fuera de los límites nuevos
         watch(pantallaActiva, (pantalla) => {
+          // Al cambiar de pantalla se limpia cualquier toque pendiente
+          // (SPEC 07): un toque que cruza de pantalla no forma doble toque
+          limpiarToquePendiente();
           if (pantalla === 'tiradas') {
             nextTick(() => fijarDesplazamiento(desplazamiento.value));
           }
