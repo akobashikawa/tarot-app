@@ -16,7 +16,7 @@ La interacción con las cartas colocadas fue diferida como «interacción con lo
 - Toque sobre la pantalla de tiradas: pulsación y soltada sin arrastre (movimiento menor que ~10 px de tolerancia) y sin más punteros activos (un dedo dentro de un pellizco no es un toque), sobre un hueco de la tirada (su etiqueta incluida); el botón «← Mazo» queda excluido, como sus clics en SPEC 06.
 - Doble toque: dos toques sobre la misma posición, el segundo dentro de ~300 ms del primero; un toque aislado no hace nada. Sobre el tapete (fuera de los huecos), tampoco.
 - Doble toque sobre posición VACÍA: coloca la cima del mazo tal cual se estaba viendo (captura `bocaArriba` de la pantalla del mazo): cara si estaba boca arriba, dorso si no. La carta sale del mazo (`mazo.shift()`, el mazo encoge) y la nueva cima aparece con el dorso. La carta aparece en el hueco tal cual, sin animación de entrada.
-- Doble toque sobre posición OCUPADA: voltea su carta alternando dorso ↔ cara, con el volteo 3D animado (~0.5 s con ease) igual al de la cima del mazo en reposo. La orientación queda guardada en `posicion.carta.bocaArriba`: la franja de la pantalla del mazo, la zona de coordenadas y las re-entradas a la pantalla de tiradas la reflejan.
+- Doble toque sobre posición OCUPADA: voltea su carta alternando dorso ↔ cara, con el volteo 3D animado (~0.5 s con ease) igual al de la cima del mazo en reposo. La orientación queda guardada en `posicion.carta.bocaArriba`: la franja de la pantalla del mazo y las re-entradas a la pantalla de tiradas la reflejan.
 - El doble toque actúa sobre la posición tocada, sea o no la posición activa; `posicionActiva` (primera sin carta, gesto arriba de SPEC 03) no se toca.
 - Casos sin efecto: toque aislado, doble toque sobre el tapete, doble toque sobre posición vacía con el mazo vacío (sobre una ocupada voltea igual, no necesita mazo).
 - Todo arrastre sigue siendo pan (SPEC 06): un toque que supera la tolerancia se convierte en arrastre/pan e invalida cualquier toque pendiente.
@@ -59,7 +59,7 @@ Convenciones:
 1. **Estructura 3D de la carta colocada.** Convertir la carta colocada del lienzo en contenedor 3D con `.dorso` y `.cara` (pre-rotada), giro `rotateY(0|180)` según `posicion.carta.bocaArriba` con transición de 0.5 s — mismo artefacto visual que la cima del mazo en reposo. Prueba manual: colocar cartas desde el mazo (gesto arriba) y verlas en la pantalla de tiradas con su orientación, como hasta ahora.
 2. **Detección de toque y doble toque.** En los punteros de la pantalla de tiradas (`alPonerPuntero`/`alQuitarPuntero`): guardar el hueco pulsado (botón excluido) y el punto de pulsación; en la soltada, si el movimiento no superó ~10 px y no hubo más punteros, es un toque: el primero queda pendiente con ventana de ~300 ms y el segundo sobre la misma posición dispara la acción (pasos siguientes); un toque aislado no hace nada; superar la tolerancia convierte el gesto en pan e invalida el pendiente. Prueba manual: toques simples y toques sobre el tapete no hacen nada; pan, pellizco y rueda siguen igual.
 3. **Colocar en posición vacía.** Doble toque sobre hueco vacío: `posicion.carta = { nombre: mazo.shift(), bocaArriba }` y `bocaArriba = false` (nueva cima con el dorso); la carta aparece tal cual en el hueco. Prueba manual: con la cima boca arriba, doble toque en un hueco vacío la coloca boca arriba, el mazo encoge (zona de coordenadas) y la nueva cima queda al dorso; con el mazo vacío, nada.
-4. **Voltear carta ocupada.** Doble toque sobre hueco ocupado: alternar `posicion.carta.bocaArriba` — el giro 3D del Paso 1 se anima solo. Prueba manual: doble toque voltea con la animación, ida y vuelta; la franja del mazo y la zona de coordenadas reflejan la orientación; salir y volver la mantiene.
+4. **Voltear carta ocupada.** Doble toque sobre hueco ocupado: alternar `posicion.carta.bocaArriba` — el giro 3D del Paso 1 se anima solo. Prueba manual: doble toque voltea con la animación, ida y vuelta; la franja del mazo refleja la orientación; salir y volver la mantiene.
 5. **README.** Añadir a «Pantalla de la tirada»: «Un doble toque sobre una posición vacía trae la carta de la cima del mazo tal como se estaba viendo, y la siguiente pasa a ocupar la cima. Un doble toque sobre una carta colocada la voltea, alternando dorso y cara.» Prueba manual: releer y comprobar que describe lo implementado.
 
 ## Criterios de aceptación
@@ -70,7 +70,7 @@ Convenciones:
 - [ ] Tras colocar con doble toque, la carta sale del mazo: el mazo encoge (78 → 77 tras la primera) y la nueva cima aparece con el dorso.
 - [ ] El doble toque coloca en la posición tocada, sea o no la activa; la posición activa sigue siendo la primera sin carta y el gesto arriba de SPEC 03 coloca en ella igual que antes.
 - [ ] Doble toque sobre una posición ocupada voltea su carta: alterna dorso ↔ cara con el volteo 3D animado (~0.5 s), igual al del mazo en reposo.
-- [ ] El volteo queda guardado: la franja de la pantalla del mazo, la zona de coordenadas y las re-entradas a la pantalla de tiradas muestran la nueva orientación.
+- [ ] El volteo queda guardado: la franja de la pantalla del mazo y las re-entradas a la pantalla de tiradas muestran la nueva orientación.
 - [ ] Con el mazo vacío, el doble toque sobre una posición vacía no hace nada; sobre una ocupada, la voltea igual.
 - [ ] Pan (arrastre), pellizco y rueda siguen funcionando igual; un toque dentro de un pellizco no cuenta como toque.
 - [ ] El botón «← Mazo» conserva sus clics (doble toque sobre él no coloca ni voltea).
@@ -86,7 +86,7 @@ Convenciones:
 - **Sí:** doble toque de doble función según la posición tocada —vacía → colocar la cima; ocupada → voltear— (decisión del usuario; reemplaza el «si la posición está ocupada no se hace nada» de la descripción original).
 - **Sí:** volteo 3D animado (~0.5 s con ease), espejo del volteo en reposo de la cima del mazo (decisión del usuario). **No:** cambio instantáneo.
 - **Sí:** «tal cual» = captura `bocaArriba` de la cima al tocar; la nueva cima queda con el dorso (decisión del usuario): idéntico al gesto arriba de SPEC 03.
-- **Sí:** el volteo cambia `posicion.carta.bocaArriba` en el modelo (decisión del usuario): franja, zona de coordenadas y re-entradas lo reflejan. **No:** volteo solo visual.
+- **Sí:** el volteo cambia `posicion.carta.bocaArriba` en el modelo (decisión del usuario): franja y re-entradas lo reflejan. **No:** volteo solo visual.
 - **Sí:** el doble toque actúa sobre la posición tocada (cualquier vacía para colocar, la ocupada para voltear), no sobre la posición activa (lectura de «si la posición está vacía… la carta en la posición»): colocar en una posición concreta es la gracia del gesto; la activa sigue siendo territorio del gesto arriba.
 - **Sí:** ventana de ~300 ms y tolerancia de ~10 px (sin arrastre), sobre el mismo hueco, sin más punteros activos: valores habituales del doble toque; un toque aislado no hace nada. (Parámetro propuesto, ajustable en la implementación.)
 - **Sí:** actualizar el README con dos líneas (decisión del usuario; precedente del SPEC 05: el README es la especificación del producto).
