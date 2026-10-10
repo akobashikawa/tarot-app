@@ -887,9 +887,21 @@
           toquePendiente.value = null;
         };
 
-        // Acción del doble toque sobre la posición tocada; se implementa
-        // en los pasos 3 (colocar en vacío) y 4 (voltear en ocupado)
-        const aplicarDobleToque = (posicion) => {};
+        // Acción del doble toque sobre la posición tocada: en vacío coloca
+        // la cima del mazo y en ocupado voltea la carta (Paso 4)
+        const aplicarDobleToque = (posicion) => {
+          // Posición ocupada: el volteo llega en el Paso 4
+          if (posicion.carta) return;
+          // Posición vacía: la cima del mazo se coloca tal cual se estaba
+          // viendo (cara si estaba boca arriba, dorso si no); con el mazo
+          // vacío no hay carta que colocar
+          if (mazo.value.length === 0) return;
+          posicion.carta = {
+            nombre: mazo.value.shift(), // sale del mazo: el mazo encoge
+            bocaArriba: bocaArriba.value,
+          };
+          bocaArriba.value = false; // la nueva cima aparece con el dorso
+        };
 
         // Registra un toque válido: sobre la misma posición que el
         // pendiente, el segundo dentro de la ventana dispara la acción;
