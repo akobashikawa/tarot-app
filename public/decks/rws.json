@@ -1,0 +1,476 @@
+{
+  "id": "rws",
+  "name": "Rider-Waite-Smith",
+  "description": "El mazo clásico de 78 cartas de Rider-Waite-Smith.",
+  "backImage": "back.png",
+  "cards": [
+    {
+      "id": "major_00",
+      "name": "0: EL LOCO",
+      "description": "Carta de Arcano Mayor: 0: EL LOCO",
+      "image": "major_00.png"
+    },
+    {
+      "id": "major_01",
+      "name": "I: EL MAGO",
+      "description": "Carta de Arcano Mayor: I: EL MAGO",
+      "image": "major_01.png"
+    },
+    {
+      "id": "major_02",
+      "name": "II: LA SACERDOTISA",
+      "description": "Carta de Arcano Mayor: II: LA SACERDOTISA",
+      "image": "major_02.png"
+    },
+    {
+      "id": "major_03",
+      "name": "III: LA EMPERATRIZ",
+      "description": "Carta de Arcano Mayor: III: LA EMPERATRIZ",
+      "image": "major_03.png"
+    },
+    {
+      "id": "major_04",
+      "name": "IV: EL EMPERADOR",
+      "description": "Carta de Arcano Mayor: IV: EL EMPERADOR",
+      "image": "major_04.png"
+    },
+    {
+      "id": "major_05",
+      "name": "V: EL SUMO SACERDOTE",
+      "description": "Carta de Arcano Mayor: V: EL SUMO SACERDOTE",
+      "image": "major_05.png"
+    },
+    {
+      "id": "major_06",
+      "name": "VI: LOS ENAMORADOS",
+      "description": "Carta de Arcano Mayor: VI: LOS ENAMORADOS",
+      "image": "major_06.png"
+    },
+    {
+      "id": "major_07",
+      "name": "VII: EL CARRO",
+      "description": "Carta de Arcano Mayor: VII: EL CARRO",
+      "image": "major_07.png"
+    },
+    {
+      "id": "major_08",
+      "name": "VIII: LA JUSTICIA",
+      "description": "Carta de Arcano Mayor: VIII: LA JUSTICIA",
+      "image": "major_08.png"
+    },
+    {
+      "id": "major_09",
+      "name": "IX: EL ERMITAÑO",
+      "description": "Carta de Arcano Mayor: IX: EL ERMITAÑO",
+      "image": "major_09.png"
+    },
+    {
+      "id": "major_10",
+      "name": "X: LA RUEDA DE LA FORTUNA",
+      "description": "Carta de Arcano Mayor: X: LA RUEDA DE LA FORTUNA",
+      "image": "major_10.png"
+    },
+    {
+      "id": "major_11",
+      "name": "XI: LA FUERZA",
+      "description": "Carta de Arcano Mayor: XI: LA FUERZA",
+      "image": "major_11.png"
+    },
+    {
+      "id": "major_12",
+      "name": "XII: EL COLGADO",
+      "description": "Carta de Arcano Mayor: XII: EL COLGADO",
+      "image": "major_12.png"
+    },
+    {
+      "id": "major_13",
+      "name": "XIII: LA MUERTE",
+      "description": "Carta de Arcano Mayor: XIII: LA MUERTE",
+      "image": "major_13.png"
+    },
+    {
+      "id": "major_14",
+      "name": "XIV: LA TEMPLANZA",
+      "description": "Carta de Arcano Mayor: XIV: LA TEMPLANZA",
+      "image": "major_14.png"
+    },
+    {
+      "id": "major_15",
+      "name": "XV: EL DIABLO",
+      "description": "Carta de Arcano Mayor: XV: EL DIABLO",
+      "image": "major_15.png"
+    },
+    {
+      "id": "major_16",
+      "name": "XVI: LA TORRE",
+      "description": "Carta de Arcano Mayor: XVI: LA TORRE",
+      "image": "major_16.png"
+    },
+    {
+      "id": "major_17",
+      "name": "XVII: LA ESTRELLA",
+      "description": "Carta de Arcano Mayor: XVII: LA ESTRELLA",
+      "image": "major_17.png"
+    },
+    {
+      "id": "major_18",
+      "name": "XVIII: LA LUNA",
+      "description": "Carta de Arcano Mayor: XVIII: LA LUNA",
+      "image": "major_18.png"
+    },
+    {
+      "id": "major_19",
+      "name": "XIX: EL SOL",
+      "description": "Carta de Arcano Mayor: XIX: EL SOL",
+      "image": "major_19.png"
+    },
+    {
+      "id": "major_20",
+      "name": "XX: EL JUICIO",
+      "description": "Carta de Arcano Mayor: XX: EL JUICIO",
+      "image": "major_20.png"
+    },
+    {
+      "id": "major_21",
+      "name": "XXI: EL MUNDO",
+      "description": "Carta de Arcano Mayor: XXI: EL MUNDO",
+      "image": "major_21.png"
+    },
+    {
+      "id": "swords_01",
+      "name": "ESPADAS 1",
+      "description": "Carta de Arcano Menor: ESPADAS 1",
+      "image": "swords_01.png"
+    },
+    {
+      "id": "swords_02",
+      "name": "ESPADAS 2",
+      "description": "Carta de Arcano Menor: ESPADAS 2",
+      "image": "swords_02.png"
+    },
+    {
+      "id": "swords_03",
+      "name": "ESPADAS 3",
+      "description": "Carta de Arcano Menor: ESPADAS 3",
+      "image": "swords_03.png"
+    },
+    {
+      "id": "swords_04",
+      "name": "ESPADAS 4",
+      "description": "Carta de Arcano Menor: ESPADAS 4",
+      "image": "swords_04.png"
+    },
+    {
+      "id": "swords_05",
+      "name": "ESPADAS 5",
+      "description": "Carta de Arcano Menor: ESPADAS 5",
+      "image": "swords_05.png"
+    },
+    {
+      "id": "swords_06",
+      "name": "ESPADAS 6",
+      "description": "Carta de Arcano Menor: ESPADAS 6",
+      "image": "swords_06.png"
+    },
+    {
+      "id": "swords_07",
+      "name": "ESPADAS 7",
+      "description": "Carta de Arcano Menor: ESPADAS 7",
+      "image": "swords_07.png"
+    },
+    {
+      "id": "swords_08",
+      "name": "ESPADAS 8",
+      "description": "Carta de Arcano Menor: ESPADAS 8",
+      "image": "swords_08.png"
+    },
+    {
+      "id": "swords_09",
+      "name": "ESPADAS 9",
+      "description": "Carta de Arcano Menor: ESPADAS 9",
+      "image": "swords_09.png"
+    },
+    {
+      "id": "swords_10",
+      "name": "ESPADAS 10",
+      "description": "Carta de Arcano Menor: ESPADAS 10",
+      "image": "swords_10.png"
+    },
+    {
+      "id": "swords_11",
+      "name": "ESPADAS PAJE",
+      "description": "Carta de Arcano Menor: ESPADAS PAJE",
+      "image": "swords_11.png"
+    },
+    {
+      "id": "swords_12",
+      "name": "ESPADAS CABALLO",
+      "description": "Carta de Arcano Menor: ESPADAS CABALLO",
+      "image": "swords_12.png"
+    },
+    {
+      "id": "swords_13",
+      "name": "ESPADAS REINA",
+      "description": "Carta de Arcano Menor: ESPADAS REINA",
+      "image": "swords_13.png"
+    },
+    {
+      "id": "swords_14",
+      "name": "ESPADAS REY",
+      "description": "Carta de Arcano Menor: ESPADAS REY",
+      "image": "swords_14.png"
+    },
+    {
+      "id": "wands_01",
+      "name": "BASTOS 1",
+      "description": "Carta de Arcano Menor: BASTOS 1",
+      "image": "wands_01.png"
+    },
+    {
+      "id": "wands_02",
+      "name": "BASTOS 2",
+      "description": "Carta de Arcano Menor: BASTOS 2",
+      "image": "wands_02.png"
+    },
+    {
+      "id": "wands_03",
+      "name": "BASTOS 3",
+      "description": "Carta de Arcano Menor: BASTOS 3",
+      "image": "wands_03.png"
+    },
+    {
+      "id": "wands_04",
+      "name": "BASTOS 4",
+      "description": "Carta de Arcano Menor: BASTOS 4",
+      "image": "wands_04.png"
+    },
+    {
+      "id": "wands_05",
+      "name": "BASTOS 5",
+      "description": "Carta de Arcano Menor: BASTOS 5",
+      "image": "wands_05.png"
+    },
+    {
+      "id": "wands_06",
+      "name": "BASTOS 6",
+      "description": "Carta de Arcano Menor: BASTOS 6",
+      "image": "wands_06.png"
+    },
+    {
+      "id": "wands_07",
+      "name": "BASTOS 7",
+      "description": "Carta de Arcano Menor: BASTOS 7",
+      "image": "wands_07.png"
+    },
+    {
+      "id": "wands_08",
+      "name": "BASTOS 8",
+      "description": "Carta de Arcano Menor: BASTOS 8",
+      "image": "wands_08.png"
+    },
+    {
+      "id": "wands_09",
+      "name": "BASTOS 9",
+      "description": "Carta de Arcano Menor: BASTOS 9",
+      "image": "wands_09.png"
+    },
+    {
+      "id": "wands_10",
+      "name": "BASTOS 10",
+      "description": "Carta de Arcano Menor: BASTOS 10",
+      "image": "wands_10.png"
+    },
+    {
+      "id": "wands_11",
+      "name": "BASTOS PAJE",
+      "description": "Carta de Arcano Menor: BASTOS PAJE",
+      "image": "wands_11.png"
+    },
+    {
+      "id": "wands_12",
+      "name": "BASTOS CABALLO",
+      "description": "Carta de Arcano Menor: BASTOS CABALLO",
+      "image": "wands_12.png"
+    },
+    {
+      "id": "wands_13",
+      "name": "BASTOS REINA",
+      "description": "Carta de Arcano Menor: BASTOS REINA",
+      "image": "wands_13.png"
+    },
+    {
+      "id": "wands_14",
+      "name": "BASTOS REY",
+      "description": "Carta de Arcano Menor: BASTOS REY",
+      "image": "wands_14.png"
+    },
+    {
+      "id": "cups_01",
+      "name": "COPAS 1",
+      "description": "Carta de Arcano Menor: COPAS 1",
+      "image": "cups_01.png"
+    },
+    {
+      "id": "cups_02",
+      "name": "COPAS 2",
+      "description": "Carta de Arcano Menor: COPAS 2",
+      "image": "cups_02.png"
+    },
+    {
+      "id": "cups_03",
+      "name": "COPAS 3",
+      "description": "Carta de Arcano Menor: COPAS 3",
+      "image": "cups_03.png"
+    },
+    {
+      "id": "cups_04",
+      "name": "COPAS 4",
+      "description": "Carta de Arcano Menor: COPAS 4",
+      "image": "cups_04.png"
+    },
+    {
+      "id": "cups_05",
+      "name": "COPAS 5",
+      "description": "Carta de Arcano Menor: COPAS 5",
+      "image": "cups_05.png"
+    },
+    {
+      "id": "cups_06",
+      "name": "COPAS 6",
+      "description": "Carta de Arcano Menor: COPAS 6",
+      "image": "cups_06.png"
+    },
+    {
+      "id": "cups_07",
+      "name": "COPAS 7",
+      "description": "Carta de Arcano Menor: COPAS 7",
+      "image": "cups_07.png"
+    },
+    {
+      "id": "cups_08",
+      "name": "COPAS 8",
+      "description": "Carta de Arcano Menor: COPAS 8",
+      "image": "cups_08.png"
+    },
+    {
+      "id": "cups_09",
+      "name": "COPAS 9",
+      "description": "Carta de Arcano Menor: COPAS 9",
+      "image": "cups_09.png"
+    },
+    {
+      "id": "cups_10",
+      "name": "COPAS 10",
+      "description": "Carta de Arcano Menor: COPAS 10",
+      "image": "cups_10.png"
+    },
+    {
+      "id": "cups_11",
+      "name": "COPAS PAJE",
+      "description": "Carta de Arcano Menor: COPAS PAJE",
+      "image": "cups_11.png"
+    },
+    {
+      "id": "cups_12",
+      "name": "COPAS CABALLO",
+      "description": "Carta de Arcano Menor: COPAS CABALLO",
+      "image": "cups_12.png"
+    },
+    {
+      "id": "cups_13",
+      "name": "COPAS REINA",
+      "description": "Carta de Arcano Menor: COPAS REINA",
+      "image": "cups_13.png"
+    },
+    {
+      "id": "cups_14",
+      "name": "COPAS REY",
+      "description": "Carta de Arcano Menor: COPAS REY",
+      "image": "cups_14.png"
+    },
+    {
+      "id": "pents_01",
+      "name": "OROS 1",
+      "description": "Carta de Arcano Menor: OROS 1",
+      "image": "pents_01.png"
+    },
+    {
+      "id": "pents_02",
+      "name": "OROS 2",
+      "description": "Carta de Arcano Menor: OROS 2",
+      "image": "pents_02.png"
+    },
+    {
+      "id": "pents_03",
+      "name": "OROS 3",
+      "description": "Carta de Arcano Menor: OROS 3",
+      "image": "pents_03.png"
+    },
+    {
+      "id": "pents_04",
+      "name": "OROS 4",
+      "description": "Carta de Arcano Menor: OROS 4",
+      "image": "pents_04.png"
+    },
+    {
+      "id": "pents_05",
+      "name": "OROS 5",
+      "description": "Carta de Arcano Menor: OROS 5",
+      "image": "pents_05.png"
+    },
+    {
+      "id": "pents_06",
+      "name": "OROS 6",
+      "description": "Carta de Arcano Menor: OROS 6",
+      "image": "pents_06.png"
+    },
+    {
+      "id": "pents_07",
+      "name": "OROS 7",
+      "description": "Carta de Arcano Menor: OROS 7",
+      "image": "pents_07.png"
+    },
+    {
+      "id": "pents_08",
+      "name": "OROS 8",
+      "description": "Carta de Arcano Menor: OROS 8",
+      "image": "pents_08.png"
+    },
+    {
+      "id": "pents_09",
+      "name": "OROS 9",
+      "description": "Carta de Arcano Menor: OROS 9",
+      "image": "pents_09.png"
+    },
+    {
+      "id": "pents_10",
+      "name": "OROS 10",
+      "description": "Carta de Arcano Menor: OROS 10",
+      "image": "pents_10.png"
+    },
+    {
+      "id": "pents_11",
+      "name": "OROS PAJE",
+      "description": "Carta de Arcano Menor: OROS PAJE",
+      "image": "pents_11.png"
+    },
+    {
+      "id": "pents_12",
+      "name": "OROS CABALLO",
+      "description": "Carta de Arcano Menor: OROS CABALLO",
+      "image": "pents_12.png"
+    },
+    {
+      "id": "pents_13",
+      "name": "OROS REINA",
+      "description": "Carta de Arcano Menor: OROS REINA",
+      "image": "pents_13.png"
+    },
+    {
+      "id": "pents_14",
+      "name": "OROS REY",
+      "description": "Carta de Arcano Menor: OROS REY",
+      "image": "pents_14.png"
+    }
+  ]
+}

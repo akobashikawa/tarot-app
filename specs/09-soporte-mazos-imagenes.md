@@ -1,6 +1,6 @@
 # SPEC 09 — Soporte para diversos mazos y carga de imágenes de cartas y reverso
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 02, SPEC 06, SPEC 08
 > **Fecha:** 2026-10-26
 > **Objetivo:** Añadir soporte estructurado para múltiples mazos (decks) con definición de metadatos en inglés (`id`, `name`, `description`, `backImage`, `cards`), reverso compartido e imágenes personalizadas para cada carta cargadas desde `public/img/decks/[deck_id]/`.
