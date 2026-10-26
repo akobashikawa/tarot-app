@@ -46,12 +46,11 @@ Baraja de tarot virtual.
 ## Pantalla de la tirada
 - Se ven las posiciones de la tirada y las cartas que se van colocando sucesivamente.
 - Se puede hacer zoom in / zoom out y scroll.
-- Un doble toque sobre una posición vacía trae la carta de la cima del mazo tal como se estaba viendo, y la siguiente pasa a ocupar la cima. Un doble toque sobre una carta colocada la voltea, alternando dorso y cara.
 - Puntero
-	- El puntero flota en la parte superior central.
-	- Si se arrastra a la esquina superior izquierda, se pasa a la pantalla del mazo.
-- Información contextual
-	- Muestra información sobre la tirada.
+  - Un doble toque sobre una posición vacía trae la carta de la cima del mazo tal como se estaba viendo, y la siguiente pasa a ocupar la cima. Un doble toque sobre una carta colocada la voltea, alternando dorso y cara.
+  - Un botón permite pasar a la pantalla del mazo.
+  - Si el usuario desliza la carta hacia abajo, se muestra información de la carta.
+  - Un botón Muestra información sobre la tirada.
 
 ## Administrador
 - Permite crear nuevos mazos, copiarlos, editarlos, y seleccionar el mazo activo
