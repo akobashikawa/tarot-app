@@ -616,6 +616,34 @@
       letter-spacing: 0.08em;
     }
 
+    /* Botón para aplicar la fila seleccionada como tirada por default:
+       debajo de la lista; deshabilitado cuando ya es la default */
+    .boton-default {
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px 16px;
+      border: 2px solid rgba(255, 225, 150, 0.75);
+      border-radius: 10px;
+      background: rgba(255, 225, 150, 0.18);
+      color: rgba(255, 255, 255, 0.9);
+      font: inherit;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .boton-default:hover:not(:disabled) {
+      background: rgba(255, 225, 150, 0.3);
+    }
+
+    /* La default actual: no hay nada que aplicar */
+    .boton-default:disabled {
+      border-color: rgba(255, 255, 255, 0.2);
+      background: transparent;
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
     /* Definición de la tirada seleccionada: JSON en solo lectura, con
        scroll propio para que una tirada larga no estire la pantalla */
     .admin-json pre {
@@ -842,6 +870,14 @@
                 <span v-if="definicion.id === tiradaDefaultId" class="distintivo">DEFAULT</span>
               </button>
             </div>
+            <!-- Aplica la seleccionada como default y como tirada activa
+                 (con mazo y tirada reiniciados); la default actual queda
+                 deshabilitada -->
+            <button
+              type="button"
+              class="boton-default"
+              :disabled="tiradaSeleccionadaId === tiradaDefaultId"
+              @click="aplicarTiradaDefault">Usar como default</button>
           </section>
           <section class="admin-seccion admin-json">
             <h2>Definición JSON</h2>
@@ -1419,6 +1455,16 @@
           });
         };
 
+        // Aplica la fila seleccionada en el administrador como tirada por
+        // default (SPEC 08): actualiza la elección y activa la tirada al
+        // instante con mazo y tirada reiniciados. El administrador queda
+        // abierto y el distintivo DEFAULT se actualiza solo; la vista se
+        // ajustará al volver a la pantalla de tiradas (paso siguiente).
+        const aplicarTiradaDefault = () => {
+          tiradaDefaultId.value = tiradaSeleccionadaId.value;
+          cambiarTirada(tiradaDefaultId.value);
+        };
+
         // Grados de rotación Y de la carta. En reposo: 0 con el dorso, 180
         // con la cara. En dirección cardinal hacia abajo, la carta se va
         // volteando progresivamente hacia el lado contrario (umbral = giro
@@ -1722,6 +1768,7 @@
           jsonTiradaSeleccionada,
           seleccionarTirada,
           abrirAdminTiradas,
+          aplicarTiradaDefault,
           posicionActiva,
           estadoTirada,
           pantallaActiva,
