@@ -257,11 +257,47 @@
       letter-spacing: 0.08em;
     }
 
-    /* Etiqueta de una posición girada: encima del hueco para no compartir
-       línea con la etiqueta de la posición inferior (SPEC 08) */
+    /* Posición girada: el hueco vacío también se muestra acostado, como
+       quedará su carta. El contorno vertical del hueco se transparenta y
+       se dibuja en horizontal con ::before; el número y la etiqueta siguen
+       verticales y legibles (SPEC 08) */
+    .hueco.cruzada {
+      border-color: transparent;
+      background: transparent;
+    }
+
+    .hueco.cruzada::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: var(--alto-hueco);
+      height: var(--ancho-hueco);
+      transform: translate(-50%, -50%);
+      border: 2px dashed rgba(255, 255, 255, 0.35);
+      border-radius: inherit;
+      background: rgba(255, 255, 255, 0.06);
+      pointer-events: none;
+    }
+
+    /* La posición activa brilla sobre el contorno acostado, no sobre la
+       caja vertical que ya no se ve */
+    .hueco.cruzada.activa {
+      box-shadow: none;
+    }
+
+    .hueco.cruzada.activa::before {
+      border-color: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
+    }
+
+    /* Etiqueta de una posición girada: encima del contorno acostado para
+       no compartir línea con la etiqueta de la posición inferior; se mide
+       desde el centro del hueco (media anchura de carta) (SPEC 08) */
     .hueco .etiqueta.arriba {
       top: auto;
-      bottom: calc(100% + 4px);
+      bottom: calc(50% + var(--ancho-hueco) / 2 + 4px);
     }
 
     /* Cuadrantes de esquina y semicírculos de lado: indicadores de
@@ -731,7 +767,7 @@
           v-for="(posicion, indice) in tirada.posiciones"
           :key="posicion.nombre"
           class="hueco"
-          :class="{ 'activa': posicionActiva === posicion }"
+          :class="{ 'activa': posicionActiva === posicion, 'cruzada': posicionCruzada(posicion) }"
           :style="estiloHuecoFranja(posicion)">
           <!-- Número de orden de la posición, centrado como fondo del hueco -->
           <div class="numero">{{ indice + 1 }}</div>
@@ -1080,13 +1116,15 @@
         // Límites de la tirada en anchos de hueco para la franja compacta.
         // El hueco sigue vertical (media carta de ancho y media de alto);
         // una posición girada aporta además media altura de carta en
-        // horizontal, porque su carta se dibuja cruzada
+        // horizontal y media anchura en vertical, porque su hueco vacío y
+        // su carta se dibujan acostados
         const limitesFranja = computed(() => {
           const altoCarta = 13 / 8; // alto de la carta en anchos de hueco
           let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
           for (const posicion of tirada.value.posiciones) {
-            const mitadAncho = posicionCruzada(posicion) ? altoCarta / 2 : 0.5;
-            const mitadAlto = altoCarta / 2;
+            const girada = posicionCruzada(posicion);
+            const mitadAncho = girada ? altoCarta / 2 : 0.5;
+            const mitadAlto = girada ? 0.5 : altoCarta / 2;
             minX = Math.min(minX, posicion.ubicacion.x - mitadAncho);
             maxX = Math.max(maxX, posicion.ubicacion.x + mitadAncho);
             minY = Math.min(minY, posicion.ubicacion.y - mitadAlto);
@@ -1144,8 +1182,15 @@
         // Vista de la pantalla de tiradas (SPEC 06): la escala de la vista
         // y su desplazamiento (scroll) en px; recuerdan mientras viva la
         // app y la primera entrada muestra la tirada centrada al 100%
-        const zoom = ref(1); // escala de la vista: 0.5 a 3
+        const zoom = ref(1); // escala de la vista: mínima que encaja, hasta 3
         const desplazamiento = ref({ x: 0, y: 0 }); // px, respecto al centro
+
+        // Ajuste pendiente de la vista (SPEC 08): al aplicar una tirada, o
+        // al arrancar con una que no es la de tres cartas, la primera
+        // entrada a la pantalla debe fijar zoom al mínimo que la encaja y
+        // centrarla. Se difiere a la entrada porque con el administrador
+        // abierto el lienzo está oculto y no se puede medir.
+        const ajustarVista = ref(tirada.value.id !== 'tres-cartas');
 
         // Referencia al elemento DOM del lienzo (para medir los límites
         // del contenido de la tirada)
@@ -1169,13 +1214,13 @@
             const centroX = hueco.offsetLeft - cx;
             const centroY = hueco.offsetTop - cy;
             const etiqueta = hueco.querySelector('.etiqueta');
-            // Posición girada (SPEC 08): su carta, cuando está, se acuesta
-            // sobre el hueco vertical y su ancho visual es el alto del
-            // hueco. Los límites reservan ese ancho aunque el hueco esté
-            // vacío (la vista se ajusta con la tirada sin cartas)
+            // Posición girada (SPEC 08): su hueco vacío y su carta se
+            // acuestan sobre el centro; el ancho visual es el alto del
+            // hueco y el alto visual es el ancho del hueco. Los límites
+            // usan esas medidas aunque todavía no haya carta
             const girada = hueco.classList.contains('cruzada');
             const mitadAncho = girada ? hueco.offsetHeight / 2 : hueco.offsetWidth / 2;
-            const mitadAlto = hueco.offsetHeight / 2;
+            const mitadAlto = girada ? hueco.offsetWidth / 2 : hueco.offsetHeight / 2;
             // La etiqueta cuelga debajo (normal) o encima (girada): sus
             // límites se miden respecto al centro del hueco
             const etiquetaArriba = centroY - hueco.offsetHeight / 2 + etiqueta.offsetTop;
@@ -1219,6 +1264,35 @@
           if (!c) return zoom.value;
           return Math.min(innerWidth / (c.maxX - c.minX),
                           innerHeight / (c.maxY - c.minY));
+        };
+
+        // Ajusta la vista a la tirada completa (SPEC 08): zoom al mínimo
+        // que la encaja, sin pasar del 3×, y desplazamiento centrado.
+        // Devuelve false si el lienzo está oculto y no se puede medir, para
+        // que el ajuste quede pendiente hasta la entrada a la pantalla
+        const ajustarVistaATirada = () => {
+          if (!contenidoTirada()) return false;
+          zoom.value = Math.min(3, zoomMinimo());
+          fijarDesplazamiento({ x: 0, y: 0 });
+          return true;
+        };
+
+        // Programa el ajuste para después del pintado y de la entrada de la
+        // pantalla (el v-show aplica display en el parche, no antes). Un
+        // token descarta los ajustes viejos cuando coinciden en el tiempo
+        // una entrada y un cambio de tirada: solo el último manda.
+        let tokenAjusteVista = 0;
+        const programarAjusteVista = () => {
+          const token = ++tokenAjusteVista;
+          nextTick(() => {
+            if (token !== tokenAjusteVista) return;
+            if (pantallaActiva.value !== 'tiradas') return;
+            if (ajustarVista.value && ajustarVistaATirada()) {
+              ajustarVista.value = false;
+            } else {
+              fijarDesplazamiento(desplazamiento.value);
+            }
+          });
         };
 
         // Escala la vista al nuevo zoom (limitado entre el zoom mínimo y
@@ -1310,6 +1384,56 @@
           temporizadorDobleToque = setTimeout(limpiarToquePendiente, 300);
         };
 
+        // Resuelve qué posición recibe el toque cuando dos huecos se
+        // solapan (CORAZON y CRUZ en la cruz celta, SPEC 08). Cada posición
+        // participa con su caja visible —el contorno acostado o la carta— y
+        // con su etiqueta; si dos se solapan gana la que pinta encima (la
+        // última en el DOM). Así el centro y la banda horizontal son CRUZ,
+        // mientras que los extremos descubiertos y la etiqueta de CORAZON
+        // son CORAZON.
+        const resolverHueco = (x, y) => {
+          const lienzo = lienzoRef.value;
+          if (!lienzo) return null;
+          const dentro = (r) => x >= r.left && x <= r.right &&
+                                y >= r.top && y <= r.bottom;
+          const candidatos = [];
+          for (const hueco of lienzo.querySelectorAll('.hueco')) {
+            const indice = Number(hueco.dataset.indice);
+            const posicion = tirada.value.posiciones[indice];
+            if (!posicion) continue;
+            const caja = hueco.getBoundingClientRect();
+            const etiqueta = hueco.querySelector('.etiqueta');
+            const enEtiqueta = etiqueta ? dentro(etiqueta.getBoundingClientRect()) : false;
+            const girada = posicionCruzada(posicion);
+            let enCarta = false;
+            if (posicion.carta) {
+              // Ocupada: la carta acostada ocupa su caja rotada; una
+              // vertical ocupa el hueco entero (incluido el borde)
+              if (girada) {
+                const carta = hueco.querySelector('.carta-girada');
+                enCarta = carta ? dentro(carta.getBoundingClientRect()) : false;
+              } else {
+                enCarta = dentro(caja);
+              }
+            } else if (girada) {
+              // Vacía y girada: solo cuenta su contorno acostado, no la
+              // caja vertical que ya no se ve
+              const centroX = caja.left + caja.width / 2;
+              const centroY = caja.top + caja.height / 2;
+              enCarta = x >= centroX - caja.height / 2 && x <= centroX + caja.height / 2 &&
+                        y >= centroY - caja.width / 2 && y <= centroY + caja.width / 2;
+            } else {
+              enCarta = dentro(caja);
+            }
+            if (!enCarta && !enEtiqueta) continue;
+            candidatos.push({ hueco, indice });
+          }
+          if (candidatos.length === 0) return null;
+          // La que pinta encima es la última en el DOM
+          candidatos.sort((a, b) => b.indice - a.indice);
+          return candidatos[0].hueco;
+        };
+
         const alPonerPuntero = (e) => {
           // Los botones de esquina se quedan con sus punteros y sus clics:
           // ni captura ni gesto (← Mazo y ⚙ Tiradas, SPEC 08)
@@ -1325,7 +1449,7 @@
             y: e.clientY,
             inicioX: e.clientX,
             inicioY: e.clientY,
-            hueco: e.target.closest('.hueco'),
+            hueco: resolverHueco(e.clientX, e.clientY),
             cancelado: false,
           });
           if (punterosVista.size === 2) {
@@ -1390,18 +1514,27 @@
           }
         };
 
-        // Al entrar en la pantalla de tiradas se re-fija el clamp por si
-        // la ventana se redimensionó mientras estuvo oculta (sus límites
+        // Al entrar en la pantalla de tiradas se ajusta la vista si hay un
+        // ajuste pendiente (SPEC 08: tirada aplicada o default que no es la
+        // de tres cartas): zoom al mínimo que encaja la tirada completa y
+        // centrada. Sin ajuste pendiente se re-fija el clamp por si la
+        // ventana se redimensionó mientras estuvo oculta (sus límites
         // cambiaron): la vista recuerda zoom y scroll salvo que hayan
         // quedado fuera de los límites nuevos
         watch(pantallaActiva, (pantalla) => {
           // Al cambiar de pantalla se limpia cualquier toque pendiente
           // (SPEC 07): un toque que cruza de pantalla no forma doble toque
           limpiarToquePendiente();
-          if (pantalla === 'tiradas') {
-            nextTick(() => fijarDesplazamiento(desplazamiento.value));
-          }
-        });
+          if (pantalla === 'tiradas') programarAjusteVista();
+        }, { flush: 'post' });
+
+        // Si la tirada cambia con la pantalla visible, el ajuste se hace
+        // después de que el DOM pinte los huecos nuevos (flush 'post'):
+        // así se mide la tirada nueva y no la anterior; con el
+        // administrador o el mazo delante queda pendiente para la entrada
+        watch(tirada, () => {
+          if (pantallaActiva.value === 'tiradas') programarAjusteVista();
+        }, { flush: 'post' });
 
         // Salida de la cima al completar un gesto: la carta no regresa
         // con el puntero, sigue su camino hacia afuera de la pantalla por
@@ -1424,8 +1557,9 @@
         // la tirada nueva vacía, la cima con el dorso y el puntero en el
         // centro, y cancela barajado, toques pendientes y animaciones en
         // curso. No cambia la tirada por default (eso lo hace el
-        // administrador); la vista se reajusta cuando la pantalla de
-        // tiradas está visible.
+        // administrador); deja pendiente el ajuste de la vista a la tirada
+        // completa, que se aplica al entrar en la pantalla de tiradas (o al
+        // instante si ya está visible).
         const cambiarTirada = (id) => {
           const definicion = definicionTirada(id);
           limpiarToquePendiente();
@@ -1442,6 +1576,7 @@
           posY.value = 0;
           estaArrastrando.value = false;
           tirada.value = copiarTirada(definicion);
+          ajustarVista.value = true; // la vista se ajusta a la tirada nueva
           // La cima sale de pantalla solo si había una animación en curso;
           // se recoloca sin transición antes de mostrar la tirada nueva
           sinTransicion.value = true;
@@ -1451,7 +1586,6 @@
           nextTick(() => {
             if (cartaRef.value) void cartaRef.value.offsetHeight;
             sinTransicion.value = false;
-            fijarDesplazamiento(desplazamiento.value);
           });
         };
 
