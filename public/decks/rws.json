@@ -2,7 +2,7 @@
   "id": "rws",
   "name": "Rider-Waite-Smith",
   "description": "El mazo clásico de 78 cartas de Rider-Waite-Smith.",
-  "backImage": "back.png",
+  "backImage": "back-02.png",
   "cards": [
     {
       "id": "major_00",
