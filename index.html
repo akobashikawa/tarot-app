@@ -300,6 +300,13 @@
       bottom: calc(50% + var(--ancho-hueco) / 2 + 4px);
     }
 
+    /* Posición seleccionada (tap o doble toque): pinta encima de las
+        demás para que su carta quede visible cuando tiene otra encima
+        (ej. CORAZON y CRUZ en la cruz celta). No cambia su tamaño. */
+    .pantalla-tiradas .hueco.seleccionada {
+      z-index: 5;
+    }
+
     /* Cuadrantes de esquina y semicírculos de lado: indicadores de
        dirección durante el arrastre (cuarto de disco en cada esquina,
        semicírculo a la mitad de cada lado de la pantalla). Se enciende el
@@ -847,7 +854,10 @@
             v-for="(posicion, indice) in tirada.posiciones"
             :key="posicion.nombre"
             class="hueco"
-            :class="{ 'cruzada': posicionCruzada(posicion) }"
+            :class="{
+              'cruzada': posicionCruzada(posicion),
+              'seleccionada': posicionSeleccionada === posicion,
+            }"
             :data-indice="indice"
             :style="{
               left: `calc(50% + (${posicion.ubicacion.x} * var(--ancho-hueco)))`,
@@ -1347,6 +1357,12 @@
           toquePendiente.value = null;
         };
 
+        // Posición actualmente seleccionada (al frente). Un toque simple la
+        // activa; al tocar de nuevo la desactiva. El doble toque, tras su
+        // acción, también la activa para que la carta quede visible cuando
+        // tiene otra encima (SPEC 08: CORAZON/CRUZ).
+        const posicionSeleccionada = ref(null);
+
         // Acción del doble toque sobre la posición tocada: en vacío coloca
         // la cima del mazo y en ocupado voltea la carta
         const aplicarDobleToque = (posicion) => {
@@ -1375,13 +1391,33 @@
           const posicion = tirada.value.posiciones[Number(hueco.dataset.indice)];
           if (!posicion) return;
           if (toquePendiente.value === posicion) {
+            // Doble toque: ejecuta la acción y deja la posición al frente
+            // para que quede visible aunque tenga otra carta encima
             limpiarToquePendiente();
             aplicarDobleToque(posicion);
+            posicionSeleccionada.value = posicion;
             return;
+          }
+          // Al tocar una posición distinta a la pendiente, la selección
+          // anterior queda desactivada al instante; el nuevo toque abre la
+          // ventana de ~300 ms. Si no llega un segundo toque sobre la
+          // misma posición, es un toque simple que alterna el frente de
+          // la posición tocada (la activa si no lo estaba, la desactiva si
+          // ya lo estaba)
+          const estabaSeleccionada = posicionSeleccionada.value === posicion;
+          if (toquePendiente.value && toquePendiente.value !== posicion) {
+            posicionSeleccionada.value = null;
           }
           toquePendiente.value = posicion;
           clearTimeout(temporizadorDobleToque);
-          temporizadorDobleToque = setTimeout(limpiarToquePendiente, 300);
+          temporizadorDobleToque = setTimeout(() => {
+            const eraLaMisma = toquePendiente.value === posicion;
+            toquePendiente.value = null;
+            temporizadorDobleToque = null;
+            if (eraLaMisma) {
+              posicionSeleccionada.value = estabaSeleccionada ? null : posicion;
+            }
+          }, 300);
         };
 
         // Resuelve qué posición recibe el toque cuando dos huecos se
@@ -1570,6 +1606,8 @@
           conteando.value = false;
           armado.value = false;
           barajando.value = false;
+          posicionSeleccionada.value = null; // la nueva tirada tiene nuevas
+          // posiciones: la selección anterior queda sin efecto
           mazo.value = [...MAZO];
           bocaArriba.value = false;
           posX.value = 0;
