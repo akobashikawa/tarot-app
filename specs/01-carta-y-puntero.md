@@ -13,7 +13,7 @@ Es la primera pantalla funcional de la app y rompe el patrón del prototipo actu
 
 **In:**
 
-- Reemplazar el prototipo actual de `index.html` (carta arrastrable) por la pantalla carta + puntero.
+- Reemplazar el prototipo actual de `public/index.html` (carta arrastrable) por la pantalla carta + puntero.
 - Una sola carta (el dorso), centrada en el área visible, con proporción fija 8 de ancho por 13 de alto, ocupando el máximo espacio posible sin deformarse ni recortarse.
 - La carta no es interactiva en esta fase: no se arrastra ni responde a gestos.
 - Puntero con forma de círculo, flotando sobre la carta en el centro exacto de la pantalla, con presencia discreta (semitransparente, borde sutil).
@@ -21,7 +21,7 @@ Es la primera pantalla funcional de la app y rompe el patrón del prototipo actu
 - Al arrastrar, el puntero sigue al dedo/ratón sin retardo.
 - Al soltar, el puntero regresa al centro con una animación suave tipo resorte.
 - Zona fija en la parte inferior de la pantalla que muestra las coordenadas del puntero en tiempo real mientras se arrastra.
-- Se mantiene la arquitectura actual: un solo `index.html` inline, Vue 3 (global, Composition API) + Interact.js vía CDN.
+- Se mantiene la arquitectura actual: un solo `public/index.html` inline, Vue 3 (global, Composition API) + Interact.js vía CDN.
 
 **Out of scope (para specs futuros):**
 
@@ -50,13 +50,13 @@ Convenciones:
 
 ## Plan de implementación
 
-1. Reescribir el CSS y el markup de `.carta` en `index.html`: quitar posicionamiento absoluto y estilos de arrastre; centrarla con flex y dimensionarla con `aspect-ratio: 8 / 13` más `width`/`height` con `min()` para que ocupe el máximo sin recortarse. Prueba manual: abrir `index.html` y ver la carta centrada, proporción 8:13, en ventana horizontal y vertical.
+1. Reescribir el CSS y el markup de `.carta` en `public/index.html`: quitar posicionamiento absoluto y estilos de arrastre; centrarla con flex y dimensionarla con `aspect-ratio: 8 / 13` más `width`/`height` con `min()` para que ocupe el máximo sin recortarse. Prueba manual: abrir `public/index.html` y ver la carta centrada, proporción 8:13, en ventana horizontal y vertical.
 2. Añadir el `.puntero` (círculo, posicionado en el centro exacto, `touch-action: none`, `user-select: none`, cursor grab) y la zona fija inferior de coordenadas, conectada a `posX`/`posY` con render en vivo. Prueba manual: ver `(0, 0)` en reposo.
 3. Mover el draggable de Interact.js de la carta al puntero: en `move` actualizar `posX`/`posY` (y `estaArrastrando` en start/end), en `end` devolver `posX`/`posY` a `0` para que el puntero anime su regreso al centro. Prueba manual: arrastrar en escritorio y en táctil, ver las coordenadas actualizarse en vivo y el regreso animado al soltar.
 
 ## Criterios de aceptación
 
-- [x] Al abrir `index.html`, la carta del dorso aparece centrada, con proporción 8:13, sin deformarse ni recortarse, tanto en ventana horizontal como vertical.
+- [x] Al abrir `public/index.html`, la carta del dorso aparece centrada, con proporción 8:13, sin deformarse ni recortarse, tanto en ventana horizontal como vertical.
 - [x] El puntero circular aparece en el centro exacto de la pantalla, sobre la carta.
 - [x] La carta no es arrastrable (el prototipo fue reemplazado).
 - [x] El puntero se puede arrastrar con ratón y con táctil.

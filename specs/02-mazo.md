@@ -64,7 +64,7 @@ Convenciones:
 
 ## Plan de implementación
 
-1. Definir `NOMBRES_MAYORES`, `PALOS`, `NUMEROS`, `MAZO` (78 nombres) y el estado `mazo`/`bocaArriba`; renderizar la cima con el dorso actual (sin cambios visuales respecto a SPEC 01). Prueba manual: abrir `index.html`, la pantalla se ve igual que SPEC 01 y sin errores en consola.
+1. Definir `NOMBRES_MAYORES`, `PALOS`, `NUMEROS`, `MAZO` (78 nombres) y el estado `mazo`/`bocaArriba`; renderizar la cima con el dorso actual (sin cambios visuales respecto a SPEC 01). Prueba manual: abrir `public/index.html`, la pantalla se ve igual que SPEC 01 y sin errores en consola.
 2. Estructura de carta con dos caras (`.dorso` y `.cara` con `cima.nombre` centrado) en un contenedor con `transform-style: preserve-3d` y volteo por `rotateY` controlado por `bocaArriba` (transición 3D). Prueba manual: alternar `bocaArriba` temporalmente desde la consola y ver el volteo.
 3. Lógica de gestos en el `end` de Interact.js: `posX <= -umbral` → `mazo.push(mazo.shift())` y `bocaArriba = false`; `posX >= umbral` → `bocaArriba = !bocaArriba`; el puntero regresa a (0, 0) como en SPEC 01. Prueba manual: completar ambos gestos con ratón y táctil; avanzar 78 veces y comprobar el ciclo.
 4. Vista previa durante el arrastre: la carta acompaña al puntero (deslizamiento horizontal a la izquierda, rotación progresiva hacia la cara a la derecha); al soltar antes del umbral, animación de regreso al estado de reposo. Prueba manual: arrastres cortos no completan el gesto y todo regresa animado; arrastres largos lo completan.
@@ -72,7 +72,7 @@ Convenciones:
 ## Criterios de aceptación
 
 - [x] El mazo contiene exactamente 78 nombres: 22 mayores + 4 palos × 14 (1–10, PAJE, CABALLO, REINA, REY).
-- [x] Al abrir `index.html`, se ve el dorso de la cima centrado, 8:13, igual que en SPEC 01.
+- [x] Al abrir `public/index.html`, se ve el dorso de la cima centrado, 8:13, igual que en SPEC 01.
 - [x] Deslizar el puntero a la izquierda más del 25% del ancho: la cima pasa al fondo y la siguiente aparece con su dorso.
 - [x] Tras la última carta del mazo, la primera vuelve a ocupar la cima (ciclo infinito).
 - [x] Deslizar a la derecha más del 25%: la carta se voltea 3D y muestra su cara con el texto centrado (p. ej. «I: EL MAGO»).
