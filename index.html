@@ -660,32 +660,69 @@
       ...PALOS.flatMap(palo => NUMEROS.map(numero => `${palo} ${numero}`)),
     ];
 
-    // Tirada activa de esta etapa: secuencia de posiciones que pueden
-    // contener cartas. La ubicación de la tirada es absoluta (centrada en
-    // la franja superior de la vista) y la de cada posición relativa a la
-    // de la tirada, en anchos de hueco (x: -1.1 queda 1.1 huecos a la
-    // izquierda del centro de la tirada).
-    const TIRADA_TIEMPO = {
-      nombre: 'PRESENTE-PASADO-FUTURO',
-      ubicacion: { x: 0, y: 0 }, // absoluta: centrada en la franja superior
-      // El orden del array es el de colocación (1: PRESENTE, 2: PASADO,
-      // 3: FUTURO); las ubicaciones los reparten en la fila: PRESENTE al
-      // centro, PASADO a la izquierda y FUTURO a la derecha
-      posiciones: [
-        { nombre: 'PRESENTE', ubicacion: { x:  0.0, y: 0 }, carta: null },
-        { nombre: 'PASADO',   ubicacion: { x: -1.1, y: 0 }, carta: null },
-        { nombre: 'FUTURO',   ubicacion: { x:  1.1, y: 0 }, carta: null },
-      ],
-    };
+    // Definiciones de tiradas (fuente de verdad, en el código). `carta` no
+    // forma parte de la definición: es estado de la tirada activa. La
+    // ubicación de la tirada es absoluta (centrada en la vista) y la de
+    // cada posición relativa a ella, en anchos de hueco (x: -1.1 queda 1.1
+    // huecos a la izquierda del centro de la tirada). `rotacion` en grados:
+    // 0 es la carta vertical; 90 la cruzada horizontal.
+    const TIRADAS = [
+      {
+        id: 'tres-cartas',
+        nombre: 'TRES CARTAS',
+        ubicacion: { x: 0, y: 0 },
+        // El orden del array es el de colocación (1: PRESENTE, 2: PASADO,
+        // 3: FUTURO); las ubicaciones los reparten en la fila: PRESENTE al
+        // centro, PASADO a la izquierda y FUTURO a la derecha
+        posiciones: [
+          { nombre: 'PRESENTE', ubicacion: { x:  0.0, y: 0 }, rotacion: 0 },
+          { nombre: 'PASADO',   ubicacion: { x: -1.1, y: 0 }, rotacion: 0 },
+          { nombre: 'FUTURO',   ubicacion: { x:  1.1, y: 0 }, rotacion: 0 },
+        ],
+      },
+      {
+        id: 'cruz-celta',
+        nombre: 'CRUZ CELTA',
+        ubicacion: { x: 0, y: 0 },
+        // Cruz clásica: CORAZON al centro, CRUZ girada 90° encima, BASE
+        // abajo, PASADO a la izquierda, CORONA arriba y FUTURO a la
+        // derecha; CONSULTANTE, AMBIENTE, DESEO y RESULTADO en columna a
+        // la derecha, de abajo arriba
+        posiciones: [
+          { nombre: 'CORAZON',     ubicacion: { x:  0.0, y:  0.0 }, rotacion: 0 },
+          { nombre: 'CRUZ',        ubicacion: { x:  0.0, y:  0.0 }, rotacion: 90 },
+          { nombre: 'BASE',        ubicacion: { x:  0.0, y:  2.0 }, rotacion: 0 },
+          { nombre: 'PASADO',      ubicacion: { x: -1.4, y:  0.0 }, rotacion: 0 },
+          { nombre: 'CORONA',      ubicacion: { x:  0.0, y: -2.0 }, rotacion: 0 },
+          { nombre: 'FUTURO',      ubicacion: { x:  1.4, y:  0.0 }, rotacion: 0 },
+          { nombre: 'CONSULTANTE', ubicacion: { x:  3.3, y:  3.0 }, rotacion: 0 },
+          { nombre: 'AMBIENTE',    ubicacion: { x:  3.3, y:  1.0 }, rotacion: 0 },
+          { nombre: 'DESEO',       ubicacion: { x:  3.3, y: -1.0 }, rotacion: 0 },
+          { nombre: 'RESULTADO',   ubicacion: { x:  3.3, y: -3.0 }, rotacion: 0 },
+        ],
+      },
+    ];
+
+    // Elección persistida: solo el id de la definición (SPEC 08). La
+    // lectura de localStorage se conecta en el paso de persistencia; por
+    // ahora la tirada inicial es la de tres cartas.
+    const CLAVE_TIRADA_DEFAULT = 'tarot:tirada-default:v1';
+    const TIRADA_DEFAULT_INICIAL = 'tres-cartas';
+
+    // Definición de una tirada por id; si el id no existe, la inicial
+    const definicionTirada = (id) =>
+      TIRADAS.find((tirada) => tirada.id === id) ?? TIRADAS[0];
 
     // Copia de una tirada para el estado: las posiciones parten vacías
     // (carta: null) y se van llenando al colocar cartas del mazo
     const copiarTirada = (definicion) => ({
+      id: definicion.id,
       nombre: definicion.nombre,
       ubicacion: { ...definicion.ubicacion },
       posiciones: definicion.posiciones.map((posicion) => ({
         nombre: posicion.nombre,
         ubicacion: { ...posicion.ubicacion },
+        rotacion: posicion.rotacion, // 0 vertical, 90 cruzada (SPEC 08)
         carta: null, // hueco vacío hasta que se coloca una carta
       })),
     });
@@ -742,9 +779,12 @@
           }
         };
 
-        // Tirada activa: copia reactiva de TIRADA_TIEMPO; cada posición
-        // guarda la carta colocada, { nombre, bocaArriba }, o null (vacía)
-        const tirada = ref(copiarTirada(TIRADA_TIEMPO));
+        // Tirada por default (SPEC 08): id de la definición que se aplica
+        // al arrancar. La lectura de localStorage llega en su paso.
+        const tiradaDefaultId = ref(TIRADA_DEFAULT_INICIAL);
+        // Tirada activa: copia reactiva de la definición por default; cada
+        // posición guarda la carta colocada, { nombre, bocaArriba }, o null
+        const tirada = ref(copiarTirada(definicionTirada(tiradaDefaultId.value)));
         // La posición activa es la primera sin carta (recibe la próxima
         // carta del mazo); null cuando la tirada está completa
         const posicionActiva = computed(() =>
