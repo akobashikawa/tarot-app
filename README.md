@@ -47,6 +47,7 @@ Baraja de tarot virtual.
 - Se ven las posiciones de la tirada y las cartas que se van colocando sucesivamente.
 - Se puede hacer zoom in / zoom out y scroll.
 - Puntero
+  - Un toque simple sobre una posición la lleva al frente (la desactiva si ya lo estaba), para que su carta quede visible cuando tiene otra encima. Un doble toque, tras colocar o voltear la carta, también la lleva al frente.
   - Un doble toque sobre una posición vacía trae la carta de la cima del mazo tal como se estaba viendo, y la siguiente pasa a ocupar la cima. Un doble toque sobre una carta colocada la voltea, alternando dorso y cara.
   - Un botón permite pasar a la pantalla del mazo.
   - Si el usuario desliza la carta hacia abajo, se muestra información de la carta.
