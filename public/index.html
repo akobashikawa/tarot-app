@@ -1003,7 +1003,7 @@
 
     // Mazos disponibles (SPEC 09): cada mazo define su id, nombre,
     // descripción, imagen de reverso compartida (backImage) y sus cartas.
-    // Las imágenes se buscan en public/img/decks/[id]/[archivo].
+    // Las imágenes se buscan en public/decks/[id]/img/[archivo].
     const AVAILABLE_DECKS = [
       {
         id: 'rws',
@@ -1153,7 +1153,7 @@
         // Ruta de la imagen de reverso compartida por todas las cartas
         const deckBackImage = computed(() =>
           currentDeck.value.backImage
-            ? `img/decks/${currentDeck.value.id}/${currentDeck.value.backImage}`
+            ? `decks/${currentDeck.value.id}/img/${currentDeck.value.backImage}`
             : null);
         // Ruta de la imagen de una carta por su nombre; null si el mazo no
         // tiene imagen para esa carta (la vista cae al texto/gradiente).
@@ -1164,7 +1164,7 @@
             .find((card) => card.name === cardName)?.image;
           const filename = definedImage ?? getCardImageFilename(cardName);
           if (!filename) return null;
-          return `img/decks/${currentDeck.value.id}/${filename}`;
+          return `decks/${currentDeck.value.id}/img/${filename}`;
         };
         // Si la imagen no carga (archivo ausente), se oculta y deja ver el
         // texto o el degradado de fondo como fallback
