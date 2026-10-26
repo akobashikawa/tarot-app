@@ -33,7 +33,7 @@
     /* Pila del mazo: mismas dimensiones de la carta de SPEC 01 (8 de ancho por
        13 de alto, el máximo sin deformarse ni recortarse); apila la cima y la
        carta siguiente. */
-    .pila {
+    .stack {
       position: relative;
       aspect-ratio: 8 / 13;
       width: min(100vw, calc(100dvh * 8 / 13));
@@ -42,7 +42,7 @@
 
     /* Contenedor 3D de cada carta de la pila, apiladas en orden del DOM:
        la cima se pinta encima de la carta siguiente. */
-    .carta {
+    .card {
       position: absolute;
       inset: 0;
       transform-style: preserve-3d;
@@ -52,18 +52,18 @@
 
     /* Clase que se aplica SOLO mientras el puntero está agarrado:
        sin transición para que la carta acompañe al puntero sin retardo */
-    .carta.arrastrando {
+    .card.dragging {
       transition: none;
     }
 
     /* Desactiva la transición un instante: recoloca la cima en el centro
        sin que se la vea regresar (tras salir de pantalla) */
-    .carta.sin-transicion {
+    .card.no-transition {
       transition: none;
     }
 
     /* Imagen de carta/dorso: ocupa el contenedor y se ajusta */
-    .carta-imagen {
+    .card-image {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -74,8 +74,8 @@
     }
 
     /* Las dos caras ocupan la carta completa y cada una se oculta al girar */
-    .carta .dorso,
-    .carta .cara {
+    .card .back,
+    .card .face {
       position: absolute;
       inset: 0;
       border-radius: 12px;
@@ -83,14 +83,14 @@
     }
 
     /* Dorso de la carta: mismo diseño que en SPEC 01 */
-    .carta .dorso {
+    .card .back {
       background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
       border: 2px solid #5a7ec4;
       box-shadow: 0 10px 20px rgba(0,0,0,0.3);
     }
 
     /* Cara de la carta: el nombre de la carta como texto centrado */
-    .carta .cara {
+    .card .face {
       transform: rotateY(180deg); /* Pre-rotada: queda boca abajo con el dorso */
       background: #f2ecd8;
       border: 2px solid #b3a97a;
@@ -107,7 +107,7 @@
     }
 
     /* Puntero: círculo arrastrable flotando en el centro exacto de la pantalla */
-    .puntero {
+    .pointer {
       position: fixed;
       top: 50%;
       left: 50%;
@@ -130,14 +130,14 @@
     }
 
     /* Clase que se aplica SOLO mientras el puntero está agarrado */
-    .puntero.arrastrando {
+    .pointer.dragging {
       cursor: grabbing;
       transition: none; /* Sin transición para seguir al dedo/ratón sin retardo */
       background: rgba(255, 255, 255, 0.25); /* Se ilumina un poco al agarrarlo */
     }
 
     /* Zona fija inferior: coordenadas del puntero en tiempo real */
-    .zona-coordenadas {
+    .coordinates {
       position: fixed;
       bottom: 0;
       left: 0;
@@ -155,15 +155,15 @@
     /* Franja superior: vista reducida de la tirada activa, superpuesta a la
        carta (como la zona de coordenadas inferior). Solo visual en esta
        fase: los huecos no son interactivos. */
-    .franja-tirada {
+    .spread-strip {
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
       /* Hueco: carta 8:13 en miniatura; su tamaño fija la unidad de las
          ubicaciones de las posiciones (anchos de hueco) */
-      --alto-hueco: 12dvh;
-      --ancho-hueco: calc(var(--alto-hueco) * 8 / 13);
+      --slot-height: 12dvh;
+      --slot-width: calc(var(--slot-height) * 8 / 13);
       display: flex;
       justify-content: center; /* ubicación absoluta de la tirada: centrada en la franja */
       padding: 8px 0;
@@ -175,43 +175,43 @@
 
     /* Lienzo de la tirada dentro de la franja: las posiciones se colocan
        absolutas respecto a él (la ubicación de la tirada) */
-    .tirada-vista {
+    .spread-view {
       position: relative;
-      width: calc(var(--ancho-hueco) * 3.5); /* margen alrededor de los 3 huecos */
-      height: calc(var(--alto-hueco) + 2.4em); /* hueco + etiqueta debajo */
+      width: calc(var(--slot-width) * 3.5); /* margen alrededor de los 3 huecos */
+      height: calc(var(--slot-height) + 2.4em); /* hueco + etiqueta debajo */
     }
 
     /* Franja compacta (SPEC 08): las tiradas de más de tres posiciones se
        escalan a un recuadro de como máximo 80vw por 18dvh, muestran solo
        los números (sin etiquetas) y reflejan la rotación en la mini carta.
-       El ancho, el alto y --ancho-hueco llegan inline desde la tirada
-       activa; --alto-hueco se deriva de la unidad ya escalada. */
-    .franja-tirada.compacta .tirada-vista {
+       El ancho, el alto y --slot-width llegan inline desde la tirada
+       activa; --slot-height se deriva de la unidad ya escalada. */
+    .spread-strip.compact .spread-view {
       flex: none; /* el recuadro lo fija el estilo inline, no el flex */
     }
 
-    .franja-tirada.compacta .hueco .etiqueta {
+    .spread-strip.compact .slot .label {
       display: none;
     }
 
-    .franja-tirada.compacta .hueco .numero {
-      font-size: max(0.6rem, calc(var(--alto-hueco) * 0.4));
+    .spread-strip.compact .slot .number {
+      font-size: max(0.6rem, calc(var(--slot-height) * 0.4));
     }
 
     /* Hueco de una posición: carta 8:13 en miniatura, centrado sobre su
        ubicación (left/top inline, relativos a la tirada, en anchos de hueco) */
-    .hueco {
+    .slot {
       position: absolute;
-      width: var(--ancho-hueco);
-      height: var(--alto-hueco);
+      width: var(--slot-width);
+      height: var(--slot-height);
       transform: translateX(-50%); /* centra el hueco sobre su ubicación */
-      border-radius: min(8px, calc(var(--ancho-hueco) * 0.15));
+      border-radius: min(8px, calc(var(--slot-width) * 0.15));
       border: 1px solid rgba(255, 255, 255, 0.35); /* vacío: contorno tenue y delgado */
       background: rgba(255, 255, 255, 0.06);
     }
 
     /* Hueco de la posición activa: resaltado (recibe la próxima carta) */
-    .hueco.activa {
+    .slot.active {
       border-color: rgba(255, 255, 255, 0.85);
       background: rgba(255, 255, 255, 0.12);
       box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
@@ -219,23 +219,23 @@
 
     /* Número de orden de la posición, centrado como fondo del hueco
        (la carta colocada lo cubrirá al llenarse) */
-    .hueco .numero {
+    .slot .number {
       position: absolute;
       inset: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: calc(var(--alto-hueco) * 0.4);
+      font-size: calc(var(--slot-height) * 0.4);
       color: rgba(255, 255, 255, 0.28);
     }
 
     /* Carta colocada en un hueco: la cima del mazo en miniatura, con el
        dorso o la cara (el nombre) según la orientación con la que se
        colocó; cubre el número de orden de fondo */
-    .hueco .mini-carta {
+    .slot .mini-card {
       position: absolute;
       inset: 0;
-      border-radius: min(8px, calc(var(--ancho-hueco) * 0.15));
+      border-radius: min(8px, calc(var(--slot-width) * 0.15));
       border: 2px solid #5a7ec4; /* mismo borde que el dorso del mazo */
       background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
@@ -243,21 +243,21 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      font-size: calc(var(--alto-hueco) * 0.1);
+      font-size: calc(var(--slot-height) * 0.1);
       letter-spacing: 0.04em;
       padding: 6%;
       user-select: none;
     }
 
     /* Colocada boca arriba: la cara con el nombre de la carta centrado */
-    .hueco .mini-carta.boca-arriba {
+    .slot .mini-card.face-up {
       background: #f2ecd8; /* misma cara que el mazo */
       border-color: #b3a97a;
       color: #1a1a24;
     }
 
     /* Etiqueta de la posición, centrada bajo el hueco */
-    .hueco .etiqueta {
+    .slot .label {
       position: absolute;
       top: calc(100% + 4px);
       left: 50%;
@@ -272,18 +272,18 @@
        quedará su carta. El contorno vertical del hueco se transparenta y
        se dibuja en horizontal con ::before; el número y la etiqueta siguen
        verticales y legibles (SPEC 08) */
-    .hueco.cruzada {
+    .slot.crossed {
       border-color: transparent;
       background: transparent;
     }
 
-    .hueco.cruzada::before {
+    .slot.crossed::before {
       content: '';
       position: absolute;
       top: 50%;
       left: 50%;
-      width: var(--alto-hueco);
-      height: var(--ancho-hueco);
+      width: var(--slot-height);
+      height: var(--slot-width);
       transform: translate(-50%, -50%);
       border: 1px solid rgba(255, 255, 255, 0.35);
       border-radius: inherit;
@@ -293,11 +293,11 @@
 
     /* La posición activa brilla sobre el contorno acostado, no sobre la
        caja vertical que ya no se ve */
-    .hueco.cruzada.activa {
+    .slot.crossed.active {
       box-shadow: none;
     }
 
-    .hueco.cruzada.activa::before {
+    .slot.crossed.active::before {
       border-color: rgba(255, 255, 255, 0.85);
       background: rgba(255, 255, 255, 0.12);
       box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
@@ -306,15 +306,15 @@
     /* Etiqueta de una posición girada: encima del contorno acostado para
        no compartir línea con la etiqueta de la posición inferior; se mide
        desde el centro del hueco (media anchura de carta) (SPEC 08) */
-    .hueco .etiqueta.arriba {
+    .slot .label.above {
       top: auto;
-      bottom: calc(50% + var(--ancho-hueco) / 2 + 4px);
+      bottom: calc(50% + var(--slot-width) / 2 + 4px);
     }
 
     /* Posición seleccionada (tap o doble toque): pinta encima de las
         demás para que su carta quede visible cuando tiene otra encima
         (ej. CORAZON y CRUZ en la cruz celta). No cambia su tamaño. */
-    .pantalla-tiradas .hueco.seleccionada {
+    .spreads-screen .slot.selected {
       z-index: 5;
     }
 
@@ -324,8 +324,8 @@
        de la dirección hacia la que se dirige el arrastre, pasado el umbral
        del eje mayor; solo iluminación (vista previa): las acciones de
        esquina van en spec propio */
-    .cuadrante,
-    .semicirculo {
+    .corner-zone,
+    .semicircle {
       position: fixed;
       background: rgba(255, 225, 150, 0.38);
       box-shadow: 0 0 40px rgba(255, 225, 150, 0.3);
@@ -336,36 +336,36 @@
     }
 
     /* Cuarto de disco de radio 88 en cada esquina */
-    .cuadrante { width: 88px; height: 88px; }
-    .cuadrante.superior-izquierda { top: 0; left: 0; border-radius: 0 0 100% 0; }
-    .cuadrante.superior-derecha { top: 0; right: 0; border-radius: 0 0 0 100%; }
-    .cuadrante.inferior-izquierda { bottom: 0; left: 0; border-radius: 0 100% 0 0; }
-    .cuadrante.inferior-derecha { bottom: 0; right: 0; border-radius: 100% 0 0 0; }
+    .corner-zone { width: 88px; height: 88px; }
+    .corner-zone.top-left { top: 0; left: 0; border-radius: 0 0 100% 0; }
+    .corner-zone.top-right { top: 0; right: 0; border-radius: 0 0 0 100%; }
+    .corner-zone.bottom-left { bottom: 0; left: 0; border-radius: 0 100% 0 0; }
+    .corner-zone.bottom-right { bottom: 0; right: 0; border-radius: 100% 0 0 0; }
 
     /* Semicírculo de radio 88 a la mitad de cada lado, abombado hacia
        adentro de la pantalla */
-    .semicirculo.izquierda {
+    .semicircle.left {
       top: 50%; left: 0;
       width: 88px; height: 176px;
       transform: translateY(-50%);
       border-radius: 0 88px 88px 0 / 0 88px 88px 0;
     }
 
-    .semicirculo.derecha {
+    .semicircle.right {
       top: 50%; right: 0;
       width: 88px; height: 176px;
       transform: translateY(-50%);
       border-radius: 88px 0 0 88px / 88px 0 0 88px;
     }
 
-    .semicirculo.arriba {
+    .semicircle.top {
       top: 0; left: 50%;
       width: 176px; height: 88px;
       transform: translateX(-50%);
       border-radius: 0 0 88px 88px / 0 0 88px 88px;
     }
 
-    .semicirculo.abajo {
+    .semicircle.bottom {
       bottom: 0; left: 50%;
       width: 176px; height: 88px;
       transform: translateX(-50%);
@@ -373,8 +373,8 @@
     }
 
     /* Indicador encendido: la dirección hacia la que se dirige el arrastre */
-    .cuadrante.encendido,
-    .semicirculo.encendido {
+    .corner-zone.lit,
+    .semicircle.lit {
       opacity: 1;
     }
 
@@ -382,7 +382,7 @@
        suyo: le acompaña en el arrastre), mismo dorado tenue de cuadrantes
        y semicírculos (cuarto de disco = esquina, medio = lado, disco
        completo = barajado). En reposo: invisible, del diámetro del puntero. */
-    .circulo-armado {
+    .armed-circle {
       position: absolute;
       top: 50%;
       left: 50%;
@@ -402,7 +402,7 @@
        crece de forma acelerada (ease-in: suave al principio, cada vez más
        rápido) hasta el disco completo (radio 88 px) a lo largo de los
        2000 ms del conteo */
-    .circulo-armado.conteando {
+    .armed-circle.counting {
       opacity: 1;
       width: 176px;
       height: 176px;
@@ -411,17 +411,17 @@
 
     /* Gesto armado (2000 ms completos): disco completo y titilando hasta
        soltar; en el modo barajado sigue titilando */
-    .circulo-armado.armado {
+    .armed-circle.armed {
       opacity: 1;
       width: 176px;
       height: 176px;
       /* Con alternate, cada iteración (0,1 s) es media oscilación:
          ciclo completo de 0,2 s ≈ 5 titileos por segundo */
-      animation: titilar 0.1s ease-in-out infinite alternate;
+      animation: blink 0.1s ease-in-out infinite alternate;
     }
 
     /* Titileo: pulso de opacidad del círculo armado */
-    @keyframes titilar {
+    @keyframes blink {
       from { opacity: 1; }
       to   { opacity: 0.25; }
     }
@@ -432,7 +432,7 @@
        mazo cuando es la pantalla activa (la del mazo sigue montada e
        intacta debajo: puntero, franja de la tirada y zona de
        coordenadas) */
-    .pantalla-tiradas {
+    .spreads-screen {
       position: fixed;
       inset: 0;
       z-index: 30; /* sobre la franja, la zona y los indicadores */
@@ -443,47 +443,47 @@
       user-select: none; /* sin selección de texto al pellizcar */
       /* Hueco a tamaño real (como la cima del mazo): mismas dimensiones
          de la pila, 8 de ancho por 13 de alto */
-      --alto-hueco: min(100dvh, calc(100vw * 13 / 8));
-      --ancho-hueco: calc(var(--alto-hueco) * 8 / 13);
+      --slot-height: min(100dvh, calc(100vw * 13 / 8));
+      --slot-width: calc(var(--slot-height) * 8 / 13);
     }
 
     /* Fundido entre pantallas (SPEC 06): la pantalla de tiradas entra y
        sale fundida (~200 ms); al salir revela la del mazo debajo */
-    .fundido-enter-active,
-    .fundido-leave-active {
+    .fade-enter-active,
+    .fade-leave-active {
       transition: opacity 0.2s ease;
     }
 
-    .fundido-enter-from,
-    .fundido-leave-to {
+    .fade-enter-from,
+    .fade-leave-to {
       opacity: 0;
     }
 
     /* Lienzo de la tirada a pantalla completa: la ubicación de la tirada
        es absoluta (centrada en la vista) y la de cada posición relativa
        a ella, en anchos de hueco (SPEC 03) */
-    .pantalla-tiradas .tirada-lienzo {
+    .spreads-screen .spread-canvas {
       position: absolute;
       inset: 0;
     }
 
     /* Hueco a tamaño real: centrado sobre su ubicación (la etiqueta
        cuelga debajo); mismo contorno tenue que la franja */
-    .pantalla-tiradas .hueco {
+    .spreads-screen .slot {
       transform: translate(-50%, -50%);
       border-radius: 12px; /* mismo radio que las cartas del mazo */
     }
 
     /* Etiqueta de la posición bajo el hueco, algo mayor que en la franja
        (el lienzo también lo es) */
-    .pantalla-tiradas .hueco .etiqueta {
+    .spreads-screen .slot .label {
       font-size: 1rem;
     }
 
     /* Contenedor exterior de la carta colocada: aplica la rotación de la
        posición (0 o 90 grados) sin girar el hueco ni la etiqueta; dentro
        queda el contenedor 3D del volteo de SPEC 07 (SPEC 08) */
-    .pantalla-tiradas .hueco .carta-girada {
+    .spreads-screen .slot .rotated-card {
       position: absolute;
       inset: 0;
       transform-origin: center;
@@ -492,9 +492,9 @@
 
     /* Carta colocada a tamaño real: contenedor 3D con dorso y cara (mismo
        artefacto que la cima del mazo en reposo), giro 0/180 según
-       posicion.carta.bocaArriba y volteo animado en 0.5 s (SPEC 07);
+       position.card.faceUp y volteo animado en 0.5 s (SPEC 07);
        cubre el número de orden de fondo */
-    .pantalla-tiradas .hueco .carta-colocada {
+    .spreads-screen .slot .placed-card {
       position: absolute;
       inset: 0;
       border-radius: 12px;
@@ -504,8 +504,8 @@
 
     /* Las dos caras de la carta colocada ocupan la caja completa y cada
        una se oculta al girar */
-    .pantalla-tiradas .hueco .carta-colocada .dorso,
-    .pantalla-tiradas .hueco .carta-colocada .cara {
+    .spreads-screen .slot .placed-card .back,
+    .spreads-screen .slot .placed-card .face {
       position: absolute;
       inset: 0;
       border-radius: 12px;
@@ -513,7 +513,7 @@
     }
 
     /* Dorso de la carta colocada: mismo diseño que el dorso del mazo */
-    .pantalla-tiradas .hueco .carta-colocada .dorso {
+    .spreads-screen .slot .placed-card .back {
       background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
       border: 2px solid #5a7ec4; /* mismo borde que el dorso del mazo */
       box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
@@ -521,7 +521,7 @@
 
     /* Cara de la carta colocada: el nombre centrado; pre-rotada para
        quedar boca abajo junto al dorso */
-    .pantalla-tiradas .hueco .carta-colocada .cara {
+    .spreads-screen .slot .placed-card .face {
       transform: rotateY(180deg); /* pre-rotada: queda boca abajo con el dorso */
       background: #f2ecd8; /* misma cara que el mazo */
       border: 2px solid #b3a97a;
@@ -540,9 +540,9 @@
     /* Botones de esquina de la pantalla de tiradas: «← Mazo» arriba a la
        izquierda (espejo del gesto que llega a esta pantalla) y
        «⚙ Tiradas» arriba a la derecha, que abre el administrador */
-    .pantalla-tiradas .boton-volver,
-    .pantalla-tiradas .boton-admin,
-    .pantalla-admin .boton-volver {
+    .spreads-screen .back-button,
+    .spreads-screen .admin-button,
+    .admin-screen .back-button {
       position: fixed;
       top: 16px;
       left: 16px;
@@ -561,15 +561,15 @@
     }
 
     /* El botón del administrador es el espejo del de volver */
-    .pantalla-tiradas .boton-admin {
+    .spreads-screen .admin-button {
       left: auto;
       right: 16px;
     }
 
     /* Los botones se iluminan al pasar el ratón, como el puntero agarrado */
-    .pantalla-tiradas .boton-volver:hover,
-    .pantalla-tiradas .boton-admin:hover,
-    .pantalla-admin .boton-volver:hover {
+    .spreads-screen .back-button:hover,
+    .spreads-screen .admin-button:hover,
+    .admin-screen .back-button:hover {
       background: rgba(255, 255, 255, 0.25);
     }
 
@@ -579,7 +579,7 @@
        tiradas (que queda montada y oculta debajo). La pantalla entera
        hace scroll; lista y JSON se reparten en dos columnas en pantallas
        anchas y se apilan en móvil */
-    .pantalla-admin {
+    .admin-screen {
       position: fixed;
       inset: 0;
       z-index: 40; /* sobre la pantalla de tiradas */
@@ -591,7 +591,7 @@
       user-select: none;
     }
 
-    .admin-contenido {
+    .admin-content {
       display: grid;
       grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
       gap: 24px;
@@ -601,11 +601,11 @@
       padding: 80px 24px 32px; /* deja libre el botón de volver */
     }
 
-    .admin-seccion {
+    .admin-section {
       min-width: 0; /* deja que el JSON encoja en vez de desbordar */
     }
 
-    .admin-seccion h2 {
+    .admin-section h2 {
       margin: 0 0 14px;
       color: rgba(255, 255, 255, 0.75);
       font-size: 0.8rem;
@@ -615,13 +615,13 @@
     }
 
     /* Lista de tiradas disponibles: una fila por definición */
-    .admin-lista {
+    .admin-list {
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
 
-    .fila-tirada {
+    .spread-row {
       display: flex;
       align-items: center;
       gap: 10px;
@@ -637,30 +637,30 @@
       touch-action: manipulation;
     }
 
-    .fila-tirada:hover {
+    .spread-row:hover {
       background: rgba(255, 255, 255, 0.12);
     }
 
     /* Fila seleccionada: la que muestra su definición en el JSON */
-    .fila-tirada.seleccionada {
+    .spread-row.selected {
       border-color: rgba(255, 225, 150, 0.85);
       background: rgba(255, 225, 150, 0.12);
     }
 
-    .fila-nombre {
+    .row-name {
       flex: 1;
       font-size: 0.95rem;
       letter-spacing: 0.06em;
     }
 
-    .fila-detalle {
+    .row-detail {
       color: rgba(255, 255, 255, 0.55);
       font-size: 0.8rem;
       white-space: nowrap;
     }
 
     /* Distintivo de la tirada por default */
-    .distintivo {
+    .badge {
       padding: 2px 8px;
       border-radius: 999px;
       background: rgba(255, 225, 150, 0.9);
@@ -672,7 +672,7 @@
 
     /* Botón para aplicar la fila seleccionada como tirada por default:
        debajo de la lista; deshabilitado cuando ya es la default */
-    .boton-default {
+    .default-button {
       width: 100%;
       margin-top: 16px;
       padding: 12px 16px;
@@ -686,12 +686,12 @@
       touch-action: manipulation;
     }
 
-    .boton-default:hover:not(:disabled) {
+    .default-button:hover:not(:disabled) {
       background: rgba(255, 225, 150, 0.3);
     }
 
     /* La default actual: no hay nada que aplicar */
-    .boton-default:disabled {
+    .default-button:disabled {
       border-color: rgba(255, 255, 255, 0.2);
       background: transparent;
       opacity: 0.45;
@@ -719,7 +719,7 @@
     /* En móvil: lista y JSON apilados, con la pantalla y el JSON con
        scroll; el JSON no ocupa toda la altura para dejar ver la lista */
     @media (max-width: 760px) {
-      .admin-contenido {
+      .admin-content {
         grid-template-columns: 1fr;
         padding: 72px 16px 24px;
       }
@@ -737,91 +737,91 @@
     <!-- Pila del mazo: la carta siguiente debajo y la cima encima.
          El dorso de la siguiente se asoma cuando la cima acompaña
          al puntero hacia la izquierda; en reposo queda oculta. -->
-    <div class="pila">
-      <!-- Carta siguiente (mazo[1]): solo su dorso -->
-      <div class="carta carta-siguiente">
-        <div class="dorso">
-          <img v-if="deckBackImage" :src="deckBackImage" class="carta-imagen" alt="" @error="ocultarImagenFallida" />
+    <div class="stack">
+      <!-- Carta siguiente (deck[1]): solo su dorso -->
+      <div class="card next-card">
+        <div class="back">
+          <img v-if="deckBackImage" :src="deckBackImage" class="card-image" alt="" @error="hideFailedImage" />
         </div>
       </div>
 
       <!-- Carta en la cima del mazo: contenedor 3D con dorso y cara.
            Durante el arrastre acompaña al puntero en ambos ejes; hacia abajo
-           se va volteando progresivamente; bocaArriba fija el giro en reposo. -->
+           se va volteando progresivamente; faceUp fija el giro en reposo. -->
       <div
-        ref="cartaRef"
-        class="carta"
-        :class="{ 'arrastrando': estaArrastrando, 'sin-transicion': sinTransicion }"
-        :style="{ transform: `translate(${deslizamientoX}px, ${deslizamientoY}px) rotateY(${giro}deg)` }"
-        @transitionend="alTerminarTransicion">
-        <div class="dorso">
-          <img v-if="deckBackImage" :src="deckBackImage" class="carta-imagen" alt="" @error="ocultarImagenFallida" />
+        ref="cardRef"
+        class="card"
+        :class="{ 'dragging': isDragging, 'no-transition': noTransition }"
+        :style="{ transform: `translate(${slideX}px, ${slideY}px) rotateY(${flipAngle}deg)` }"
+        @transitionend="onTransitionEnd">
+        <div class="back">
+          <img v-if="deckBackImage" :src="deckBackImage" class="card-image" alt="" @error="hideFailedImage" />
         </div>
-        <!-- La cara muestra la carta que sale de pantalla mientras saliendo
+        <!-- La cara muestra la carta que sale de pantalla mientras isExiting
              (la que se estaba viendo), no el texto de la nueva cima -->
-        <div class="cara">
-          <img v-if="getCardImageUrl(saliendo ? nombreSaliente : cima)" :src="getCardImageUrl(saliendo ? nombreSaliente : cima)" class="carta-imagen" alt="" @error="ocultarImagenFallida" />
-          {{ saliendo ? nombreSaliente : cima }}
+        <div class="face">
+          <img v-if="getCardImageUrl(isExiting ? outgoingName : topCard)" :src="getCardImageUrl(isExiting ? outgoingName : topCard)" class="card-image" alt="" @error="hideFailedImage" />
+          {{ isExiting ? outgoingName : topCard }}
         </div>
       </div>
     </div>
 
     <!-- Puntero: círculo arrastrable en el centro exacto de la pantalla, sobre la carta.
-         El transform combina el centrado (-50%, -50%) con el desplazamiento (posX, posY). -->
+         El transform combina el centrado (-50%, -50%) con el desplazamiento (pointerX, pointerY). -->
     <div
-      ref="punteroRef"
-      class="puntero"
-      :class="{ 'arrastrando': estaArrastrando }"
-      :style="{ transform: `translate(-50%, -50%) translate(${posX}px, ${posY}px)` }">
+      ref="pointerRef"
+      class="pointer"
+      :class="{ 'dragging': isDragging }"
+      :style="{ transform: `translate(-50%, -50%) translate(${pointerX}px, ${pointerY}px)` }">
       <!-- Círculo del barajado: aparece al pulsar con el diámetro del
            puntero y crece durante el conteo (2000 ms); al armarse queda
            completo y titila hasta soltar. Hijo del puntero para
            acompañarlo en el arrastre -->
       <div
-        class="circulo-armado"
-        :class="{ 'conteando': conteando, 'armado': armado }"></div>
+        class="armed-circle"
+        :class="{ 'counting': isCounting, 'armed': isArmed }"></div>
     </div>
 
     <!-- Franja superior: vista reducida de la tirada activa, superpuesta a la
          carta (como la zona de coordenadas inferior). La ubicación de la
          tirada es absoluta (centrada en la franja) y la de cada posición
          relativa a ella, en anchos de hueco. -->
-    <div class="franja-tirada" :class="{ 'compacta': franjaCompacta }">
-      <div class="tirada-vista" :style="estiloVistaFranja">
+    <div class="spread-strip" :class="{ 'compact': isStripCompact }">
+      <div class="spread-view" :style="stripViewStyle">
         <!-- Cada hueco se coloca según su ubicación relativa a la tirada;
              el de la posición activa (primera sin carta) queda resaltado -->
         <div
-          v-for="(posicion, indice) in tirada.posiciones"
-          :key="posicion.nombre"
-          class="hueco"
-          :class="{ 'activa': posicionActiva === posicion, 'cruzada': posicionCruzada(posicion) }"
-          :style="estiloHuecoFranja(posicion)">
+          v-for="(position, index) in spread.positions"
+          :key="position.name"
+          class="slot"
+          :class="{ 'active': activePosition === position, 'crossed': isCrossedPosition(position) }"
+          :style="stripSlotStyle(position)">
           <!-- Número de orden de la posición, centrado como fondo del hueco -->
-          <div class="numero">{{ indice + 1 }}</div>
+          <div class="number">{{ index + 1 }}</div>
           <!-- Carta colocada: el dorso o la cara con su nombre, según la
                orientación con la que se colocó; cubre el número de fondo y
                se gira si la posición es cruzada (SPEC 08) -->
           <div
-            v-if="posicion.carta"
-            class="mini-carta"
-            :class="{ 'boca-arriba': posicion.carta.bocaArriba }"
-            :style="{ transform: `rotate(${posicion.rotacion}deg)` }">
+            v-if="position.card"
+            class="mini-card"
+            :class="{ 'face-up': position.card.faceUp }"
+            :style="{ transform: `rotate(${position.rotation}deg)` }">
             <img
-              v-if="posicion.carta.bocaArriba && getCardImageUrl(posicion.carta.nombre)"
-              :src="getCardImageUrl(posicion.carta.nombre)"
-              class="carta-imagen"
+              v-if="position.card.faceUp && getCardImageUrl(position.card.name)"
+              :src="getCardImageUrl(position.card.name)"
+              class="card-image"
               alt=""
-              @error="ocultarImagenFallida" />
+              @error="hideFailedImage" />
             <img
               v-else-if="deckBackImage"
               :src="deckBackImage"
-              class="carta-imagen"
+              class="card-image"
               alt=""
-              @error="ocultarImagenFallida" />
-            {{ posicion.carta.bocaArriba ? posicion.carta.nombre : '' }}
+              @error="hideFailedImage" />
+            {{ position.card.faceUp ? position.card.name : '' }}
           </div>
           <!-- Etiqueta de la posición: encima si la carta va girada -->
-          <div class="etiqueta" :class="{ 'arriba': posicion.rotacion % 180 !== 0 }">{{ posicion.nombre }}</div>
+          <div class="label" :class="{ 'above': position.rotation % 180 !== 0 }">{{ position.name }}</div>
         </div>
       </div>
     </div>
@@ -829,22 +829,22 @@
     <!-- Cuadrantes de esquina: se enciende el de la esquina hacia la que se
          dirige el arrastre, pasado el umbral del eje mayor. Solo iluminación
          (vista previa): las acciones de esquina van en spec propio. -->
-    <div class="cuadrante superior-izquierda" :class="{ 'encendido': esquinaEncendida === 'superior-izquierda' }"></div>
-    <div class="cuadrante superior-derecha" :class="{ 'encendido': esquinaEncendida === 'superior-derecha' }"></div>
-    <div class="cuadrante inferior-izquierda" :class="{ 'encendido': esquinaEncendida === 'inferior-izquierda' }"></div>
-    <div class="cuadrante inferior-derecha" :class="{ 'encendido': esquinaEncendida === 'inferior-derecha' }"></div>
+    <div class="corner-zone top-left" :class="{ 'lit': litCorner === 'top-left' }"></div>
+    <div class="corner-zone top-right" :class="{ 'lit': litCorner === 'top-right' }"></div>
+    <div class="corner-zone bottom-left" :class="{ 'lit': litCorner === 'bottom-left' }"></div>
+    <div class="corner-zone bottom-right" :class="{ 'lit': litCorner === 'bottom-right' }"></div>
 
     <!-- Semicírculos de lado: se enciende el del lado cardinal dominante
          hacia el que se dirige el arrastre, pasado el umbral. Solo
          iluminación (vista previa) del gesto de ese lado. -->
-    <div class="semicirculo izquierda" :class="{ 'encendido': ladoEncendido === 'izquierda' }"></div>
-    <div class="semicirculo derecha" :class="{ 'encendido': ladoEncendido === 'derecha' }"></div>
-    <div class="semicirculo arriba" :class="{ 'encendido': ladoEncendido === 'arriba' }"></div>
-    <div class="semicirculo abajo" :class="{ 'encendido': ladoEncendido === 'abajo' }"></div>
+    <div class="semicircle left" :class="{ 'lit': litSide === 'left' }"></div>
+    <div class="semicircle right" :class="{ 'lit': litSide === 'right' }"></div>
+    <div class="semicircle top" :class="{ 'lit': litSide === 'top' }"></div>
+    <div class="semicircle bottom" :class="{ 'lit': litSide === 'bottom' }"></div>
 
     <!-- Zona fija inferior: coordenadas del puntero, carta en la cima y
          estado de la tirada, en tiempo real -->
-    <div class="zona-coordenadas">({{ coordX }}, {{ coordY }}) · {{ cima }} · {{ estadoTirada }}</div>
+    <div class="coordinates">({{ coordinateX }}, {{ coordinateY }}) · {{ topCard }} · {{ spreadStatus }}</div>
 
     <!-- ===== Pantalla de tiradas (SPEC 06) ===== -->
 
@@ -854,77 +854,74 @@
          colocada cubre su hueco con la orientación con la que se colocó.
          La transition envolvente la funde al entrar y al salir (~200 ms,
          revelando la pantalla del mazo debajo) -->
-    <transition name="fundido">
+    <transition name="fade">
       <!-- La pantalla entera atiende los gestos de la vista (rueda,
            pellizco y arrastre): el lienzo no sirve de superficie porque
            su caja visual se encoge al alejar (el transform escala su
            geometría de hit-test) y el tapete caería fuera de él -->
       <div
-        class="pantalla-tiradas"
-        v-show="pantallaActiva === 'tiradas'"
-        @wheel="alRodar"
-        @pointerdown="alPonerPuntero"
-        @pointermove="alMoverPuntero"
-        @pointerup="alQuitarPuntero"
-        @pointercancel="alQuitarPuntero">
+        class="spreads-screen"
+        v-show="activeScreen === 'spreads'"
+        @wheel="onWheel"
+        @pointerdown="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerUp">
         <!-- Botón de volver: fijo arriba a la izquierda (espejo del gesto
              que llega a esta pantalla desde la pantalla del mazo) -->
-        <button class="boton-volver" @click="pantallaActiva = 'mazo'">← Mazo</button>
+        <button class="back-button" @click="activeScreen = 'deck'">← Mazo</button>
         <!-- Administrador de tiradas: fijo arriba a la derecha, espejo del
              botón de volver; el botón queda excluido de los gestos de la
              pantalla (SPEC 08) -->
-        <button class="boton-admin" @click="abrirAdminTiradas">⚙ Tiradas</button>
+        <button class="admin-button" @click="openSpreadsAdmin">⚙ Tiradas</button>
         <!-- Lienzo de la tirada: la ubicación de la tirada es absoluta
              (centrada en la vista) y la de cada posición relativa a ella,
              en anchos de hueco. El transform escala y desplaza la vista
              (zoom y scroll, con límites) -->
         <div
-          ref="lienzoRef"
-          class="tirada-lienzo"
-          :style="{ transform: `translate(${desplazamiento.x}px, ${desplazamiento.y}px) scale(${zoom})` }">
+          ref="canvasRef"
+          class="spread-canvas"
+          :style="{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }">
           <div
-            v-for="(posicion, indice) in tirada.posiciones"
-            :key="posicion.nombre"
-            class="hueco"
-            :class="{
-              'cruzada': posicionCruzada(posicion),
-              'seleccionada': posicionSeleccionada === posicion,
-            }"
-            :data-indice="indice"
+            v-for="(position, index) in spread.positions"
+            :key="position.name"
+            class="slot"
+            :class="{ 'crossed': isCrossedPosition(position), 'selected': selectedPosition === position, }"
+            :data-index="index"
             :style="{
-              left: `calc(50% + (${posicion.ubicacion.x} * var(--ancho-hueco)))`,
-              top: `calc(50% + (${posicion.ubicacion.y} * var(--ancho-hueco)))`,
+              left: `calc(50% + (${position.location.x} * var(--slot-width)))`,
+              top: `calc(50% + (${position.location.y} * var(--slot-width)))`,
             }">
             <!-- Número de orden de la posición, centrado como fondo del hueco -->
-            <div class="numero">{{ indice + 1 }}</div>
+            <div class="number">{{ index + 1 }}</div>
             <!-- Carta colocada: contenedor exterior que aplica la rotación
                  de la posición y, dentro, el contenedor 3D que muestra el
                  dorso o la cara según la orientación con la que se colocó;
-                 gira 0/180 con `bocaArriba` (volteo animado 0.5 s) y cubre
+                 gira 0/180 con `faceUp` (volteo animado 0.5 s) y cubre
                  el número de fondo -->
             <div
-              v-if="posicion.carta"
-              class="carta-girada"
-              :style="{ transform: `rotate(${posicion.rotacion}deg)` }">
+              v-if="position.card"
+              class="rotated-card"
+              :style="{ transform: `rotate(${position.rotation}deg)` }">
               <div
-                class="carta-colocada"
-                :style="{ transform: `rotateY(${posicion.carta.bocaArriba ? 180 : 0}deg)` }">
-                <div class="dorso">
-                  <img v-if="deckBackImage" :src="deckBackImage" class="carta-imagen" alt="" @error="ocultarImagenFallida" />
+                class="placed-card"
+                :style="{ transform: `rotateY(${position.card.faceUp ? 180 : 0}deg)` }">
+                <div class="back">
+                  <img v-if="deckBackImage" :src="deckBackImage" class="card-image" alt="" @error="hideFailedImage" />
                 </div>
-                <div class="cara">
+                <div class="face">
                   <img
-                    v-if="getCardImageUrl(posicion.carta.nombre)"
-                    :src="getCardImageUrl(posicion.carta.nombre)"
-                    class="carta-imagen"
+                    v-if="getCardImageUrl(position.card.name)"
+                    :src="getCardImageUrl(position.card.name)"
+                    class="card-image"
                     alt=""
-                    @error="ocultarImagenFallida" />
-                  {{ posicion.carta.nombre }}
+                    @error="hideFailedImage" />
+                  {{ position.card.name }}
                 </div>
               </div>
             </div>
             <!-- Etiqueta de la posición: encima si la carta va girada -->
-            <div class="etiqueta" :class="{ 'arriba': posicion.rotacion % 180 !== 0 }">{{ posicion.nombre }}</div>
+            <div class="label" :class="{ 'above': position.rotation % 180 !== 0 }">{{ position.name }}</div>
           </div>
         </div>
       </div>
@@ -937,25 +934,25 @@
          distintivo DEFAULT, y muestra la definición JSON de la fila
          seleccionada en solo lectura. La transition la funde al entrar y
          al salir, como el resto de pantallas -->
-    <transition name="fundido">
+    <transition name="fade">
       <div
-        class="pantalla-admin"
-        v-show="pantallaActiva === 'adminTiradas'">
-        <button class="boton-volver" @click="pantallaActiva = 'tiradas'">← Tiradas</button>
-        <div class="admin-contenido">
-          <section class="admin-seccion">
+        class="admin-screen"
+        v-show="activeScreen === 'adminSpreads'">
+        <button class="back-button" @click="activeScreen = 'spreads'">← Tiradas</button>
+        <div class="admin-content">
+          <section class="admin-section">
             <h2>Tiradas disponibles</h2>
-            <div class="admin-lista">
+            <div class="admin-list">
               <button
-                v-for="definicion in tiradas"
-                :key="definicion.id"
+                v-for="spreadDefinition in spreads"
+                :key="spreadDefinition.id"
                 type="button"
-                class="fila-tirada"
-                :class="{ seleccionada: definicion.id === tiradaSeleccionadaId }"
-                @click="seleccionarTirada(definicion.id)">
-                <span class="fila-nombre">{{ definicion.nombre }}</span>
-                <span class="fila-detalle">{{ definicion.posiciones.length }} posiciones</span>
-                <span v-if="definicion.id === tiradaDefaultId" class="distintivo">DEFAULT</span>
+                class="spread-row"
+                :class="{ selected: spreadDefinition.id === selectedSpreadId }"
+                @click="selectSpread(spreadDefinition.id)">
+                <span class="row-name">{{ spreadDefinition.name }}</span>
+                <span class="row-detail">{{ spreadDefinition.positions.length }} posiciones</span>
+                <span v-if="spreadDefinition.id === defaultSpreadId" class="badge">DEFAULT</span>
               </button>
             </div>
             <!-- Aplica la seleccionada como default y como tirada activa
@@ -963,15 +960,15 @@
                  deshabilitada -->
             <button
               type="button"
-              class="boton-default"
-              :disabled="tiradaSeleccionadaId === tiradaDefaultId"
-              @click="aplicarTiradaDefault">Usar como default</button>
+              class="default-button"
+              :disabled="selectedSpreadId === defaultSpreadId"
+              @click="applyDefaultSpread">Usar como default</button>
           </section>
-          <section class="admin-seccion admin-json">
+          <section class="admin-section admin-json">
             <h2>Definición JSON</h2>
             <!-- Definición, no la tirada activa: sin cartas colocadas y
                  seleccionable para copiar, sin edición -->
-            <pre>{{ jsonTiradaSeleccionada }}</pre>
+            <pre>{{ selectedSpreadJson }}</pre>
           </section>
         </div>
       </div>
@@ -987,7 +984,7 @@
     const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
 
     // Nombres de las 78 cartas; la cara muestra el nombre como texto centrado
-    const NOMBRES_MAYORES = [
+    const MAJOR_ARCANA_NAMES = [
       '0: EL LOCO', 'I: EL MAGO', 'II: LA SACERDOTISA', 'III: LA EMPERATRIZ',
       'IV: EL EMPERADOR', 'V: EL SUMO SACERDOTE', 'VI: LOS ENAMORADOS', 'VII: EL CARRO',
       'VIII: LA JUSTICIA', 'IX: EL ERMITAÑO', 'X: LA RUEDA DE LA FORTUNA',
@@ -995,13 +992,13 @@
       'XV: EL DIABLO', 'XVI: LA TORRE', 'XVII: LA ESTRELLA', 'XVIII: LA LUNA',
       'XIX: EL SOL', 'XX: EL JUICIO', 'XXI: EL MUNDO',
     ];
-    const PALOS = ['ESPADAS', 'BASTOS', 'COPAS', 'OROS'];
-    const NUMEROS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10',
+    const SUITS = ['ESPADAS', 'BASTOS', 'COPAS', 'OROS'];
+    const NUMBERS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10',
                      'PAJE', 'CABALLO', 'REINA', 'REY'];
     // 22 mayores + 4 palos × 14 menores: 'ESPADAS 1' … 'OROS REY'
-    const MAZO = [
-      ...NOMBRES_MAYORES,
-      ...PALOS.flatMap(palo => NUMEROS.map(numero => `${palo} ${numero}`)),
+    const DECK = [
+      ...MAJOR_ARCANA_NAMES,
+      ...SUITS.flatMap(suit => NUMBERS.map(number => `${suit} ${number}`)),
     ];
 
     // Mazos disponibles (SPEC 09): cada mazo define su id, nombre,
@@ -1013,118 +1010,118 @@
         name: 'Rider-Waite-Smith',
         description: 'El mazo clásico de 78 cartas de Rider-Waite-Smith.',
         backImage: 'back.png',
-        // Las cartas reutilizan los nombres de MAZO y sus imágenes se
+        // Las cartas reutilizan los nombres de DECK y sus imágenes se
         // derivan del nombre (major_00.png, cups_01.png, …), así que no
         // se enumeran una por una aquí.
-        cards: MAZO.map((nombre) => ({ name: nombre })),
+        cards: DECK.map((name) => ({ name })),
       },
     ];
 
-    // Traduce el nombre de una carta de MAZO a su archivo de imagen:
+    // Traduce el nombre de una carta de DECK a su archivo de imagen:
     // mayores → major_NN.png; menores → [swords|wands|cups|pents]_NN.png,
     // con 01-10 para los números y 11-14 para PAJE/CABALLO/REINA/REY.
     // Devuelve null si el nombre no se reconoce.
     const getCardImageFilename = (cardName) => {
-      const majorIndex = NOMBRES_MAYORES.indexOf(cardName);
+      const majorIndex = MAJOR_ARCANA_NAMES.indexOf(cardName);
       if (majorIndex !== -1) {
         return `major_${String(majorIndex).padStart(2, '0')}.png`;
       }
-      const partes = cardName.split(' ');
-      const palo = partes[0];
-      const numero = partes.slice(1).join(' ');
-      const palosArchivo = { ESPADAS: 'swords', BASTOS: 'wands', COPAS: 'cups', OROS: 'pents' };
-      const numerosArchivo = {
+      const parts = cardName.split(' ');
+      const suit = parts[0];
+      const number = parts.slice(1).join(' ');
+      const suitFilenames = { ESPADAS: 'swords', BASTOS: 'wands', COPAS: 'cups', OROS: 'pents' };
+      const numberFilenames = {
         '1': '01', '2': '02', '3': '03', '4': '04', '5': '05',
         '6': '06', '7': '07', '8': '08', '9': '09', '10': '10',
         'PAJE': '11', 'CABALLO': '12', 'REINA': '13', 'REY': '14',
       };
-      const paloArchivo = palosArchivo[palo];
-      const numeroArchivo = numerosArchivo[numero];
-      if (!paloArchivo || !numeroArchivo) return null;
-      return `${paloArchivo}_${numeroArchivo}.png`;
+      const suitFilename = suitFilenames[suit];
+      const numberFilename = numberFilenames[number];
+      if (!suitFilename || !numberFilename) return null;
+      return `${suitFilename}_${numberFilename}.png`;
     };
 
-    // Definiciones de tiradas (fuente de verdad, en el código). `carta` no
+    // Definiciones de tiradas (fuente de verdad, en el código). `card` no
     // forma parte de la definición: es estado de la tirada activa. La
     // ubicación de la tirada es absoluta (centrada en la vista) y la de
     // cada posición relativa a ella, en anchos de hueco (x: -1.1 queda 1.1
-    // huecos a la izquierda del centro de la tirada). `rotacion` en grados:
+    // huecos a la izquierda del centro de la tirada). `rotation` en grados:
     // 0 es la carta vertical; 90 la cruzada horizontal.
-    const TIRADAS = [
+    const SPREADS = [
       {
-        id: 'tres-cartas',
-        nombre: 'TRES CARTAS',
-        ubicacion: { x: 0, y: 0 },
+        id: 'three-cards',
+        name: 'TRES CARTAS',
+        location: { x: 0, y: 0 },
         // El orden del array es el de colocación (1: PRESENTE, 2: PASADO,
         // 3: FUTURO); las ubicaciones los reparten en la fila: PRESENTE al
         // centro, PASADO a la izquierda y FUTURO a la derecha
-        posiciones: [
-          { nombre: 'PRESENTE', ubicacion: { x:  0.0, y: 0 }, rotacion: 0 },
-          { nombre: 'PASADO',   ubicacion: { x: -1.1, y: 0 }, rotacion: 0 },
-          { nombre: 'FUTURO',   ubicacion: { x:  1.1, y: 0 }, rotacion: 0 },
+        positions: [
+          { name: 'PRESENTE', location: { x:  0.0, y: 0 }, rotation: 0 },
+          { name: 'PASADO',   location: { x: -1.1, y: 0 }, rotation: 0 },
+          { name: 'FUTURO',   location: { x:  1.1, y: 0 }, rotation: 0 },
         ],
       },
       {
-        id: 'cruz-celta',
-        nombre: 'CRUZ CELTA',
-        ubicacion: { x: 0, y: 0 },
+        id: 'celtic-cross',
+        name: 'CRUZ CELTA',
+        location: { x: 0, y: 0 },
         // Cruz clásica: CORAZON al centro, CRUZ girada 90° encima, BASE
         // abajo, PASADO a la izquierda, CORONA arriba y FUTURO a la
         // derecha; CONSULTANTE, AMBIENTE, DESEO y RESULTADO en columna a
         // la derecha, de abajo arriba
-        posiciones: [
-          { nombre: 'CORAZON',     ubicacion: { x:  0.0, y:  0.0 }, rotacion: 0 },
-          { nombre: 'CRUZ',        ubicacion: { x:  0.0, y:  0.0 }, rotacion: 90 },
-          { nombre: 'BASE',        ubicacion: { x:  0.0, y:  2.0 }, rotacion: 0 },
-          { nombre: 'PASADO',      ubicacion: { x: -1.4, y:  0.0 }, rotacion: 0 },
-          { nombre: 'CORONA',      ubicacion: { x:  0.0, y: -2.0 }, rotacion: 0 },
-          { nombre: 'FUTURO',      ubicacion: { x:  1.4, y:  0.0 }, rotacion: 0 },
-          { nombre: 'CONSULTANTE', ubicacion: { x:  3.3, y:  3.0 }, rotacion: 0 },
-          { nombre: 'AMBIENTE',    ubicacion: { x:  3.3, y:  1.0 }, rotacion: 0 },
-          { nombre: 'DESEO',       ubicacion: { x:  3.3, y: -1.0 }, rotacion: 0 },
-          { nombre: 'RESULTADO',   ubicacion: { x:  3.3, y: -3.0 }, rotacion: 0 },
+        positions: [
+          { name: 'CORAZON',     location: { x:  0.0, y:  0.0 }, rotation: 0 },
+          { name: 'CRUZ',        location: { x:  0.0, y:  0.0 }, rotation: 90 },
+          { name: 'BASE',        location: { x:  0.0, y:  2.0 }, rotation: 0 },
+          { name: 'PASADO',      location: { x: -1.4, y:  0.0 }, rotation: 0 },
+          { name: 'CORONA',      location: { x:  0.0, y: -2.0 }, rotation: 0 },
+          { name: 'FUTURO',      location: { x:  1.4, y:  0.0 }, rotation: 0 },
+          { name: 'CONSULTANTE', location: { x:  3.3, y:  3.0 }, rotation: 0 },
+          { name: 'AMBIENTE',    location: { x:  3.3, y:  1.0 }, rotation: 0 },
+          { name: 'DESEO',       location: { x:  3.3, y: -1.0 }, rotation: 0 },
+          { name: 'RESULTADO',   location: { x:  3.3, y: -3.0 }, rotation: 0 },
         ],
       },
     ];
 
     // Elección persistida: solo el id de la definición (SPEC 08). La
     // lectura de localStorage se conecta en el paso de persistencia; por
-    // ahora la tirada inicial es la de tres cartas.
-    const CLAVE_TIRADA_DEFAULT = 'tarot:tirada-default:v1';
-    const TIRADA_DEFAULT_INICIAL = 'cruz-celta';
+    // ahora la tirada inicial es la cruz celta.
+    const DEFAULT_SPREAD_STORAGE_KEY = 'tarot:default-spread:v1';
+    const INITIAL_DEFAULT_SPREAD = 'celtic-cross';
 
     // Definición de una tirada por id; si el id no existe, la inicial
-    const definicionTirada = (id) =>
-      TIRADAS.find((tirada) => tirada.id === id) ?? TIRADAS[0];
+    const getSpreadDefinition = (id) =>
+      SPREADS.find((spread) => spread.id === id) ?? SPREADS[0];
 
     // Copia de una tirada para el estado: las posiciones parten vacías
-    // (carta: null) y se van llenando al colocar cartas del mazo
-    const copiarTirada = (definicion) => ({
-      id: definicion.id,
-      nombre: definicion.nombre,
-      ubicacion: { ...definicion.ubicacion },
-      posiciones: definicion.posiciones.map((posicion) => ({
-        nombre: posicion.nombre,
-        ubicacion: { ...posicion.ubicacion },
-        rotacion: posicion.rotacion, // 0 vertical, 90 cruzada (SPEC 08)
-        carta: null, // hueco vacío hasta que se coloca una carta
+    // (card: null) y se van llenando al colocar cartas del mazo
+    const copySpread = (definition) => ({
+      id: definition.id,
+      name: definition.name,
+      location: { ...definition.location },
+      positions: definition.positions.map((position) => ({
+        name: position.name,
+        location: { ...position.location },
+        rotation: position.rotation, // 0 vertical, 90 cruzada (SPEC 08)
+        card: null, // hueco vacío hasta que se coloca una carta
       })),
     });
 
     // Una posición con rotación no vertical (SPEC 08) se marca como
     // cruzada: su carta, cuando la tenga, se dibuja girada y los límites
     // del contenido reservan su ancho; el hueco y la etiqueta no se giran
-    const posicionCruzada = (posicion) => posicion.rotacion % 180 !== 0;
+    const isCrossedPosition = (position) => position.rotation % 180 !== 0;
 
-    // Guardamos la instancia de Vue para poder alternar bocaArriba desde la
-    // consola del navegador en las pruebas manuales (p. ej. vm.bocaArriba = true)
-    const vm = createApp({
+    // Guardamos la instancia de Vue para poder alternar faceUp desde la
+    // consola del navegador en las pruebas manuales (p. ej. app.faceUp = true)
+    const app = createApp({
       setup() {
         // Referencia al elemento DOM del puntero: el único elemento arrastrable
-        const punteroRef = ref(null);
+        const pointerRef = ref(null);
 
         // Referencia al elemento DOM de la carta (para medir su ancho)
-        const cartaRef = ref(null);
+        const cardRef = ref(null);
 
         // Lista reactiva de mazos disponibles (SPEC 09)
         const availableDecks = ref([...AVAILABLE_DECKS]);
@@ -1132,12 +1129,12 @@
         // Intentar cargar rws.json por fetch al montar (con fallback a AVAILABLE_DECKS)
         onMounted(async () => {
           try {
-            const res = await fetch('decks/rws.json');
-            if (res.ok) {
-              const rwsDeck = await res.json();
-              const idx = availableDecks.value.findIndex((d) => d.id === rwsDeck.id);
-              if (idx !== -1) {
-                availableDecks.value[idx] = rwsDeck;
+            const response = await fetch('decks/rws.json');
+            if (response.ok) {
+              const rwsDeck = await response.json();
+              const deckIndex = availableDecks.value.findIndex((candidateDeck) => candidateDeck.id === rwsDeck.id);
+              if (deckIndex !== -1) {
+                availableDecks.value[deckIndex] = rwsDeck;
               } else {
                 availableDecks.value.push(rwsDeck);
               }
@@ -1163,129 +1160,129 @@
         // Prioriza el campo `image` de la definición del mazo (rws.json) y,
         // si no está, deriva el archivo del nombre (major_00.png, cups_01.png…)
         const getCardImageUrl = (cardName) => {
-          const definida = (currentDeck.value.cards ?? [])
+          const definedImage = (currentDeck.value.cards ?? [])
             .find((card) => card.name === cardName)?.image;
-          const filename = definida ?? getCardImageFilename(cardName);
+          const filename = definedImage ?? getCardImageFilename(cardName);
           if (!filename) return null;
           return `img/decks/${currentDeck.value.id}/${filename}`;
         };
         // Si la imagen no carga (archivo ausente), se oculta y deja ver el
         // texto o el degradado de fondo como fallback
-        const ocultarImagenFallida = (evento) => {
-          evento.target.style.display = 'none';
+        const hideFailedImage = (event) => {
+          event.target.style.display = 'none';
         };
         
         // Posición del puntero como desplazamiento desde el centro de la pantalla.
         // El origen (0, 0) es su posición de reposo.
-        const posX = ref(0); // px, eje horizontal (positivo hacia la derecha)
-        const posY = ref(0); // px, eje vertical (positivo hacia abajo)
+        const pointerX = ref(0); // px, eje horizontal (positivo hacia la derecha)
+        const pointerY = ref(0); // px, eje vertical (positivo hacia abajo)
         
         // Estado visual
-        const estaArrastrando = ref(false);
+        const isDragging = ref(false);
 
         // Coordenadas para la zona inferior, en píxeles y sin decimales
-        const coordX = computed(() => Math.round(posX.value));
-        const coordY = computed(() => Math.round(posY.value));
+        const coordinateX = computed(() => Math.round(pointerX.value));
+        const coordinateY = computed(() => Math.round(pointerY.value));
 
-        // Mazo: la cima es mazo[0]; avanzar mueve la cima al fondo (ciclo infinito)
-        const mazo = ref([...MAZO]);
+        // Mazo: la cima es deck[0]; avanzar mueve la cima al fondo (ciclo infinito)
+        const deck = ref([...DECK]);
         // ¿Se muestra la cara de la carta en la cima? (false = dorso)
-        const bocaArriba = ref(false);
+        const faceUp = ref(false);
         // Carta en la cima del mazo
-        const cima = computed(() => mazo.value[0]);
+        const topCard = computed(() => deck.value[0]);
 
         // Barajado por presión larga (SPEC 05): la dimensión temporal de
         // los gestos. Conteando = pulsado: el círculo crece del diámetro
         // del puntero al disco completo. Armado = 2000 ms de pulsación
         // sin moverse: disco completo y titilando hasta soltar.
-        const conteando = ref(false);
-        const armado = ref(false);
+        const isCounting = ref(false);
+        const isArmed = ref(false);
         // Modo barajado (armado + movimiento): la cima rota cartas en
         // vivo hasta soltar y los gestos quedan suspendidos
-        const barajando = ref(false);
+        const isShuffling = ref(false);
         // Temporizador del conteo de armado (2000 ms); interno, no reactivo
-        let temporizadorArmado = null;
+        let armTimer = null;
         // Ciclo en vivo de la cima en modo barajado (~100 ms); no reactivo
-        let intervaloBarajado = null;
+        let shuffleInterval = null;
 
         // Fisher-Yates in situ sobre el mazo restante (incluida la cima
         // actual); se aplica una única vez, al soltar en modo barajado
-        const barajar = (mazo) => {
-          for (let i = mazo.length - 1; i > 0; i--) {
+        const shuffle = (cards) => {
+          for (let i = cards.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
-            [mazo[i], mazo[j]] = [mazo[j], mazo[i]]; // intercambio in situ
+            [cards[i], cards[j]] = [cards[j], cards[i]]; // intercambio in situ
           }
         };
 
         // Tirada por default (SPEC 08): id de la definición que se aplica
         // al arrancar. La lectura de localStorage llega en su paso.
-        const tiradaDefaultId = ref(TIRADA_DEFAULT_INICIAL);
+        const defaultSpreadId = ref(INITIAL_DEFAULT_SPREAD);
         // Tirada activa: copia reactiva de la definición por default; cada
-        // posición guarda la carta colocada, { nombre, bocaArriba }, o null
-        const tirada = ref(copiarTirada(definicionTirada(tiradaDefaultId.value)));
+        // posición guarda la carta colocada, { name, faceUp }, o null
+        const spread = ref(copySpread(getSpreadDefinition(defaultSpreadId.value)));
 
         // Administrador de tiradas (SPEC 08): lista de definiciones y fila
         // seleccionada para la vista JSON. La selección no cambia la tirada
         // activa: eso lo hará «Usar como default» en su paso
-        const tiradas = TIRADAS;
-        const tiradaSeleccionadaId = ref(tiradaDefaultId.value);
-        const tiradaSeleccionada = computed(() => definicionTirada(tiradaSeleccionadaId.value));
+        const spreads = SPREADS;
+        const selectedSpreadId = ref(defaultSpreadId.value);
+        const selectedSpread = computed(() => getSpreadDefinition(selectedSpreadId.value));
         // JSON de la DEFINICIÓN, no de la tirada activa: no incluye cartas
-        const jsonTiradaSeleccionada = computed(() =>
-          JSON.stringify(tiradaSeleccionada.value, null, 2));
-        const seleccionarTirada = (id) => {
-          tiradaSeleccionadaId.value = id;
+        const selectedSpreadJson = computed(() =>
+          JSON.stringify(selectedSpread.value, null, 2));
+        const selectSpread = (id) => {
+          selectedSpreadId.value = id;
         };
         // La posición activa es la primera sin carta (recibe la próxima
         // carta del mazo); null cuando la tirada está completa
-        const posicionActiva = computed(() =>
-          tirada.value.posiciones.find((posicion) => posicion.carta === null) ?? null);
+        const activePosition = computed(() =>
+          spread.value.positions.find((position) => position.card === null) ?? null);
 
         // Estado de la tirada para la zona inferior: [1: —, 2: EL LOCO, 3: —],
         // con guión largo para el hueco aún sin carta
-        const estadoTirada = computed(() =>
-          `[${tirada.value.posiciones
-            .map((posicion, indice) => `${indice + 1}: ${posicion.carta ? posicion.carta.nombre : '—'}`)
+        const spreadStatus = computed(() =>
+          `[${spread.value.positions
+            .map((position, index) => `${index + 1}: ${position.card ? position.card.name : '—'}`)
             .join(', ')}]`);
 
         // Franja superior adaptable (SPEC 08): tres posiciones conservan la
         // franja de siempre, con etiquetas; más de tres se escalan a un
         // recuadro fijo (máximo 80vw por 18dvh), con números y sin las
         // etiquetas, que a ese tamaño dejarían de ser legibles
-        const franjaCompacta = computed(() => tirada.value.posiciones.length > 3);
+        const isStripCompact = computed(() => spread.value.positions.length > 3);
 
         // Límites de la tirada en anchos de hueco para la franja compacta.
         // El hueco sigue vertical (media carta de ancho y media de alto);
         // una posición girada aporta además media altura de carta en
         // horizontal y media anchura en vertical, porque su hueco vacío y
         // su carta se dibujan acostados
-        const limitesFranja = computed(() => {
-          const altoCarta = 13 / 8; // alto de la carta en anchos de hueco
+        const stripBounds = computed(() => {
+          const cardHeightRatio = 13 / 8; // alto de la carta en anchos de hueco
           let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-          for (const posicion of tirada.value.posiciones) {
-            const girada = posicionCruzada(posicion);
-            const mitadAncho = girada ? altoCarta / 2 : 0.5;
-            const mitadAlto = girada ? 0.5 : altoCarta / 2;
-            minX = Math.min(minX, posicion.ubicacion.x - mitadAncho);
-            maxX = Math.max(maxX, posicion.ubicacion.x + mitadAncho);
-            minY = Math.min(minY, posicion.ubicacion.y - mitadAlto);
-            maxY = Math.max(maxY, posicion.ubicacion.y + mitadAlto);
+          for (const position of spread.value.positions) {
+            const isRotated = isCrossedPosition(position);
+            const halfWidth = isRotated ? cardHeightRatio / 2 : 0.5;
+            const halfHeight = isRotated ? 0.5 : cardHeightRatio / 2;
+            minX = Math.min(minX, position.location.x - halfWidth);
+            maxX = Math.max(maxX, position.location.x + halfWidth);
+            minY = Math.min(minY, position.location.y - halfHeight);
+            maxY = Math.max(maxY, position.location.y + halfHeight);
           }
-          return { minX, maxX, minY, maxY, ancho: maxX - minX, alto: maxY - minY };
+          return { minX, maxX, minY, maxY, width: maxX - minX, height: maxY - minY };
         });
 
         // Estilo del lienzo de la franja en modo compacto: la unidad
-        // (--ancho-hueco) se calcula para que el recuadro de la tirada no
+        // (--slot-width) se calcula para que el recuadro de la tirada no
         // supere 80vw ni 18dvh; en la franja normal no se aplica nada y
         // conserva las medidas de SPEC 03/06
-        const estiloVistaFranja = computed(() => {
-          if (!franjaCompacta.value) return {};
-          const l = limitesFranja.value;
+        const stripViewStyle = computed(() => {
+          if (!isStripCompact.value) return {};
+          const bounds = stripBounds.value;
           return {
-            '--ancho-hueco': `min(calc(80vw * ${(1 / l.ancho).toFixed(6)}), calc(18dvh * ${(1 / l.alto).toFixed(6)}))`,
-            '--alto-hueco': 'calc(var(--ancho-hueco) * 13 / 8)',
-            width: `calc(var(--ancho-hueco) * ${l.ancho.toFixed(4)})`,
-            height: `calc(var(--ancho-hueco) * ${l.alto.toFixed(4)})`,
+            '--slot-width': `min(calc(80vw * ${(1 / bounds.width).toFixed(6)}), calc(18dvh * ${(1 / bounds.height).toFixed(6)}))`,
+            '--slot-height': 'calc(var(--slot-width) * 13 / 8)',
+            width: `calc(var(--slot-width) * ${bounds.width.toFixed(4)})`,
+            height: `calc(var(--slot-width) * ${bounds.height.toFixed(4)})`,
           };
         });
 
@@ -1293,17 +1290,17 @@
         // su maquetación (centro horizontal y alto desde arriba); la
         // compacta reparte los centros dentro del recuadro de límites, con
         // el borde superior de cada hueco descontado de su ubicación
-        const estiloHuecoFranja = (posicion) => {
-          if (!franjaCompacta.value) {
+        const stripSlotStyle = (position) => {
+          if (!isStripCompact.value) {
             return {
-              left: `calc(50% + (${posicion.ubicacion.x} * var(--ancho-hueco)))`,
-              top: `calc(0px + (${posicion.ubicacion.y} * var(--ancho-hueco)))`,
+              left: `calc(50% + (${position.location.x} * var(--slot-width)))`,
+              top: `calc(0px + (${position.location.y} * var(--slot-width)))`,
             };
           }
-          const l = limitesFranja.value;
+          const bounds = stripBounds.value;
           return {
-            left: `${((posicion.ubicacion.x - l.minX) / l.ancho) * 100}%`,
-            top: `${((posicion.ubicacion.y - 13 / 16 - l.minY) / l.alto) * 100}%`,
+            left: `${((position.location.x - bounds.minX) / bounds.width) * 100}%`,
+            top: `${((position.location.y - 13 / 16 - bounds.minY) / bounds.height) * 100}%`,
           };
         };
 
@@ -1311,65 +1308,65 @@
         // La del mazo es la inicial y la principal (puntero, franja de la
         // tirada y zona de coordenadas); la de tiradas la cubre cuando
         // está activa y el administrador cubre a su vez a la de tiradas
-        const pantallaActiva = ref('mazo'); // 'mazo' | 'tiradas' | 'adminTiradas'
+        const activeScreen = ref('deck'); // 'deck' | 'spreads' | 'adminSpreads'
 
         // Abre el administrador de tiradas con la default seleccionada
         // (SPEC 08); la pantalla de tiradas sigue montada debajo
-        const abrirAdminTiradas = () => {
-          tiradaSeleccionadaId.value = tiradaDefaultId.value;
-          pantallaActiva.value = 'adminTiradas';
+        const openSpreadsAdmin = () => {
+          selectedSpreadId.value = defaultSpreadId.value;
+          activeScreen.value = 'adminSpreads';
         };
 
         // Vista de la pantalla de tiradas (SPEC 06): la escala de la vista
         // y su desplazamiento (scroll) en px; recuerdan mientras viva la
         // app y la primera entrada muestra la tirada centrada al 100%
         const zoom = ref(1); // escala de la vista: mínima que encaja, hasta 3
-        const desplazamiento = ref({ x: 0, y: 0 }); // px, respecto al centro
+        const pan = ref({ x: 0, y: 0 }); // px, respecto al centro
 
         // Ajuste pendiente de la vista (SPEC 08): al aplicar una tirada, o
         // al arrancar con una que no es la de tres cartas, la primera
         // entrada a la pantalla debe fijar zoom al mínimo que la encaja y
         // centrarla. Se difiere a la entrada porque con el administrador
         // abierto el lienzo está oculto y no se puede medir.
-        const ajustarVista = ref(tirada.value.id !== 'tres-cartas');
+        const shouldFitView = ref(spread.value.id !== 'three-cards');
 
         // Referencia al elemento DOM del lienzo (para medir los límites
         // del contenido de la tirada)
-        const lienzoRef = ref(null);
+        const canvasRef = ref(null);
 
         // Límites del contenido (la tirada: huecos con sus etiquetas y la
         // carta girada) sin escalar, en px respecto al centro de la vista,
         // medidos del DOM (el transform del lienzo no afecta a offset*, que
         // son métricas de maquetación); null con la pantalla oculta (sin
         // caja visible no hay límites que medir)
-        const contenidoTirada = () => {
-          const lienzo = lienzoRef.value;
-          if (!lienzo || !lienzo.offsetWidth) return null;
-          const cx = lienzo.offsetWidth / 2;
-          const cy = lienzo.offsetHeight / 2;
+        const getSpreadBounds = () => {
+          const canvas = canvasRef.value;
+          if (!canvas || !canvas.offsetWidth) return null;
+          const canvasCenterX = canvas.offsetWidth / 2;
+          const canvasCenterY = canvas.offsetHeight / 2;
           let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-          for (const hueco of lienzo.querySelectorAll('.hueco')) {
+          for (const slot of canvas.querySelectorAll('.slot')) {
             // El left/top de maquetación del hueco es su CENTRO visual:
             // el translate(-50%, -50%) centra la caja sobre él (offset*
             // ignoran el transform). Límites = centro ± media caja
-            const centroX = hueco.offsetLeft - cx;
-            const centroY = hueco.offsetTop - cy;
-            const etiqueta = hueco.querySelector('.etiqueta');
+            const centerX = slot.offsetLeft - canvasCenterX;
+            const centerY = slot.offsetTop - canvasCenterY;
+            const label = slot.querySelector('.label');
             // Posición girada (SPEC 08): su hueco vacío y su carta se
             // acuestan sobre el centro; el ancho visual es el alto del
             // hueco y el alto visual es el ancho del hueco. Los límites
             // usan esas medidas aunque todavía no haya carta
-            const girada = hueco.classList.contains('cruzada');
-            const mitadAncho = girada ? hueco.offsetHeight / 2 : hueco.offsetWidth / 2;
-            const mitadAlto = girada ? hueco.offsetWidth / 2 : hueco.offsetHeight / 2;
+            const isRotated = slot.classList.contains('crossed');
+            const halfWidth = isRotated ? slot.offsetHeight / 2 : slot.offsetWidth / 2;
+            const halfHeight = isRotated ? slot.offsetWidth / 2 : slot.offsetHeight / 2;
             // La etiqueta cuelga debajo (normal) o encima (girada): sus
             // límites se miden respecto al centro del hueco
-            const etiquetaArriba = centroY - hueco.offsetHeight / 2 + etiqueta.offsetTop;
-            const etiquetaAbajo = etiquetaArriba + etiqueta.offsetHeight;
-            minX = Math.min(minX, centroX - mitadAncho);
-            maxX = Math.max(maxX, centroX + mitadAncho);
-            minY = Math.min(minY, centroY - mitadAlto, etiquetaArriba);
-            maxY = Math.max(maxY, centroY + mitadAlto, etiquetaAbajo);
+            const labelTop = centerY - slot.offsetHeight / 2 + label.offsetTop;
+            const labelBottom = labelTop + label.offsetHeight;
+            minX = Math.min(minX, centerX - halfWidth);
+            maxX = Math.max(maxX, centerX + halfWidth);
+            minY = Math.min(minY, centerY - halfHeight, labelTop);
+            maxY = Math.max(maxY, centerY + halfHeight, labelBottom);
           }
           return { minX, maxX, minY, maxY };
         };
@@ -1378,21 +1375,21 @@
         // del contenido ampliado: la tirada nunca sale de la vista; si el
         // contenido cabe en un eje, ese eje queda centrado (fijado, el
         // arrastre no lo desplaza)
-        const fijarDesplazamiento = (d) => {
-          const contenido = contenidoTirada();
-          if (!contenido) return; // pantalla oculta: sin límites
-          const z = zoom.value;
+        const setPan = (nextPan) => {
+          const bounds = getSpreadBounds();
+          if (!bounds) return; // pantalla oculta: sin límites
+          const scale = zoom.value;
           // Límite de un eje: centrado si el contenido cabe; si no, el
           // desplazamiento no deja ver más allá de los bordes del contenido
-          const limitarEje = (min, max, tamano, valor) => {
-            if (z * (max - min) <= tamano) return -z * (min + max) / 2;
-            const inferior = tamano / 2 - z * max;
-            const superior = -tamano / 2 - z * min;
-            return Math.min(superior, Math.max(inferior, valor));
+          const clampAxis = (min, max, size, value) => {
+            if (scale * (max - min) <= size) return -scale * (min + max) / 2;
+            const lowerBound = size / 2 - scale * max;
+            const upperBound = -size / 2 - scale * min;
+            return Math.min(upperBound, Math.max(lowerBound, value));
           };
-          desplazamiento.value = {
-            x: limitarEje(contenido.minX, contenido.maxX, innerWidth, d.x),
-            y: limitarEje(contenido.minY, contenido.maxY, innerHeight, d.y),
+          pan.value = {
+            x: clampAxis(bounds.minX, bounds.maxX, innerWidth, nextPan.x),
+            y: clampAxis(bounds.minY, bounds.maxY, innerHeight, nextPan.y),
           };
         };
 
@@ -1400,21 +1397,21 @@
         // ella a la vista), medido de los límites del contenido; con la
         // pantalla oculta (sin contenido medible) se conserva el zoom
         // actual como suelo
-        const zoomMinimo = () => {
-          const c = contenidoTirada();
-          if (!c) return zoom.value;
-          return Math.min(innerWidth / (c.maxX - c.minX),
-                          innerHeight / (c.maxY - c.minY));
+        const getMinZoom = () => {
+          const bounds = getSpreadBounds();
+          if (!bounds) return zoom.value;
+          return Math.min(innerWidth / (bounds.maxX - bounds.minX),
+                          innerHeight / (bounds.maxY - bounds.minY));
         };
 
         // Ajusta la vista a la tirada completa (SPEC 08): zoom al mínimo
         // que la encaja, sin pasar del 3×, y desplazamiento centrado.
         // Devuelve false si el lienzo está oculto y no se puede medir, para
         // que el ajuste quede pendiente hasta la entrada a la pantalla
-        const ajustarVistaATirada = () => {
-          if (!contenidoTirada()) return false;
-          zoom.value = Math.min(3, zoomMinimo());
-          fijarDesplazamiento({ x: 0, y: 0 });
+        const fitViewToSpread = () => {
+          if (!getSpreadBounds()) return false;
+          zoom.value = Math.min(3, getMinZoom());
+          setPan({ x: 0, y: 0 });
           return true;
         };
 
@@ -1422,16 +1419,16 @@
         // pantalla (el v-show aplica display en el parche, no antes). Un
         // token descarta los ajustes viejos cuando coinciden en el tiempo
         // una entrada y un cambio de tirada: solo el último manda.
-        let tokenAjusteVista = 0;
-        const programarAjusteVista = () => {
-          const token = ++tokenAjusteVista;
+        let fitViewToken = 0;
+        const scheduleFitView = () => {
+          const token = ++fitViewToken;
           nextTick(() => {
-            if (token !== tokenAjusteVista) return;
-            if (pantallaActiva.value !== 'tiradas') return;
-            if (ajustarVista.value && ajustarVistaATirada()) {
-              ajustarVista.value = false;
+            if (token !== fitViewToken) return;
+            if (activeScreen.value !== 'spreads') return;
+            if (shouldFitView.value && fitViewToSpread()) {
+              shouldFitView.value = false;
             } else {
-              fijarDesplazamiento(desplazamiento.value);
+              setPan(pan.value);
             }
           });
         };
@@ -1441,27 +1438,27 @@
         // el punto medio del pellizco): el punto del contenido bajo el
         // ancla sigue bajo el ancla tras el zoom, y el desplazamiento
         // queda limitado (si el contenido cabe, centrado). El transform
-        // del lienzo es translate(desplazamiento) scale(zoom) con origen
+        // del lienzo es translate(pan) scale(zoom) con origen
         // en el centro de la vista
-        const escalar = (nuevo, ancla) => {
-          const z = Math.min(3, Math.max(zoomMinimo(), nuevo));
-          const c = { x: ancla.x - innerWidth / 2, y: ancla.y - innerHeight / 2 };
-          const razon = z / zoom.value;
-          const d = {
-            x: c.x + razon * (desplazamiento.value.x - c.x),
-            y: c.y + razon * (desplazamiento.value.y - c.y),
+        const zoomTo = (nextZoom, anchor) => {
+          const scale = Math.min(3, Math.max(getMinZoom(), nextZoom));
+          const anchorOffset = { x: anchor.x - innerWidth / 2, y: anchor.y - innerHeight / 2 };
+          const ratio = scale / zoom.value;
+          const nextPan = {
+            x: anchorOffset.x + ratio * (pan.value.x - anchorOffset.x),
+            y: anchorOffset.y + ratio * (pan.value.y - anchorOffset.y),
           };
-          zoom.value = z;
-          fijarDesplazamiento(d);
+          zoom.value = scale;
+          setPan(nextPan);
         };
 
         // Zoom con la rueda (escritorio): ~10% por tick hacia el cursor;
         // rueda arriba (deltaY < 0) acerca. preventDefault evita el
         // scroll y el zoom de página con Ctrl+rueda
-        const alRodar = (e) => {
-          e.preventDefault();
-          escalar(zoom.value * (e.deltaY < 0 ? 1.1 : 1 / 1.1),
-                  { x: e.clientX, y: e.clientY });
+        const onWheel = (event) => {
+          event.preventDefault();
+          zoomTo(zoom.value * (event.deltaY < 0 ? 1.1 : 1 / 1.1),
+                  { x: event.clientX, y: event.clientY });
         };
 
         // Gestos de la vista, atendidos en la pantalla entera (no en el
@@ -1472,61 +1469,61 @@
         // reactivos); cada puntero guarda su posición actual, el punto de
         // pulsación, el hueco pulsado (o null sobre el tapete) y si el
         // gesto quedó invalidado como toque (pellizco o arrastre)
-        const punterosVista = new Map(); // pointerId → { x, y, inicioX, inicioY, hueco, cancelado }
-        let pellizco = null; // { distancia, zoom } al empezar el pellizco
+        const viewPointers = new Map(); // pointerId → { x, y, startX, startY, slot, isCanceled }
+        let pinch = null; // { distancia, zoom } al empezar el pellizco
 
         // Doble toque en la pantalla de tiradas (SPEC 07): posición del
         // primer toque, a la espera del segundo; el temporizador abre la
         // ventana de ~300 ms (interno, no reactivo)
-        const toquePendiente = ref(null);
-        let temporizadorDobleToque = null;
+        const pendingTap = ref(null);
+        let doubleTapTimer = null;
 
         // Limpia el toque pendiente y su ventana (idempotente)
-        const limpiarToquePendiente = () => {
-          clearTimeout(temporizadorDobleToque);
-          temporizadorDobleToque = null;
-          toquePendiente.value = null;
+        const clearPendingTap = () => {
+          clearTimeout(doubleTapTimer);
+          doubleTapTimer = null;
+          pendingTap.value = null;
         };
 
         // Posición actualmente seleccionada (al frente). Un toque simple la
         // activa; al tocar de nuevo la desactiva. El doble toque, tras su
         // acción, también la activa para que la carta quede visible cuando
         // tiene otra encima (SPEC 08: CORAZON/CRUZ).
-        const posicionSeleccionada = ref(null);
+        const selectedPosition = ref(null);
 
         // Acción del doble toque sobre la posición tocada: en vacío coloca
         // la cima del mazo y en ocupado voltea la carta
-        const aplicarDobleToque = (posicion) => {
+        const applyDoubleTap = (position) => {
           // Posición ocupada: alterna dorso ↔ cara; el giro 3D del
           // contenedor (Paso 1) anima el volteo (~0.5 s). La orientación
-          // queda guardada en la carta y no toca bocaArriba del mazo
-          if (posicion.carta) {
-            posicion.carta.bocaArriba = !posicion.carta.bocaArriba;
+          // queda guardada en la carta y no toca faceUp del mazo
+          if (position.card) {
+            position.card.faceUp = !position.card.faceUp;
             return;
           }
           // Posición vacía: la cima del mazo se coloca tal cual se estaba
           // viendo (cara si estaba boca arriba, dorso si no); con el mazo
           // vacío no hay carta que colocar
-          if (mazo.value.length === 0) return;
-          posicion.carta = {
-            nombre: mazo.value.shift(), // sale del mazo: el mazo encoge
-            bocaArriba: bocaArriba.value,
+          if (deck.value.length === 0) return;
+          position.card = {
+            name: deck.value.shift(), // sale del mazo: el mazo encoge
+            faceUp: faceUp.value,
           };
-          bocaArriba.value = false; // la nueva cima aparece con el dorso
+          faceUp.value = false; // la nueva cima aparece con el dorso
         };
 
         // Registra un toque válido: sobre la misma posición que el
         // pendiente, el segundo dentro de la ventana dispara la acción;
         // sobre otra posición (o si no había pendiente), abre la ventana
-        const registrarToque = (hueco) => {
-          const posicion = tirada.value.posiciones[Number(hueco.dataset.indice)];
-          if (!posicion) return;
-          if (toquePendiente.value === posicion) {
+        const registerTap = (slot) => {
+          const position = spread.value.positions[Number(slot.dataset.index)];
+          if (!position) return;
+          if (pendingTap.value === position) {
             // Doble toque: ejecuta la acción y deja la posición al frente
             // para que quede visible aunque tenga otra carta encima
-            limpiarToquePendiente();
-            aplicarDobleToque(posicion);
-            posicionSeleccionada.value = posicion;
+            clearPendingTap();
+            applyDoubleTap(position);
+            selectedPosition.value = position;
             return;
           }
           // Al tocar una posición distinta a la pendiente, la selección
@@ -1535,18 +1532,18 @@
           // misma posición, es un toque simple que alterna el frente de
           // la posición tocada (la activa si no lo estaba, la desactiva si
           // ya lo estaba)
-          const estabaSeleccionada = posicionSeleccionada.value === posicion;
-          if (toquePendiente.value && toquePendiente.value !== posicion) {
-            posicionSeleccionada.value = null;
+          const wasSelected = selectedPosition.value === position;
+          if (pendingTap.value && pendingTap.value !== position) {
+            selectedPosition.value = null;
           }
-          toquePendiente.value = posicion;
-          clearTimeout(temporizadorDobleToque);
-          temporizadorDobleToque = setTimeout(() => {
-            const eraLaMisma = toquePendiente.value === posicion;
-            toquePendiente.value = null;
-            temporizadorDobleToque = null;
-            if (eraLaMisma) {
-              posicionSeleccionada.value = estabaSeleccionada ? null : posicion;
+          pendingTap.value = position;
+          clearTimeout(doubleTapTimer);
+          doubleTapTimer = setTimeout(() => {
+            const wasSamePendingTap = pendingTap.value === position;
+            pendingTap.value = null;
+            doubleTapTimer = null;
+            if (wasSamePendingTap) {
+              selectedPosition.value = wasSelected ? null : position;
             }
           }, 300);
         };
@@ -1558,126 +1555,126 @@
         // última en el DOM). Así el centro y la banda horizontal son CRUZ,
         // mientras que los extremos descubiertos y la etiqueta de CORAZON
         // son CORAZON.
-        const resolverHueco = (x, y) => {
-          const lienzo = lienzoRef.value;
-          if (!lienzo) return null;
-          const dentro = (r) => x >= r.left && x <= r.right &&
-                                y >= r.top && y <= r.bottom;
-          const candidatos = [];
-          for (const hueco of lienzo.querySelectorAll('.hueco')) {
-            const indice = Number(hueco.dataset.indice);
-            const posicion = tirada.value.posiciones[indice];
-            if (!posicion) continue;
-            const caja = hueco.getBoundingClientRect();
-            const etiqueta = hueco.querySelector('.etiqueta');
-            const enEtiqueta = etiqueta ? dentro(etiqueta.getBoundingClientRect()) : false;
-            const girada = posicionCruzada(posicion);
-            let enCarta = false;
-            if (posicion.carta) {
+        const findSlotAt = (x, y) => {
+          const canvas = canvasRef.value;
+          if (!canvas) return null;
+          const isInside = (rect) => x >= rect.left && x <= rect.right &&
+                                y >= rect.top && y <= rect.bottom;
+          const candidates = [];
+          for (const slot of canvas.querySelectorAll('.slot')) {
+            const index = Number(slot.dataset.index);
+            const position = spread.value.positions[index];
+            if (!position) continue;
+            const box = slot.getBoundingClientRect();
+            const label = slot.querySelector('.label');
+            const isOverLabel = label ? isInside(label.getBoundingClientRect()) : false;
+            const isRotated = isCrossedPosition(position);
+            let isOverCard = false;
+            if (position.card) {
               // Ocupada: la carta acostada ocupa su caja rotada; una
               // vertical ocupa el hueco entero (incluido el borde)
-              if (girada) {
-                const carta = hueco.querySelector('.carta-girada');
-                enCarta = carta ? dentro(carta.getBoundingClientRect()) : false;
+              if (isRotated) {
+                const card = slot.querySelector('.rotated-card');
+                isOverCard = card ? isInside(card.getBoundingClientRect()) : false;
               } else {
-                enCarta = dentro(caja);
+                isOverCard = isInside(box);
               }
-            } else if (girada) {
+            } else if (isRotated) {
               // Vacía y girada: solo cuenta su contorno acostado, no la
               // caja vertical que ya no se ve
-              const centroX = caja.left + caja.width / 2;
-              const centroY = caja.top + caja.height / 2;
-              enCarta = x >= centroX - caja.height / 2 && x <= centroX + caja.height / 2 &&
-                        y >= centroY - caja.width / 2 && y <= centroY + caja.width / 2;
+              const centerX = box.left + box.width / 2;
+              const centerY = box.top + box.height / 2;
+              isOverCard = x >= centerX - box.height / 2 && x <= centerX + box.height / 2 &&
+                        y >= centerY - box.width / 2 && y <= centerY + box.width / 2;
             } else {
-              enCarta = dentro(caja);
+              isOverCard = isInside(box);
             }
-            if (!enCarta && !enEtiqueta) continue;
-            candidatos.push({ hueco, indice });
+            if (!isOverCard && !isOverLabel) continue;
+            candidates.push({ slot, index });
           }
-          if (candidatos.length === 0) return null;
+          if (candidates.length === 0) return null;
           // La que pinta encima es la última en el DOM
-          candidatos.sort((a, b) => b.indice - a.indice);
-          return candidatos[0].hueco;
+          candidates.sort((first, second) => second.index - first.index);
+          return candidates[0].slot;
         };
 
-        const alPonerPuntero = (e) => {
+        const onPointerDown = (event) => {
           // Los botones de esquina se quedan con sus punteros y sus clics:
           // ni captura ni gesto (← Mazo y ⚙ Tiradas, SPEC 08)
-          if (e.target.closest('.boton-volver, .boton-admin')) return;
+          if (event.target.closest('.back-button, .admin-button')) return;
           // Captura del puntero: la pantalla sigue recibiendo sus move/up
           // aunque salga de ella (el táctil ya la tiene implícita, el
           // ratón no)
-          e.currentTarget.setPointerCapture(e.pointerId);
+          event.currentTarget.setPointerCapture(event.pointerId);
           // Punto de pulsación y hueco pulsado (o null sobre el tapete):
           // la base del toque y su doble toque (SPEC 07)
-          punterosVista.set(e.pointerId, {
-            x: e.clientX,
-            y: e.clientY,
-            inicioX: e.clientX,
-            inicioY: e.clientY,
-            hueco: resolverHueco(e.clientX, e.clientY),
-            cancelado: false,
+          viewPointers.set(event.pointerId, {
+            x: event.clientX,
+            y: event.clientY,
+            startX: event.clientX,
+            startY: event.clientY,
+            slot: findSlotAt(event.clientX, event.clientY),
+            isCanceled: false,
           });
-          if (punterosVista.size === 2) {
-            const [a, b] = [...punterosVista.values()];
-            pellizco = {
-              distancia: Math.hypot(a.x - b.x, a.y - b.y),
+          if (viewPointers.size === 2) {
+            const [firstPointer, secondPointer] = [...viewPointers.values()];
+            pinch = {
+              distance: Math.hypot(firstPointer.x - secondPointer.x, firstPointer.y - secondPointer.y),
               zoom: zoom.value,
             };
             // Un segundo puntero invalida el toque de todos: un dedo
             // dentro de un pellizco no es un toque
-            for (const p of punterosVista.values()) p.cancelado = true;
-            limpiarToquePendiente();
-          } else if (punterosVista.size > 2) {
-            pellizco = null; // un tercer puntero cancela el pellizco
+            for (const pointer of viewPointers.values()) pointer.isCanceled = true;
+            clearPendingTap();
+          } else if (viewPointers.size > 2) {
+            pinch = null; // un tercer puntero cancela el pellizco
           }
         };
 
-        const alMoverPuntero = (e) => {
-          if (!punterosVista.has(e.pointerId)) return;
-          const previa = punterosVista.get(e.pointerId);
-          const dx = e.clientX - previa.x;
-          const dy = e.clientY - previa.y;
-          previa.x = e.clientX;
-          previa.y = e.clientY;
+        const onPointerMove = (event) => {
+          if (!viewPointers.has(event.pointerId)) return;
+          const previousPointer = viewPointers.get(event.pointerId);
+          const dx = event.clientX - previousPointer.x;
+          const dy = event.clientY - previousPointer.y;
+          previousPointer.x = event.clientX;
+          previousPointer.y = event.clientY;
           // Superar la tolerancia de toque (~10 px) convierte el gesto en
           // arrastre (pan): el puntero deja de contar como toque y el
           // pendiente se invalida (SPEC 07)
-          if (!previa.cancelado &&
-              Math.hypot(e.clientX - previa.inicioX, e.clientY - previa.inicioY) > 10) {
-            previa.cancelado = true;
-            limpiarToquePendiente();
+          if (!previousPointer.isCanceled &&
+              Math.hypot(event.clientX - previousPointer.startX, event.clientY - previousPointer.startY) > 10) {
+            previousPointer.isCanceled = true;
+            clearPendingTap();
           }
           // Pellizco de dos punteros: zoom anclado al punto medio
-          if (pellizco && punterosVista.size === 2) {
-            const [a, b] = [...punterosVista.values()];
-            const distancia = Math.hypot(a.x - b.x, a.y - b.y);
-            const medio = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-            escalar(pellizco.zoom * (distancia / pellizco.distancia), medio);
+          if (pinch && viewPointers.size === 2) {
+            const [firstPointer, secondPointer] = [...viewPointers.values()];
+            const distance = Math.hypot(firstPointer.x - secondPointer.x, firstPointer.y - secondPointer.y);
+            const midpoint = { x: (firstPointer.x + secondPointer.x) / 2, y: (firstPointer.y + secondPointer.y) / 2 };
+            zoomTo(pinch.zoom * (distance / pinch.distance), midpoint);
             return;
           }
           // Arrastre de un puntero (ratón o dedo): scroll/pan de la
           // vista, limitado a los límites del contenido
-          if (punterosVista.size === 1) {
-            fijarDesplazamiento({
-              x: desplazamiento.value.x + dx,
-              y: desplazamiento.value.y + dy,
+          if (viewPointers.size === 1) {
+            setPan({
+              x: pan.value.x + dx,
+              y: pan.value.y + dy,
             });
           }
         };
 
-        const alQuitarPuntero = (e) => {
-          const info = punterosVista.get(e.pointerId);
-          punterosVista.delete(e.pointerId);
-          if (punterosVista.size < 2) pellizco = null;
+        const onPointerUp = (event) => {
+          const pointerInfo = viewPointers.get(event.pointerId);
+          viewPointers.delete(event.pointerId);
+          if (viewPointers.size < 2) pinch = null;
           // Toque válido: soltada sobre un hueco (no sobre el tapete ni
           // el botón de volver), sin superar la tolerancia y sin haber
           // habido más punteros (pellizco); el pointercancel no es una
           // soltada normal
-          if (e.type === 'pointerup' && info && info.hueco && !info.cancelado &&
-              punterosVista.size === 0) {
-            registrarToque(info.hueco);
+          if (event.type === 'pointerup' && pointerInfo && pointerInfo.slot && !pointerInfo.isCanceled &&
+              viewPointers.size === 0) {
+            registerTap(pointerInfo.slot);
           }
         };
 
@@ -1688,19 +1685,19 @@
         // ventana se redimensionó mientras estuvo oculta (sus límites
         // cambiaron): la vista recuerda zoom y scroll salvo que hayan
         // quedado fuera de los límites nuevos
-        watch(pantallaActiva, (pantalla) => {
+        watch(activeScreen, (screen) => {
           // Al cambiar de pantalla se limpia cualquier toque pendiente
           // (SPEC 07): un toque que cruza de pantalla no forma doble toque
-          limpiarToquePendiente();
-          if (pantalla === 'tiradas') programarAjusteVista();
+          clearPendingTap();
+          if (screen === 'spreads') scheduleFitView();
         }, { flush: 'post' });
 
         // Si la tirada cambia con la pantalla visible, el ajuste se hace
         // después de que el DOM pinte los huecos nuevos (flush 'post'):
         // así se mide la tirada nueva y no la anterior; con el
         // administrador o el mazo delante queda pendiente para la entrada
-        watch(tirada, () => {
-          if (pantallaActiva.value === 'tiradas') programarAjusteVista();
+        watch(spread, () => {
+          if (activeScreen.value === 'spreads') scheduleFitView();
         }, { flush: 'post' });
 
         // Salida de la cima al completar un gesto: la carta no regresa
@@ -1708,17 +1705,17 @@
         // la izquierda o la derecha (va al fondo del mazo o deja paso a
         // la carta del fondo) o por arriba (se coloca en la posición
         // activa de la tirada)
-        const saliendo = ref(false);
+        const isExiting = ref(false);
         // px, fuera de pantalla: x negativa (izquierda), x positiva (derecha), y negativa (arriba)
-        const salida = ref({ x: 0, y: 0 });
-        // Nombre de la cima que sale de pantalla: mientras saliendo, la
+        const exitOffset = ref({ x: 0, y: 0 });
+        // Nombre de la cima que sale de pantalla: mientras sale de pantalla, la
         // cara de la saliente renderiza este nombre (la carta que se
         // estaba viendo) y no el de la nueva cima
-        const nombreSaliente = ref('');
+        const outgoingName = ref('');
 
         // Desactiva la transición un instante para recolocar la cima en el
         // centro sin que se la vea regresar (ya está fuera de pantalla)
-        const sinTransicion = ref(false);
+        const noTransition = ref(false);
 
         // Activa una tirada por id (SPEC 08): repone el mazo completo, deja
         // la tirada nueva vacía, la cima con el dorso y el puntero en el
@@ -1727,34 +1724,34 @@
         // administrador); deja pendiente el ajuste de la vista a la tirada
         // completa, que se aplica al entrar en la pantalla de tiradas (o al
         // instante si ya está visible).
-        const cambiarTirada = (id) => {
-          const definicion = definicionTirada(id);
-          limpiarToquePendiente();
-          punterosVista.clear();
-          pellizco = null;
-          clearTimeout(temporizadorArmado);
-          clearInterval(intervaloBarajado);
-          conteando.value = false;
-          armado.value = false;
-          barajando.value = false;
-          posicionSeleccionada.value = null; // la nueva tirada tiene nuevas
+        const changeSpread = (id) => {
+          const definition = getSpreadDefinition(id);
+          clearPendingTap();
+          viewPointers.clear();
+          pinch = null;
+          clearTimeout(armTimer);
+          clearInterval(shuffleInterval);
+          isCounting.value = false;
+          isArmed.value = false;
+          isShuffling.value = false;
+          selectedPosition.value = null; // la nueva tirada tiene nuevas
           // posiciones: la selección anterior queda sin efecto
-          mazo.value = [...MAZO];
-          bocaArriba.value = false;
-          posX.value = 0;
-          posY.value = 0;
-          estaArrastrando.value = false;
-          tirada.value = copiarTirada(definicion);
-          ajustarVista.value = true; // la vista se ajusta a la tirada nueva
+          deck.value = [...DECK];
+          faceUp.value = false;
+          pointerX.value = 0;
+          pointerY.value = 0;
+          isDragging.value = false;
+          spread.value = copySpread(definition);
+          shouldFitView.value = true; // la vista se ajusta a la tirada nueva
           // La cima sale de pantalla solo si había una animación en curso;
           // se recoloca sin transición antes de mostrar la tirada nueva
-          sinTransicion.value = true;
-          saliendo.value = false;
-          salida.value = { x: 0, y: 0 };
-          nombreSaliente.value = '';
+          noTransition.value = true;
+          isExiting.value = false;
+          exitOffset.value = { x: 0, y: 0 };
+          outgoingName.value = '';
           nextTick(() => {
-            if (cartaRef.value) void cartaRef.value.offsetHeight;
-            sinTransicion.value = false;
+            if (cardRef.value) void cardRef.value.offsetHeight;
+            noTransition.value = false;
           });
         };
 
@@ -1763,66 +1760,66 @@
         // instante con mazo y tirada reiniciados. El administrador queda
         // abierto y el distintivo DEFAULT se actualiza solo; la vista se
         // ajustará al volver a la pantalla de tiradas (paso siguiente).
-        const aplicarTiradaDefault = () => {
-          tiradaDefaultId.value = tiradaSeleccionadaId.value;
-          cambiarTirada(tiradaDefaultId.value);
+        const applyDefaultSpread = () => {
+          defaultSpreadId.value = selectedSpreadId.value;
+          changeSpread(defaultSpreadId.value);
         };
 
         // Grados de rotación Y de la carta. En reposo: 0 con el dorso, 180
         // con la cara. En dirección cardinal hacia abajo, la carta se va
         // volteando progresivamente hacia el lado contrario (umbral = giro
         // completo); hacia esquina no se voltea (la cima queda neutra)
-        const giro = computed(() => {
-          const d = direccion.value;
-          if (d && d.tipo === 'cardinal' && d.lado === 'abajo') {
-            const progreso = Math.min(posY.value / umbralVertical.value, 1);
-            return bocaArriba.value ? 180 - progreso * 180 : progreso * 180;
+        const flipAngle = computed(() => {
+          const gesture = direction.value;
+          if (gesture && gesture.kind === 'cardinal' && gesture.side === 'bottom') {
+            const progress = Math.min(pointerY.value / thresholdY.value, 1);
+            return faceUp.value ? 180 - progress * 180 : progress * 180;
           }
-          return bocaArriba.value ? 180 : 0;
+          return faceUp.value ? 180 : 0;
         });
 
         // Deslizamiento de la carta: en dirección cardinal acompaña al
         // puntero SOLO por el eje dominante (ignora el menor); hacia
         // esquina queda neutra; al completar un gesto, sigue su camino
         // hacia afuera de la pantalla; en reposo, 0 (centrada)
-        const deslizamientoX = computed(() => {
-          if (saliendo.value) return salida.value.x;
-          const d = direccion.value;
-          return (d && d.tipo === 'cardinal' && (d.lado === 'izquierda' || d.lado === 'derecha'))
-            ? posX.value : 0;
+        const slideX = computed(() => {
+          if (isExiting.value) return exitOffset.value.x;
+          const gesture = direction.value;
+          return (gesture && gesture.kind === 'cardinal' && (gesture.side === 'left' || gesture.side === 'right'))
+            ? pointerX.value : 0;
         });
-        const deslizamientoY = computed(() => {
-          if (saliendo.value) return salida.value.y;
-          const d = direccion.value;
-          return (d && d.tipo === 'cardinal' && (d.lado === 'arriba' || d.lado === 'abajo'))
-            ? posY.value : 0;
+        const slideY = computed(() => {
+          if (isExiting.value) return exitOffset.value.y;
+          const gesture = direction.value;
+          return (gesture && gesture.kind === 'cardinal' && (gesture.side === 'top' || gesture.side === 'bottom'))
+            ? pointerY.value : 0;
         });
 
         // Cuando la cima termina de salir de pantalla, se recoloca en el
         // centro sin transición (es invisible: está fuera de pantalla) para
         // quedar al servicio de la nueva cima
-        const alTerminarTransicion = (e) => {
-          if (e.propertyName !== 'transform' || !saliendo.value) return;
-          sinTransicion.value = true;
-          saliendo.value = false; // deslizamiento vuelve a 0: recolocada al centro
+        const onTransitionEnd = (event) => {
+          if (event.propertyName !== 'transform' || !isExiting.value) return;
+          noTransition.value = true;
+          isExiting.value = false; // deslizamiento vuelve a 0: recolocada al centro
           nextTick(() => {
             // Fuerza el recálculo de estilos con la transición desactivada
             // para que el regreso al centro no se anime, y luego reactívala
-            void cartaRef.value.offsetHeight;
-            sinTransicion.value = false;
+            void cardRef.value.offsetHeight;
+            noTransition.value = false;
           });
         };
 
         // Tamaño real de la carta y umbrales de los gestos: horizontal
         // 25% del ancho, vertical 25% del alto
-        const anchoCarta = ref(0);
-        const altoCarta = ref(0);
-        const umbral = computed(() => anchoCarta.value * 0.25);
-        const umbralVertical = computed(() => altoCarta.value * 0.25);
+        const cardWidth = ref(0);
+        const cardHeight = ref(0);
+        const thresholdX = computed(() => cardWidth.value * 0.25);
+        const thresholdY = computed(() => cardHeight.value * 0.25);
 
         // Dirección del arrastre, resuelta de los desplazamientos
-        // normalizados: ejeX = |posX| / umbral; ejeY = |posY| / umbralVertical;
-        // mayor = max(ejeX, ejeY); menor = min(ejeX, ejeY).
+        // normalizados: ratioX = |pointerX| / thresholdX; ratioY = |pointerY| / thresholdY;
+        // dominantRatio = max(ratioX, ratioY); secondaryRatio = min(ratioX, ratioY).
         // - razón menor/mayor >= 0.5 (≈ 45° ± 18°) → hacia esquina (cuál,
         //   según los signos): la cima queda neutra y al soltar no se
         //   completa ningún gesto de carta (las acciones de esquina van
@@ -1830,71 +1827,71 @@
         // - razón < 0.5 → cardinal por el eje dominante (el de mayor
         //   desplazamiento): la cima acompaña solo por ese eje.
         // - sin arrastre o sin desplazamiento → null.
-        // `mayor` queda expuesto: es el desplazamiento normalizado del eje
+        // `strength` queda expuesto: es el desplazamiento normalizado del eje
         // dominante (gesto completable e indicador encendido cuando >= 1).
-        const direccion = computed(() => {
+        const direction = computed(() => {
           // Modo barajado: gestos e indicadores suspendidos (SPEC 05)
-          if (barajando.value) return null;
-          if (!estaArrastrando.value || !umbral.value || !umbralVertical.value) return null;
-          const ejeX = Math.abs(posX.value) / umbral.value;
-          const ejeY = Math.abs(posY.value) / umbralVertical.value;
-          const mayor = Math.max(ejeX, ejeY);
-          const menor = Math.min(ejeX, ejeY);
-          if (mayor === 0) return null;
-          if (menor / mayor >= 0.5) {
-            const vertical = posY.value < 0 ? 'superior' : 'inferior';
-            const horizontal = posX.value < 0 ? 'izquierda' : 'derecha';
-            return { tipo: 'esquina', esquina: `${vertical}-${horizontal}`, mayor };
+          if (isShuffling.value) return null;
+          if (!isDragging.value || !thresholdX.value || !thresholdY.value) return null;
+          const ratioX = Math.abs(pointerX.value) / thresholdX.value;
+          const ratioY = Math.abs(pointerY.value) / thresholdY.value;
+          const dominantRatio = Math.max(ratioX, ratioY);
+          const secondaryRatio = Math.min(ratioX, ratioY);
+          if (dominantRatio === 0) return null;
+          if (secondaryRatio / dominantRatio >= 0.5) {
+            const verticalEdge = pointerY.value < 0 ? 'top' : 'bottom';
+            const horizontalEdge = pointerX.value < 0 ? 'left' : 'right';
+            return { kind: 'corner', corner: `${verticalEdge}-${horizontalEdge}`, strength: dominantRatio };
           }
-          if (ejeX > ejeY) {
-            return { tipo: 'cardinal', lado: posX.value < 0 ? 'izquierda' : 'derecha', mayor };
+          if (ratioX > ratioY) {
+            return { kind: 'cardinal', side: pointerX.value < 0 ? 'left' : 'right', strength: dominantRatio };
           }
-          return { tipo: 'cardinal', lado: posY.value < 0 ? 'arriba' : 'abajo', mayor };
+          return { kind: 'cardinal', side: pointerY.value < 0 ? 'top' : 'bottom', strength: dominantRatio };
         });
 
         // Lado cardinal encendido durante el arrastre: el dominante, solo
-        // cuando su desplazamiento normalizado (mayor) supera el umbral;
+        // cuando su desplazamiento normalizado (strength) supera el umbral;
         // null si apagado (se enciende el semicírculo de ese lado de la
         // pantalla). Es derivado: se apaga solo al caer del umbral,
         // cambiar de dirección o soltar
-        const ladoEncendido = computed(() => {
-          const d = direccion.value;
-          return (d && d.tipo === 'cardinal' && d.mayor >= 1) ? d.lado : null;
+        const litSide = computed(() => {
+          const gesture = direction.value;
+          return (gesture && gesture.kind === 'cardinal' && gesture.strength >= 1) ? gesture.side : null;
         });
 
         // Cuadrante de esquina encendido durante el arrastre: la esquina
         // hacia la que se dirige, solo cuando el desplazamiento mayor
         // supera el umbral; null si apagado (solo visual: las acciones de
         // esquina van en spec propio)
-        const esquinaEncendida = computed(() => {
-          const d = direccion.value;
-          return (d && d.tipo === 'esquina' && d.mayor >= 1) ? d.esquina : null;
+        const litCorner = computed(() => {
+          const gesture = direction.value;
+          return (gesture && gesture.kind === 'corner' && gesture.strength >= 1) ? gesture.corner : null;
         });
 
         onMounted(() => {
           // Medimos el ancho real de la carta para calcular el umbral del gesto;
           // lo repetimos al redimensionar la ventana (la carta escala con ella)
-          const medirCarta = () => {
-            anchoCarta.value = cartaRef.value.offsetWidth;
-            altoCarta.value = cartaRef.value.offsetHeight;
+          const measureCard = () => {
+            cardWidth.value = cardRef.value.offsetWidth;
+            cardHeight.value = cardRef.value.offsetHeight;
           };
-          medirCarta();
+          measureCard();
           // Al redimensionar cambian también los límites del contenido de
           // la vista de tiradas: se re-fija el clamp (actúa solo si esa
           // pantalla está visible; si estaba oculta, el watch de
-          // pantallaActiva lo re-fija al entrar)
-          const alRedimensionar = () => {
-            medirCarta();
-            fijarDesplazamiento(desplazamiento.value);
+          // activeScreen lo re-fija al entrar)
+          const onResize = () => {
+            measureCard();
+            setPan(pan.value);
           };
-          window.addEventListener('resize', alRedimensionar);
+          window.addEventListener('resize', onResize);
 
           // Prevenir el menú contextual sobre el puntero: en móvil, la
           // pulsación larga del barajado no debe abrirlo
-          punteroRef.value.addEventListener('contextmenu', (e) => e.preventDefault());
+          pointerRef.value.addEventListener('contextmenu', (event) => event.preventDefault());
 
           // Inicializamos interact en el elemento del puntero: el único arrastrable
-          const punteroInteract = interact(punteroRef.value);
+          const pointerInteract = interact(pointerRef.value);
 
           // Barajado: el conteo de armado (2000 ms de pulsación sin moverse)
           // arranca al pulsar (evento `down` de interact): el drag no empieza
@@ -1902,52 +1899,52 @@
           // quieta nunca recibiría el `start` del drag. Se limpia al soltar
           // (`up`/`cancel`), que se disparan aunque el drag no llegara a
           // empezar; el `end` del drag repite la limpieza (idempotente).
-          punteroInteract
+          pointerInteract
             .on('down', () => {
-              clearTimeout(temporizadorArmado);
-              conteando.value = true; // el círculo aparece y crece
-              temporizadorArmado = setTimeout(() => {
-                conteando.value = false;
-                armado.value = true; // disco completo: empieza a titilar
+              clearTimeout(armTimer);
+              isCounting.value = true; // el círculo aparece y crece
+              armTimer = setTimeout(() => {
+                isCounting.value = false;
+                isArmed.value = true; // disco completo: empieza a titilar
               }, 2000);
             })
             .on('up cancel', () => {
-              clearTimeout(temporizadorArmado);
-              conteando.value = false;
-              armado.value = false;
+              clearTimeout(armTimer);
+              isCounting.value = false;
+              isArmed.value = false;
             });
 
-          punteroInteract.draggable({
+          pointerInteract.draggable({
             // Sin inercia: al soltar, el puntero regresa al centro de inmediato
-            // y la transición tipo resorte de .puntero anima ese regreso.
+            // y la transición tipo resorte de .pointer anima ese regreso.
             listeners: {
               start(event) {
                 // Al tocar/hacer clic sobre el puntero
-                estaArrastrando.value = true;
+                isDragging.value = true;
               },
               move(event) {
                 // event.dx y event.dy son la diferencia de movimiento desde el
                 // último evento. Los sumamos para que el puntero siga al
                 // dedo/ratón sin retardo.
-                posX.value += event.dx;
-                posY.value += event.dy;
+                pointerX.value += event.dx;
+                pointerY.value += event.dy;
                 // Barajado: superar la tolerancia de vibración (10 px) antes
                 // de armar cancela el conteo (el arrastre es un gesto normal)
-                if (!armado.value &&
-                    (Math.abs(posX.value) > 10 || Math.abs(posY.value) > 10)) {
-                  clearTimeout(temporizadorArmado);
-                  conteando.value = false; // el círculo se apaga y encoge
+                if (!isArmed.value &&
+                    (Math.abs(pointerX.value) > 10 || Math.abs(pointerY.value) > 10)) {
+                  clearTimeout(armTimer);
+                  isCounting.value = false; // el círculo se apaga y encoge
                 }
                 // Barajado: con el gesto armado, superar la tolerancia en
                 // cualquier dirección dispara el modo barajado: el círculo
                 // sigue titilando y la cima rota cartas en vivo (~100 ms)
                 // hasta soltar; sigue aunque el puntero se detenga
-                if (armado.value && !barajando.value &&
-                    (Math.abs(posX.value) > 10 || Math.abs(posY.value) > 10)) {
-                  barajando.value = true; // direccion → null: gestos suspendidos
-                  clearInterval(intervaloBarajado); // idempotente
-                  intervaloBarajado = setInterval(() => {
-                    mazo.value.push(mazo.value.shift()); // la cima rota
+                if (isArmed.value && !isShuffling.value &&
+                    (Math.abs(pointerX.value) > 10 || Math.abs(pointerY.value) > 10)) {
+                  isShuffling.value = true; // direction → null: gestos suspendidos
+                  clearInterval(shuffleInterval); // idempotente
+                  shuffleInterval = setInterval(() => {
+                    deck.value.push(deck.value.shift()); // la cima rota
                   }, 100);
                 }
               },
@@ -1956,37 +1953,37 @@
                 // apagó el círculo; se repite aquí (idempotente). Armado y
                 // soltar sin moverse no completa nada: la dirección es null
                 // (cancelación sin efectos)
-                clearTimeout(temporizadorArmado);
-                conteando.value = false;
-                armado.value = false;
+                clearTimeout(armTimer);
+                isCounting.value = false;
+                isArmed.value = false;
 
                 // Dirección resuelta al soltar, ANTES de apagar el modo
-                // barajado: mientras barajando, direccion es null y no se
+                // barajado: mientras barajando, direction es null y no se
                 // completa ningún gesto de carta
-                const d = direccion.value;
-                const lado = (d && d.tipo === 'cardinal' && d.mayor >= 1) ? d.lado : null;
+                const gesture = direction.value;
+                const side = (gesture && gesture.kind === 'cardinal' && gesture.strength >= 1) ? gesture.side : null;
                 // Esquina con su cuadrante encendido al soltar (SPEC 06):
                 // navegación a la pantalla de tiradas; las demás esquinas
                 // siguen sin acción (solo iluminación)
-                const esquina = (d && d.tipo === 'esquina' && d.mayor >= 1) ? d.esquina : null;
+                const corner = (gesture && gesture.kind === 'corner' && gesture.strength >= 1) ? gesture.corner : null;
 
                 // Modo barajado: el ciclo en vivo termina al soltar y se
                 // aplica el barajado real (Fisher-Yates) al mazo restante
                 // (la cima actual incluida); la nueva cima aparece con el
                 // dorso, como toda carta que entra en el mazo (SPEC 04)
-                if (barajando.value) {
-                  clearInterval(intervaloBarajado);
-                  barajando.value = false;
-                  barajar(mazo.value); // el orden real del mazo restante
-                  bocaArriba.value = false; // la nueva cima, con el dorso
+                if (isShuffling.value) {
+                  clearInterval(shuffleInterval);
+                  isShuffling.value = false;
+                  shuffle(deck.value); // el orden real del mazo restante
+                  faceUp.value = false; // la nueva cima, con el dorso
                 }
 
                 // Mientras la cima anterior sale de pantalla, se ignoran
                 // los gestos (dura lo que la animación de salida)
-                if (saliendo.value) {
-                  estaArrastrando.value = false;
-                  posX.value = 0;
-                  posY.value = 0;
+                if (isExiting.value) {
+                  isDragging.value = false;
+                  pointerX.value = 0;
+                  pointerY.value = 0;
                   return;
                 }
                 // Gesto de esquina superior izquierda (SPEC 06): se pasa a
@@ -1994,108 +1991,108 @@
                 // encendido; la cima queda neutra (hacia esquina no se
                 // completa ningún gesto de carta) y el puntero regresa al
                 // centro como siempre
-                if (esquina === 'superior-izquierda') {
-                  pantallaActiva.value = 'tiradas';
+                if (corner === 'top-left') {
+                  activeScreen.value = 'spreads';
                 }
-                if (lado === 'arriba' && posicionActiva.value) {
+                if (side === 'top' && activePosition.value) {
                   // Gesto arriba: la cima se coloca en la posición activa
                   // de la tirada con la cara si estaba boca arriba o el dorso
                   // si estaba boca abajo; la carta sale del mazo (no pasa al
                   // fondo) y sigue su camino hacia afuera por arriba
-                  nombreSaliente.value = mazo.value[0]; // la carta que se coloca
-                  posicionActiva.value.carta = {
-                    nombre: mazo.value.shift(),
-                    bocaArriba: bocaArriba.value,
+                  outgoingName.value = deck.value[0]; // la carta que se coloca
+                  activePosition.value.card = {
+                    name: deck.value.shift(),
+                    faceUp: faceUp.value,
                   };
-                  bocaArriba.value = false; // la nueva cima aparece con el dorso
-                  saliendo.value = true;
-                  salida.value = { x: 0, y: -(window.innerHeight + altoCarta.value) };
-                } else if (lado === 'izquierda') {
+                  faceUp.value = false; // la nueva cima aparece con el dorso
+                  isExiting.value = true;
+                  exitOffset.value = { x: 0, y: -(window.innerHeight + cardHeight.value) };
+                } else if (side === 'left') {
                   // Gesto izquierda: la cima pasa al fondo del mazo y la
                   // siguiente ocupa la cima con el dorso; la carta saliente
                   // sigue su camino hacia afuera por la izquierda
-                  nombreSaliente.value = mazo.value[0]; // la carta que se avanza
-                  mazo.value.push(mazo.value.shift());
-                  bocaArriba.value = false;
-                  saliendo.value = true;
-                  salida.value = { x: -(window.innerWidth + anchoCarta.value), y: 0 };
-                } else if (lado === 'derecha') {
+                  outgoingName.value = deck.value[0]; // la carta que se avanza
+                  deck.value.push(deck.value.shift());
+                  faceUp.value = false;
+                  isExiting.value = true;
+                  exitOffset.value = { x: -(window.innerWidth + cardWidth.value), y: 0 };
+                } else if (side === 'right') {
                   // Gesto derecha: la carta del fondo del mazo pasa a ocupar
                   // la cima (rotación inversa: navegación hacia atrás, espejo
                   // del gesto izquierda). La saliente se voltea al dorso
                   // mientras sale por la derecha (toda carta que entra en el
                   // mazo queda boca abajo) y la nueva cima aparece con el dorso
-                  nombreSaliente.value = mazo.value[0]; // la carta que se estaba viendo
-                  mazo.value.unshift(mazo.value.pop());
-                  bocaArriba.value = false;
-                  saliendo.value = true;
-                  salida.value = { x: window.innerWidth + anchoCarta.value, y: 0 };
-                } else if (lado === 'abajo') {
+                  outgoingName.value = deck.value[0]; // la carta que se estaba viendo
+                  deck.value.unshift(deck.value.pop());
+                  faceUp.value = false;
+                  isExiting.value = true;
+                  exitOffset.value = { x: window.innerWidth + cardWidth.value, y: 0 };
+                } else if (side === 'bottom') {
                   // Gesto abajo: alterna entre dorso y cara (el volteo del
                   // antiguo gesto derecha, reasignado al eje vertical)
-                  bocaArriba.value = !bocaArriba.value;
+                  faceUp.value = !faceUp.value;
                 }
                 // En cualquier caso, el puntero vuelve a su posición de
                 // reposo, el origen de coordenadas (0, 0).
-                estaArrastrando.value = false;
-                posX.value = 0;
-                posY.value = 0;
+                isDragging.value = false;
+                pointerX.value = 0;
+                pointerY.value = 0;
               }
             }
           });
         });
 
         return {
-          punteroRef,
-          cartaRef,
-          posX,
-          posY,
-          estaArrastrando,
-          coordX,
-          coordY,
-          mazo,
-          bocaArriba,
-          cima,
-          conteando,
-          armado,
-          barajando,
-          tirada,
-          cambiarTirada,
-          posicionCruzada,
-          franjaCompacta,
-          estiloVistaFranja,
-          estiloHuecoFranja,
-          tiradaDefaultId,
-          tiradas,
-          tiradaSeleccionadaId,
-          jsonTiradaSeleccionada,
-          seleccionarTirada,
-          abrirAdminTiradas,
-          aplicarTiradaDefault,
-          posicionActiva,
-          estadoTirada,
-          pantallaActiva,
-          lienzoRef,
+          pointerRef,
+          cardRef,
+          pointerX,
+          pointerY,
+          isDragging,
+          coordinateX,
+          coordinateY,
+          deck,
+          faceUp,
+          topCard,
+          isCounting,
+          isArmed,
+          isShuffling,
+          spread,
+          changeSpread,
+          isCrossedPosition,
+          isStripCompact,
+          stripViewStyle,
+          stripSlotStyle,
+          defaultSpreadId,
+          spreads,
+          selectedSpreadId,
+          selectedSpreadJson,
+          selectSpread,
+          openSpreadsAdmin,
+          applyDefaultSpread,
+          activePosition,
+          spreadStatus,
+          activeScreen,
+          canvasRef,
           zoom,
-          desplazamiento,
-          alRodar,
-          alPonerPuntero,
-          alMoverPuntero,
-          alQuitarPuntero,
-          saliendo,
-          nombreSaliente,
-          direccion,
-          ladoEncendido,
-          esquinaEncendida,
-          giro,
-          deslizamientoX,
-          deslizamientoY,
-          sinTransicion,
-          alTerminarTransicion,
-          posicionSeleccionada,
+          pan,
+          onWheel,
+          onPointerDown,
+          onPointerMove,
+          onPointerUp,
+          isExiting,
+          outgoingName,
+          direction,
+          litSide,
+          litCorner,
+          flipAngle,
+          slideX,
+          slideY,
+          noTransition,
+          onTransitionEnd,
+          selectedPosition,
           deckBackImage,
           getCardImageUrl,
-          ocultarImagenFallida
+          hideFailedImage
         };
       }
     }).mount('#app');
