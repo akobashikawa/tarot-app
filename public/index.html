@@ -1009,7 +1009,7 @@
         id: 'rws',
         name: 'Rider-Waite-Smith',
         description: 'El mazo clásico de 78 cartas de Rider-Waite-Smith.',
-        backImage: 'back.png',
+        backImage: 'back-02.png',
         // Las cartas reutilizan los nombres de DECK y sus imágenes se
         // derivan del nombre (major_00.png, cups_01.png, …), así que no
         // se enumeran una por una aquí.
@@ -1126,10 +1126,10 @@
         // Lista reactiva de mazos disponibles (SPEC 09)
         const availableDecks = ref([...AVAILABLE_DECKS]);
 
-        // Intentar cargar rws.json por fetch al montar (con fallback a AVAILABLE_DECKS)
+        // Intentar cargar deck.json por fetch al montar (con fallback a AVAILABLE_DECKS)
         onMounted(async () => {
           try {
-            const response = await fetch('decks/rws.json');
+            const response = await fetch('decks/rws/deck.json');
             if (response.ok) {
               const rwsDeck = await response.json();
               const deckIndex = availableDecks.value.findIndex((candidateDeck) => candidateDeck.id === rwsDeck.id);
@@ -1157,7 +1157,7 @@
             : null);
         // Ruta de la imagen de una carta por su nombre; null si el mazo no
         // tiene imagen para esa carta (la vista cae al texto/gradiente).
-        // Prioriza el campo `image` de la definición del mazo (rws.json) y,
+        // Prioriza el campo `image` de la definición del mazo (deck.json) y,
         // si no está, deriva el archivo del nombre (major_00.png, cups_01.png…)
         const getCardImageUrl = (cardName) => {
           const definedImage = (currentDeck.value.cards ?? [])
