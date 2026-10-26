@@ -74,14 +74,14 @@ Convenciones:
 
 ## Plan de implementación
 
-1. **Modelo de la tirada y franja superior.** Definir `TIRADA_TIEMPO`, `tirada` (copia reactiva) y `posicionActiva` (primera sin carta); añadir la franja fija superior con los 3 huecos vacíos en fila (cartas 8:13 en miniatura), etiqueta de cada posición y resaltado de la activa. Prueba manual: abrir `index.html` y ver la franja con los 3 huecos vacíos, etiquetas PRESENTE/PASADO/FUTURO y la posición 1 resaltada; sin errores en consola.
+1. **Modelo de la tirada y franja superior.** Definir `TIRADA_TIEMPO`, `tirada` (copia reactiva) y `posicionActiva` (primera sin carta); añadir la franja fija superior con los 3 huecos vacíos en fila (cartas 8:13 en miniatura), etiqueta de cada posición y resaltado de la activa. Prueba manual: abrir `public/index.html` y ver la franja con los 3 huecos vacíos, etiquetas PRESENTE/PASADO/FUTURO y la posición 1 resaltada; sin errores en consola.
 2. **Gesto arriba y colocación.** Medir `altoCarta` (como `anchoCarta`) y añadir en el `end` de Interact.js la rama del gesto arriba (eje dominante frente a los horizontales): `posicionActiva.carta = { nombre: mazo.shift(), bocaArriba }`, `bocaArriba = false` y salida de la cima hacia arriba (generalizar `salidaX` a `salida = { x, y }` con `y = -(window.innerHeight + altoCarta)`); el hueco activo se llena con la mini carta colocada (dorso o cara con su nombre). Prueba manual: colocar las 3 cartas con ratón y táctil; el mazo encoge de 78 a 75 y cada hueco muestra su carta con la orientación correcta.
 3. **Vista previa vertical.** Durante el arrastre, la cima acompaña también el movimiento hacia arriba del puntero (`translate` combinado con el deslizamiento/giro existentes); al soltar antes del umbral regresa animada al centro. Prueba manual: arrastres cortos hacia arriba regresan sin colocar; un arrastre diagonal completa solo el gesto del eje dominante.
 4. **Tirada completa y estado en la zona inferior.** Con `posicionActiva === null`: sin resaltado y el gesto arriba se ignora (la cima regresa sin colocar); la zona de coordenadas añade el estado de la tirada: `[1: —, 2: EL LOCO, 3: —]`. Prueba manual: completar la tirada, intentar colocar de nuevo (no coloca) y seguir navegando el mazo con izquierda/derecha.
 
 ## Criterios de aceptación
 
-- [x] Al abrir `index.html`, la franja superior muestra 3 huecos en fila con las etiquetas PRESENTE, PASADO y FUTURO, y la posición 1 resaltada.
+- [x] Al abrir `public/index.html`, la franja superior muestra 3 huecos en fila con las etiquetas PRESENTE, PASADO y FUTURO, y la posición 1 resaltada.
 - [x] Al inicio, la posición activa es la 1 (PRESENTE).
 - [x] Deslizar el puntero hacia arriba más del 25% de la altura de la carta coloca la cima en la posición activa: cara si estaba boca arriba, dorso si estaba boca abajo.
 - [x] La carta colocada se elimina del mazo: el mazo encoge (78 → 77 tras la primera colocación) y la nueva cima aparece con el dorso.
