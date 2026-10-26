@@ -1159,11 +1159,20 @@
             ? `img/decks/${currentDeck.value.id}/${currentDeck.value.backImage}`
             : null);
         // Ruta de la imagen de una carta por su nombre; null si el mazo no
-        // tiene imagen para esa carta (la vista cae al texto/gradiente)
+        // tiene imagen para esa carta (la vista cae al texto/gradiente).
+        // Prioriza el campo `image` de la definición del mazo (rws.json) y,
+        // si no está, deriva el archivo del nombre (major_00.png, cups_01.png…)
         const getCardImageUrl = (cardName) => {
-          const filename = getCardImageFilename(cardName);
+          const definida = (currentDeck.value.cards ?? [])
+            .find((card) => card.name === cardName)?.image;
+          const filename = definida ?? getCardImageFilename(cardName);
           if (!filename) return null;
           return `img/decks/${currentDeck.value.id}/${filename}`;
+        };
+        // Si la imagen no carga (archivo ausente), se oculta y deja ver el
+        // texto o el degradado de fondo como fallback
+        const ocultarImagenFallida = (evento) => {
+          evento.target.style.display = 'none';
         };
         
         // Posición del puntero como desplazamiento desde el centro de la pantalla.
@@ -2083,7 +2092,10 @@
           deslizamientoY,
           sinTransicion,
           alTerminarTransicion,
-          posicionSeleccionada
+          posicionSeleccionada,
+          deckBackImage,
+          getCardImageUrl,
+          ocultarImagenFallida
         };
       }
     }).mount('#app');
