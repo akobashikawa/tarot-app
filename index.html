@@ -194,8 +194,8 @@
       width: var(--ancho-hueco);
       height: var(--alto-hueco);
       transform: translateX(-50%); /* centra el hueco sobre su ubicación */
-      border-radius: 8px;
-      border: 2px dashed rgba(255, 255, 255, 0.35); /* vacío: contorno tenue */
+      border-radius: min(8px, calc(var(--ancho-hueco) * 0.15));
+      border: 1px solid rgba(255, 255, 255, 0.35); /* vacío: contorno tenue y delgado */
       background: rgba(255, 255, 255, 0.06);
     }
 
@@ -224,7 +224,7 @@
     .hueco .mini-carta {
       position: absolute;
       inset: 0;
-      border-radius: 8px;
+      border-radius: min(8px, calc(var(--ancho-hueco) * 0.15));
       border: 2px solid #5a7ec4; /* mismo borde que el dorso del mazo */
       background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
@@ -274,7 +274,7 @@
       width: var(--alto-hueco);
       height: var(--ancho-hueco);
       transform: translate(-50%, -50%);
-      border: 2px dashed rgba(255, 255, 255, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.35);
       border-radius: inherit;
       background: rgba(255, 255, 255, 0.06);
       pointer-events: none;
@@ -1009,7 +1009,7 @@
     // lectura de localStorage se conecta en el paso de persistencia; por
     // ahora la tirada inicial es la de tres cartas.
     const CLAVE_TIRADA_DEFAULT = 'tarot:tirada-default:v1';
-    const TIRADA_DEFAULT_INICIAL = 'tres-cartas';
+    const TIRADA_DEFAULT_INICIAL = 'cruz-celta';
 
     // Definición de una tirada por id; si el id no existe, la inicial
     const definicionTirada = (id) =>
