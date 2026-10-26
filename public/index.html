@@ -62,6 +62,17 @@
       transition: none;
     }
 
+    /* Imagen de carta/dorso: ocupa el contenedor y se ajusta */
+    .carta-imagen {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
     /* Las dos caras ocupan la carta completa y cada una se oculta al girar */
     .carta .dorso,
     .carta .cara {
@@ -728,7 +739,11 @@
          al puntero hacia la izquierda; en reposo queda oculta. -->
     <div class="pila">
       <!-- Carta siguiente (mazo[1]): solo su dorso -->
-      <div class="carta carta-siguiente"><div class="dorso"></div></div>
+      <div class="carta carta-siguiente">
+        <div class="dorso">
+          <img v-if="deckBackImage" :src="deckBackImage" class="carta-imagen" alt="" @error="ocultarImagenFallida" />
+        </div>
+      </div>
 
       <!-- Carta en la cima del mazo: contenedor 3D con dorso y cara.
            Durante el arrastre acompaña al puntero en ambos ejes; hacia abajo
@@ -739,10 +754,15 @@
         :class="{ 'arrastrando': estaArrastrando, 'sin-transicion': sinTransicion }"
         :style="{ transform: `translate(${deslizamientoX}px, ${deslizamientoY}px) rotateY(${giro}deg)` }"
         @transitionend="alTerminarTransicion">
-        <div class="dorso"></div>
+        <div class="dorso">
+          <img v-if="deckBackImage" :src="deckBackImage" class="carta-imagen" alt="" @error="ocultarImagenFallida" />
+        </div>
         <!-- La cara muestra la carta que sale de pantalla mientras saliendo
              (la que se estaba viendo), no el texto de la nueva cima -->
-        <div class="cara">{{ saliendo ? nombreSaliente : cima }}</div>
+        <div class="cara">
+          <img v-if="getCardImageUrl(saliendo ? nombreSaliente : cima)" :src="getCardImageUrl(saliendo ? nombreSaliente : cima)" class="carta-imagen" alt="" @error="ocultarImagenFallida" />
+          {{ saliendo ? nombreSaliente : cima }}
+        </div>
       </div>
     </div>
 
@@ -786,6 +806,18 @@
             class="mini-carta"
             :class="{ 'boca-arriba': posicion.carta.bocaArriba }"
             :style="{ transform: `rotate(${posicion.rotacion}deg)` }">
+            <img
+              v-if="posicion.carta.bocaArriba && getCardImageUrl(posicion.carta.nombre)"
+              :src="getCardImageUrl(posicion.carta.nombre)"
+              class="carta-imagen"
+              alt=""
+              @error="ocultarImagenFallida" />
+            <img
+              v-else-if="deckBackImage"
+              :src="deckBackImage"
+              class="carta-imagen"
+              alt=""
+              @error="ocultarImagenFallida" />
             {{ posicion.carta.bocaArriba ? posicion.carta.nombre : '' }}
           </div>
           <!-- Etiqueta de la posición: encima si la carta va girada -->
@@ -877,8 +909,18 @@
               <div
                 class="carta-colocada"
                 :style="{ transform: `rotateY(${posicion.carta.bocaArriba ? 180 : 0}deg)` }">
-                <div class="dorso"></div>
-                <div class="cara">{{ posicion.carta.nombre }}</div>
+                <div class="dorso">
+                  <img v-if="deckBackImage" :src="deckBackImage" class="carta-imagen" alt="" @error="ocultarImagenFallida" />
+                </div>
+                <div class="cara">
+                  <img
+                    v-if="getCardImageUrl(posicion.carta.nombre)"
+                    :src="getCardImageUrl(posicion.carta.nombre)"
+                    class="carta-imagen"
+                    alt=""
+                    @error="ocultarImagenFallida" />
+                  {{ posicion.carta.nombre }}
+                </div>
               </div>
             </div>
             <!-- Etiqueta de la posición: encima si la carta va girada -->
@@ -962,6 +1004,46 @@
       ...PALOS.flatMap(palo => NUMEROS.map(numero => `${palo} ${numero}`)),
     ];
 
+    // Mazos disponibles (SPEC 09): cada mazo define su id, nombre,
+    // descripción, imagen de reverso compartida (backImage) y sus cartas.
+    // Las imágenes se buscan en public/img/decks/[id]/[archivo].
+    const AVAILABLE_DECKS = [
+      {
+        id: 'rws',
+        name: 'Rider-Waite-Smith',
+        description: 'El mazo clásico de 78 cartas de Rider-Waite-Smith.',
+        backImage: 'back.png',
+        // Las cartas reutilizan los nombres de MAZO y sus imágenes se
+        // derivan del nombre (major_00.png, cups_01.png, …), así que no
+        // se enumeran una por una aquí.
+        cards: MAZO.map((nombre) => ({ name: nombre })),
+      },
+    ];
+
+    // Traduce el nombre de una carta de MAZO a su archivo de imagen:
+    // mayores → major_NN.png; menores → [swords|wands|cups|pents]_NN.png,
+    // con 01-10 para los números y 11-14 para PAJE/CABALLO/REINA/REY.
+    // Devuelve null si el nombre no se reconoce.
+    const getCardImageFilename = (cardName) => {
+      const majorIndex = NOMBRES_MAYORES.indexOf(cardName);
+      if (majorIndex !== -1) {
+        return `major_${String(majorIndex).padStart(2, '0')}.png`;
+      }
+      const partes = cardName.split(' ');
+      const palo = partes[0];
+      const numero = partes.slice(1).join(' ');
+      const palosArchivo = { ESPADAS: 'swords', BASTOS: 'wands', COPAS: 'cups', OROS: 'pents' };
+      const numerosArchivo = {
+        '1': '01', '2': '02', '3': '03', '4': '04', '5': '05',
+        '6': '06', '7': '07', '8': '08', '9': '09', '10': '10',
+        'PAJE': '11', 'CABALLO': '12', 'REINA': '13', 'REY': '14',
+      };
+      const paloArchivo = palosArchivo[palo];
+      const numeroArchivo = numerosArchivo[numero];
+      if (!paloArchivo || !numeroArchivo) return null;
+      return `${paloArchivo}_${numeroArchivo}.png`;
+    };
+
     // Definiciones de tiradas (fuente de verdad, en el código). `carta` no
     // forma parte de la definición: es estado de la tirada activa. La
     // ubicación de la tirada es absoluta (centrada en la vista) y la de
@@ -1043,6 +1125,55 @@
 
         // Referencia al elemento DOM de la carta (para medir su ancho)
         const cartaRef = ref(null);
+
+        // Lista reactiva de mazos disponibles (SPEC 09)
+        const availableDecks = ref([...AVAILABLE_DECKS]);
+
+        // Intentar cargar rws.json por fetch al montar (con fallback a AVAILABLE_DECKS)
+        onMounted(async () => {
+          try {
+            const res = await fetch('decks/rws.json');
+            if (res.ok) {
+              const rwsDeck = await res.json();
+              const idx = availableDecks.value.findIndex((d) => d.id === rwsDeck.id);
+              if (idx !== -1) {
+                availableDecks.value[idx] = rwsDeck;
+              } else {
+                availableDecks.value.push(rwsDeck);
+              }
+            }
+          } catch (err) {
+            // Silencioso: usa el mazo incrustado si falla (ej. open file://)
+          }
+        });
+
+        // Mazo activo (SPEC 09): id del mazo en uso; las imágenes de sus
+        // cartas y de su reverso se resuelven a partir de él
+        const currentDeckId = ref(AVAILABLE_DECKS[0].id);
+        // Definición del mazo activo; si el id no existe, el primero
+        const currentDeck = computed(() =>
+          availableDecks.value.find((deck) => deck.id === currentDeckId.value) ?? availableDecks.value[0]);
+        // Ruta de la imagen de reverso compartida por todas las cartas
+        const deckBackImage = computed(() =>
+          currentDeck.value.backImage
+            ? `img/decks/${currentDeck.value.id}/${currentDeck.value.backImage}`
+            : null);
+        // Ruta de la imagen de una carta por su nombre; null si el mazo no
+        // tiene imagen para esa carta (la vista cae al texto/gradiente).
+        // Prioriza el campo `image` de la definición del mazo (rws.json) y,
+        // si no está, deriva el archivo del nombre (major_00.png, cups_01.png…)
+        const getCardImageUrl = (cardName) => {
+          const definida = (currentDeck.value.cards ?? [])
+            .find((card) => card.name === cardName)?.image;
+          const filename = definida ?? getCardImageFilename(cardName);
+          if (!filename) return null;
+          return `img/decks/${currentDeck.value.id}/${filename}`;
+        };
+        // Si la imagen no carga (archivo ausente), se oculta y deja ver el
+        // texto o el degradado de fondo como fallback
+        const ocultarImagenFallida = (evento) => {
+          evento.target.style.display = 'none';
+        };
         
         // Posición del puntero como desplazamiento desde el centro de la pantalla.
         // El origen (0, 0) es su posición de reposo.
@@ -1961,7 +2092,10 @@
           deslizamientoY,
           sinTransicion,
           alTerminarTransicion,
-          posicionSeleccionada
+          posicionSeleccionada,
+          deckBackImage,
+          getCardImageUrl,
+          ocultarImagenFallida
         };
       }
     }).mount('#app');
