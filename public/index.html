@@ -2185,7 +2185,8 @@
                   isShuffling.value = true; // direction → null: gestos suspendidos
                   clearInterval(shuffleInterval); // idempotente
                   shuffleInterval = setInterval(() => {
-                    deck.value.push(deck.value.shift()); // la cima rota
+                    // la cima rota; con 0 o 1 cartas no hay nada que rotar
+                    if (deck.value.length > 1) deck.value.push(deck.value.shift());
                   }, 100);
                 }
               },
@@ -2235,11 +2236,14 @@
                 if (corner === 'top-left') {
                   activeScreen.value = 'spreads';
                 }
-                if (side === 'top' && activePosition.value) {
+                if (side === 'top' && activePosition.value && deck.value.length > 0) {
                   // Gesto arriba: la cima se coloca en la posición activa
                   // de la tirada con la cara si estaba boca arriba o el dorso
                   // si estaba boca abajo; la carta sale del mazo (no pasa al
-                  // fondo) y sigue su camino hacia afuera por arriba
+                  // fondo) y sigue su camino hacia afuera por arriba. Con el
+                  // mazo agotado no hay carta que colocar y el gesto no
+                  // completa nada (un mazo puede tener menos cartas que
+                  // posiciones)
                   outgoingCard.value = deck.value[0]; // la carta que se coloca
                   // Copia de la carta: sale del mazo y la tirada guarda su
                   // propia copia, sin compartir el objeto de la definición
@@ -2247,21 +2251,23 @@
                   faceUp.value = false; // la nueva cima aparece con el dorso
                   isExiting.value = true;
                   exitOffset.value = { x: 0, y: -(window.innerHeight + cardHeight.value) };
-                } else if (side === 'left') {
+                } else if (side === 'left' && deck.value.length > 0) {
                   // Gesto izquierda: la cima pasa al fondo del mazo y la
                   // siguiente ocupa la cima con el dorso; la carta saliente
-                  // sigue su camino hacia afuera por la izquierda
+                  // sigue su camino hacia afuera por la izquierda. Con el
+                  // mazo agotado no hay carta que avanzar
                   outgoingCard.value = deck.value[0]; // la carta que se avanza
                   deck.value.push(deck.value.shift());
                   faceUp.value = false;
                   isExiting.value = true;
                   exitOffset.value = { x: -(window.innerWidth + cardWidth.value), y: 0 };
-                } else if (side === 'right') {
+                } else if (side === 'right' && deck.value.length > 0) {
                   // Gesto derecha: la carta del fondo del mazo pasa a ocupar
                   // la cima (rotación inversa: navegación hacia atrás, espejo
                   // del gesto izquierda). La saliente se voltea al dorso
                   // mientras sale por la derecha (toda carta que entra en el
-                  // mazo queda boca abajo) y la nueva cima aparece con el dorso
+                  // mazo queda boca abajo) y la nueva cima aparece con el dorso.
+                  // Con el mazo agotado no hay carta que retroceder
                   outgoingCard.value = deck.value[0]; // la carta que se estaba viendo
                   deck.value.unshift(deck.value.pop());
                   faceUp.value = false;
