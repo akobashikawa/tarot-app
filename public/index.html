@@ -2071,6 +2071,7 @@
         const changeSpread = (id) => {
           const definition = getSpreadDefinition(id);
           clearPendingTap();
+          clearPendingDeckTap();
           viewPointers.clear();
           pinch = null;
           clearTimeout(armTimer);
@@ -2315,6 +2316,104 @@
           return (gesture && gesture.kind === 'corner' && gesture.strength >= 1) ? gesture.corner : null;
         });
 
+        // Doble toque en la pantalla del mazo (SPEC 14): dos toques breves
+        // sobre el mismo objetivo. El primero queda pendiente ~300 ms y el
+        // segundo dispara la acción; un toque simple no hace nada. Estado
+        // auxiliar, no persistente.
+        const pendingDeckTap = ref(null); // 'card' | 'strip' | null
+        let deckTapTimer = null;
+        // Toque en curso (interno, no reactivo): punto de partida y si dejó
+        // de ser un toque por arrastre o multitáctil
+        let deckTapPointer = null; // { id, x, y, isCanceled }
+
+        // Limpia el toque pendiente y su ventana (idempotente)
+        const clearPendingDeckTap = () => {
+          clearTimeout(deckTapTimer);
+          deckTapTimer = null;
+          pendingDeckTap.value = null;
+        };
+
+        // Objetivo del toque por coordenadas: la cima, incluido el puntero
+        // que la cubre en el centro (misma caja que la carta)
+        const findDeckTapTarget = (x, y) => {
+          if (!cardRef.value) return null;
+          const rect = cardRef.value.getBoundingClientRect();
+          if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return 'card';
+          return null;
+        };
+
+        // Acción del doble toque: voltear la cima. No cambia el modo del
+        // mazo; la siguiente navegación repone su orientación (SPEC 14)
+        const applyDeckDoubleTap = (target) => {
+          if (target !== 'card') return;
+          if (!topCard.value || isExiting.value || isShuffling.value) return;
+          faceUp.value = !faceUp.value;
+        };
+
+        // Registra un toque válido: sobre el mismo objetivo que el pendiente
+        // dispara la acción; sobre otro (o sin pendiente) abre la ventana
+        const registerDeckTap = (target) => {
+          if (!target) {
+            clearPendingDeckTap();
+            return;
+          }
+          if (pendingDeckTap.value === target) {
+            clearPendingDeckTap();
+            applyDeckDoubleTap(target);
+            return;
+          }
+          pendingDeckTap.value = target;
+          clearTimeout(deckTapTimer);
+          deckTapTimer = setTimeout(() => {
+            pendingDeckTap.value = null;
+            deckTapTimer = null;
+          }, 300);
+        };
+
+        const onDeckPointerDown = (event) => {
+          // Solo con la pantalla del mazo activa y el botón principal
+          if (activeScreen.value !== 'deck' || event.button !== 0) return;
+          // Un segundo puntero invalida el toque en curso (multitáctil)
+          if (deckTapPointer) {
+            deckTapPointer.isCanceled = true;
+            clearPendingDeckTap();
+          }
+          deckTapPointer = {
+            id: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            isCanceled: !event.isPrimary,
+          };
+        };
+
+        const onDeckPointerMove = (event) => {
+          if (!deckTapPointer || event.pointerId !== deckTapPointer.id) return;
+          // Superar la tolerancia (~10 px) convierte el gesto en arrastre:
+          // deja de ser un toque y descarta el pendiente
+          if (Math.hypot(event.clientX - deckTapPointer.x,
+                         event.clientY - deckTapPointer.y) > 10) {
+            deckTapPointer.isCanceled = true;
+            clearPendingDeckTap();
+          }
+        };
+
+        const onDeckPointerUp = (event) => {
+          if (!deckTapPointer || event.pointerId !== deckTapPointer.id) return;
+          const wasCanceled = deckTapPointer.isCanceled;
+          deckTapPointer = null;
+          if (wasCanceled || activeScreen.value !== 'deck') return;
+          registerDeckTap(findDeckTapTarget(event.clientX, event.clientY));
+        };
+
+        const onDeckPointerCancel = (event) => {
+          if (!deckTapPointer || event.pointerId !== deckTapPointer.id) return;
+          deckTapPointer = null;
+          clearPendingDeckTap();
+        };
+
+        // Cambiar de pantalla descarta el doble toque a medias
+        watch(activeScreen, () => clearPendingDeckTap());
+
         onMounted(() => {
           // Medimos el ancho real de la carta para calcular el umbral del gesto;
           // lo repetimos al redimensionar la ventana (la carta escala con ella)
@@ -2336,6 +2435,14 @@
           // Prevenir el menú contextual sobre el puntero: en móvil, la
           // pulsación larga del barajado no debe abrirlo
           pointerRef.value.addEventListener('contextmenu', (event) => event.preventDefault());
+
+          // Toques de la pantalla del mazo (SPEC 14): se escucha en el
+          // contenedor para incluir la carta y el puntero que la cubre
+          const appRef = document.getElementById('app');
+          appRef.addEventListener('pointerdown', onDeckPointerDown);
+          appRef.addEventListener('pointermove', onDeckPointerMove);
+          appRef.addEventListener('pointerup', onDeckPointerUp);
+          appRef.addEventListener('pointercancel', onDeckPointerCancel);
 
           // Inicializamos interact en el elemento del puntero: el puntero y
           // la cima de la carta son los dos arrastrables (SPEC 14)
