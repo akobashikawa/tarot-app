@@ -89,7 +89,8 @@
       box-shadow: 0 10px 20px rgba(0,0,0,0.3);
     }
 
-    /* Cara de la carta: el nombre de la carta como texto centrado */
+    /* Cara de la carta: bloque de símbolo + nombre como texto centrado;
+       la imagen absoluta lo cubre cuando carga (SPEC 12) */
     .card .face {
       transform: rotateY(180deg); /* Pre-rotada: queda boca abajo con el dorso */
       background: #f2ecd8;
@@ -104,6 +105,36 @@
       letter-spacing: 0.06em;
       padding: 8%;
       user-select: none;
+    }
+
+    /* Bloque de símbolo + nombre de una cara (SPEC 12): contenido de los
+       mazos sin imagen y respaldo visible si el archivo de imagen falla.
+       La imagen absoluta lo cubre cuando carga, así que su presencia no
+       cambia el aspecto de los mazos con arte. */
+    .card .face .face-text,
+    .spreads-screen .slot .placed-card .face .face-text {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.15em;
+      max-width: 100%;
+      line-height: 1.1;
+      overflow-wrap: anywhere;
+    }
+
+    /* El símbolo (palo + rango) manda en la cara; el nombre queda debajo,
+       más pequeño, para no desbordar en cartas estrechas */
+    .card .face .card-symbol,
+    .spreads-screen .slot .placed-card .face .card-symbol {
+      font-size: 1.8em;
+      line-height: 1;
+    }
+
+    .card .face .card-name,
+    .spreads-screen .slot .placed-card .face .card-name {
+      font-size: 0.72em;
+      letter-spacing: 0.06em;
     }
 
     /* Puntero: círculo arrastrable flotando en el centro exacto de la pantalla */
@@ -230,8 +261,8 @@
     }
 
     /* Carta colocada en un hueco: la cima del mazo en miniatura, con el
-       dorso o la cara (el nombre) según la orientación con la que se
-       colocó; cubre el número de orden de fondo */
+       dorso o la cara (símbolo + nombre) según la orientación con la que
+       se colocó; cubre el número de orden de fondo */
     .slot .mini-card {
       position: absolute;
       inset: 0;
@@ -249,11 +280,36 @@
       user-select: none;
     }
 
-    /* Colocada boca arriba: la cara con el nombre de la carta centrado */
+    /* Colocada boca arriba: la cara con el símbolo y el nombre centrados */
     .slot .mini-card.face-up {
       background: #f2ecd8; /* misma cara que el mazo */
       border-color: #b3a97a;
       color: #1a1a24;
+    }
+
+    /* Texto de la mini-carta (SPEC 12): el mismo bloque símbolo + nombre,
+       escalado al hueco; el recorte evita desbordes en la franja compacta */
+    .slot .mini-card .face-text {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.1em;
+      max-width: 100%;
+      max-height: 100%;
+      line-height: 1.1;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
+
+    .slot .mini-card .card-symbol {
+      font-size: 1.7em;
+      line-height: 1;
+    }
+
+    .slot .mini-card .card-name {
+      font-size: 0.62em;
+      letter-spacing: 0.02em;
     }
 
     /* Etiqueta de la posición, centrada bajo el hueco */
@@ -519,8 +575,8 @@
       box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
     }
 
-    /* Cara de la carta colocada: el nombre centrado; pre-rotada para
-       quedar boca abajo junto al dorso */
+    /* Cara de la carta colocada: bloque de símbolo + nombre centrado;
+       pre-rotada para quedar boca abajo junto al dorso */
     .spreads-screen .slot .placed-card .face {
       transform: rotateY(180deg); /* pre-rotada: queda boca abajo con el dorso */
       background: #f2ecd8; /* misma cara que el mazo */
@@ -758,10 +814,15 @@
           <img v-if="deckBackImage" :src="deckBackImage" class="card-image" alt="" @error="hideFailedImage" />
         </div>
         <!-- La cara muestra la carta que sale de pantalla mientras isExiting
-             (la que se estaba viendo), no el texto de la nueva cima -->
+             (la que se estaba viendo), no la nueva cima. El bloque de
+             símbolo + nombre queda debajo de la imagen: si no hay imagen
+             (mazos sin arte) o el archivo falla, el texto es la cara -->
         <div class="face">
+          <div class="face-text">
+            <span v-if="(isExiting ? outgoingCard : topCard)?.symbol" class="card-symbol">{{ (isExiting ? outgoingCard : topCard)?.symbol }}</span>
+            <span class="card-name">{{ (isExiting ? outgoingCard : topCard)?.name }}</span>
+          </div>
           <img v-if="getCardImageUrl(isExiting ? outgoingCard : topCard)" :src="getCardImageUrl(isExiting ? outgoingCard : topCard)" class="card-image" alt="" @error="hideFailedImage" />
-          {{ (isExiting ? outgoingCard : topCard)?.name }}
         </div>
       </div>
     </div>
@@ -798,9 +859,9 @@
           :style="stripSlotStyle(position)">
           <!-- Número de orden de la posición, centrado como fondo del hueco -->
           <div class="number">{{ index + 1 }}</div>
-          <!-- Carta colocada: el dorso o la cara con su nombre, según la
-               orientación con la que se colocó; cubre el número de fondo y
-               se gira si la posición es cruzada (SPEC 08) -->
+          <!-- Carta colocada: el dorso o la cara con su símbolo y nombre,
+               según la orientación con la que se colocó; cubre el número de
+               fondo y se gira si la posición es cruzada (SPEC 08) -->
           <div
             v-if="position.card"
             class="mini-card"
@@ -818,7 +879,10 @@
               class="card-image"
               alt=""
               @error="hideFailedImage" />
-            {{ position.card.faceUp ? position.card.name : '' }}
+            <div v-if="position.card.faceUp" class="face-text">
+              <span v-if="position.card.symbol" class="card-symbol">{{ position.card.symbol }}</span>
+              <span class="card-name">{{ position.card.name }}</span>
+            </div>
           </div>
           <!-- Etiqueta de la posición: encima si la carta va girada -->
           <div class="label" :class="{ 'above': position.rotation % 180 !== 0 }">{{ position.name }}</div>
@@ -910,13 +974,16 @@
                   <img v-if="deckBackImage" :src="deckBackImage" class="card-image" alt="" @error="hideFailedImage" />
                 </div>
                 <div class="face">
+                  <div class="face-text">
+                    <span v-if="position.card.symbol" class="card-symbol">{{ position.card.symbol }}</span>
+                    <span class="card-name">{{ position.card.name }}</span>
+                  </div>
                   <img
                     v-if="getCardImageUrl(position.card)"
                     :src="getCardImageUrl(position.card)"
                     class="card-image"
                     alt=""
                     @error="hideFailedImage" />
-                  {{ position.card.name }}
                 </div>
               </div>
             </div>
