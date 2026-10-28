@@ -1,6 +1,6 @@
 # SPEC 14 — Gestos y navegación de la pantalla del mazo
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 02, SPEC 04, SPEC 05, SPEC 06, SPEC 07, SPEC 10
 > **Fecha:** 2026-10-28
 > **Objetivo:** Redistribuir los gestos de la pantalla del mazo —arrastre directo sobre la carta para pasar, doble toque para voltear la cima, gesto abajo para alternar el mazo entre caras y dorsos y doble toque en la franja para abrir la tirada— sin retirar ninguna capacidad actual del puntero.
@@ -75,6 +75,7 @@ Convenciones:
 
 - `pointerX`/`pointerY` pasan a ser el desplazamiento del gesto, venga del puntero o de la carta. La zona de coordenadas y la iluminación se derivan de ellos igual que hoy.
 - La cima que sale de pantalla se orienta con `outgoingFaceUp`, capturado al iniciar la salida; deja de usar la orientación de la nueva cima.
+- Mientras la saliente se desliza fuera, la carta que asoma debajo es la nueva cima (`deck[0]`); en reposo y durante el arrastre, la siguiente (`deck[1]`).
 - La vista previa del gesto abajo interpola el giro desde la orientación actual de la cima hacia `!deckFaceUp`, con el progreso `min(pointerY / thresholdY, 1)`. Con el mazo vacío no hay carta que girar, pero el modo cambia igual.
 - Un toque válido no supera ~10 px de movimiento ni ~300 ms entre toques, y la pantalla activa debe ser `'deck'`.
 
@@ -90,29 +91,29 @@ Convenciones:
 
 ## Criterios de aceptación
 
-- [ ] Arrastrar la cima directamente a la izquierda más del 25% del ancho pasa la carta al fondo y la siguiente ocupa la cima.
-- [ ] Arrastrar la cima directamente a la derecha más del 25% del ancho trae la carta del fondo a la cima.
-- [ ] Arrastrar la cima directamente hacia arriba la coloca en la posición activa de la tirada, con la orientación en que se veía, y la siguiente ocupa la cima.
-- [ ] Durante el arrastre directo, la carta sigue al puntero del usuario, la iluminación de bordes responde y la zona de coordenadas muestra el desplazamiento.
-- [ ] El puntero no se desplaza durante el arrastre directo de la carta y vuelve a su sitio al soltar.
-- [ ] Los gestos de puntero izquierda, derecha y arriba y el barajado por pulsación larga funcionan igual que antes.
-- [ ] El gesto abajo del puntero, pasado el umbral, alterna el mazo entre dorsos y caras; repetirlo lo devuelve a dorsos.
-- [ ] En modo caras, la cima y la carta siguiente se ven boca arriba; en modo dorsos, boca abajo.
-- [ ] En modo caras, pasar a izquierda o derecha deja la nueva cima boca arriba; en modo dorsos, boca abajo.
-- [ ] En modo caras, el barajado deja la nueva cima boca arriba.
-- [ ] Alternar el modo no cambia la orientación de ninguna carta ya colocada en la tirada.
-- [ ] Colocar con el modo caras pone la carta boca arriba en la tirada, tal cual se veía, y la nueva cima sigue boca arriba.
-- [ ] Durante el arrastre abajo la cima se voltea progresivamente hacia el modo destino; por debajo del umbral vuelve sin cambiar el modo.
-- [ ] La carta que sale de pantalla sale en la orientación que tenía en ese momento.
-- [ ] El doble toque o doble clic sobre la cima la voltea, también sobre el puntero; un toque simple no hace nada.
-- [ ] El doble toque sobre la cima no cambia el modo ni las demás cartas, y la siguiente navegación repone la orientación del modo.
-- [ ] El doble toque o doble clic en cualquier punto de la franja abre la pantalla de tiradas; un toque simple no hace nada.
-- [ ] La franja bloquea el inicio del arrastre de carta dentro de su banda; por debajo de la banda el arrastre funciona.
-- [ ] El doble toque no provoca zoom de página ni scroll en móvil.
-- [ ] Cambiar de mazo o de tirada reinicia el modo a dorsos.
-- [ ] `README.md` y `AGENTS.md` describen los gestos nuevos, y SPEC 04 tiene su nota de revisión.
-- [ ] No hay errores en la consola del navegador.
-- [ ] Los identificadores nuevos están en inglés; comentarios y textos de interfaz, en español.
+- [x] Arrastrar la cima directamente a la izquierda más del 25% del ancho pasa la carta al fondo y la siguiente ocupa la cima.
+- [x] Arrastrar la cima directamente a la derecha más del 25% del ancho trae la carta del fondo a la cima.
+- [x] Arrastrar la cima directamente hacia arriba la coloca en la posición activa de la tirada, con la orientación en que se veía, y la siguiente ocupa la cima.
+- [x] Durante el arrastre directo, la carta sigue al puntero del usuario, la iluminación de bordes responde y la zona de coordenadas muestra el desplazamiento.
+- [x] El puntero no se desplaza durante el arrastre directo de la carta y vuelve a su sitio al soltar.
+- [x] Los gestos de puntero izquierda, derecha y arriba y el barajado por pulsación larga funcionan igual que antes.
+- [x] El gesto abajo del puntero, pasado el umbral, alterna el mazo entre dorsos y caras; repetirlo lo devuelve a dorsos.
+- [x] En modo caras, la cima y la carta siguiente se ven boca arriba; en modo dorsos, boca abajo.
+- [x] En modo caras, pasar a izquierda o derecha deja la nueva cima boca arriba; en modo dorsos, boca abajo.
+- [x] En modo caras, el barajado deja la nueva cima boca arriba.
+- [x] Alternar el modo no cambia la orientación de ninguna carta ya colocada en la tirada.
+- [x] Colocar con el modo caras pone la carta boca arriba en la tirada, tal cual se veía, y la nueva cima sigue boca arriba.
+- [x] Durante el arrastre abajo la cima se voltea progresivamente hacia el modo destino; por debajo del umbral vuelve sin cambiar el modo.
+- [x] La carta que sale de pantalla sale en la orientación que tenía en ese momento.
+- [x] El doble toque o doble clic sobre la cima la voltea, también sobre el puntero; un toque simple no hace nada.
+- [x] El doble toque sobre la cima no cambia el modo ni las demás cartas, y la siguiente navegación repone la orientación del modo.
+- [x] El doble toque o doble clic en cualquier punto de la franja abre la pantalla de tiradas; un toque simple no hace nada.
+- [x] La franja bloquea el inicio del arrastre de carta dentro de su banda; por debajo de la banda el arrastre funciona.
+- [x] El doble toque no provoca zoom de página ni scroll en móvil.
+- [x] Cambiar de mazo o de tirada reinicia el modo a dorsos.
+- [x] `README.md` y `AGENTS.md` describen los gestos nuevos, y SPEC 04 tiene su nota de revisión.
+- [x] No hay errores en la consola del navegador.
+- [x] Los identificadores nuevos están en inglés; comentarios y textos de interfaz, en español.
 
 ## Decisiones
 
