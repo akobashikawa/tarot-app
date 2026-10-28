@@ -1390,7 +1390,7 @@
     // Tiradas conocidas por la app (SPEC 08/13), como lista reactiva
     // compartida por el cargador y la vista. El respaldo embebido queda
     // activo hasta que el arranque active otra tirada.
-    const availableSpreads = ref(embeddedSpreads.map(parseSpread));
+    const availableSpreads = ref(embeddedSpreads.map((spread) => parseSpread(spread)));
 
     // Registra una tirada ya validada: reemplaza la de su id o la inserta
     const registerSpread = (spread) => {
