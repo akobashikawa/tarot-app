@@ -48,6 +48,8 @@
       transform-style: preserve-3d;
       /* Volteo 3D entre dorso (0deg) y cara (180deg) */
       transition: transform 0.5s ease;
+      /* El arrastre directo de la carta no debe hacer scroll en móvil (SPEC 14) */
+      touch-action: none;
     }
 
     /* Clase que se aplica SOLO mientras el puntero está agarrado:
@@ -842,8 +844,8 @@
     <div
       ref="pointerRef"
       class="pointer"
-      :class="{ 'dragging': isDragging }"
-      :style="{ transform: `translate(-50%, -50%) translate(${pointerX}px, ${pointerY}px)` }">
+      :class="{ 'dragging': dragSource === 'pointer' }"
+      :style="{ transform: `translate(-50%, -50%) translate(${pointerOffsetX}px, ${pointerOffsetY}px)` }">
       <!-- Círculo del barajado: aparece al pulsar con el diámetro del
            puntero y crece durante el conteo (2000 ms); al armarse queda
            completo y titila hasta soltar. Hijo del puntero para
@@ -1499,10 +1501,19 @@
         
         // Estado visual
         const isDragging = ref(false);
+        // Origen del arrastre en curso (SPEC 14): 'pointer' | 'card' | null.
+        // El puntero solo se desplaza cuando el origen es el puntero
+        const dragSource = ref(null);
 
         // Coordenadas para la zona inferior, en píxeles y sin decimales
         const coordinateX = computed(() => Math.round(pointerX.value));
         const coordinateY = computed(() => Math.round(pointerY.value));
+
+        // Desplazamiento visible del puntero (SPEC 14): solo se mueve cuando
+        // el gesto nace en el puntero; al arrastrar la carta se queda en
+        // reposo, mientras la zona de coordenadas sigue mostrando el gesto
+        const pointerOffsetX = computed(() => dragSource.value === 'pointer' ? pointerX.value : 0);
+        const pointerOffsetY = computed(() => dragSource.value === 'pointer' ? pointerY.value : 0);
 
         // Mazo en juego: copia del array de cartas del mazo activo (cartas
         // completas, no nombres). La cima es deck[0]; avanzar mueve la cima
@@ -2326,7 +2337,8 @@
           // pulsación larga del barajado no debe abrirlo
           pointerRef.value.addEventListener('contextmenu', (event) => event.preventDefault());
 
-          // Inicializamos interact en el elemento del puntero: el único arrastrable
+          // Inicializamos interact en el elemento del puntero: el puntero y
+          // la cima de la carta son los dos arrastrables (SPEC 14)
           const pointerInteract = interact(pointerRef.value);
 
           // Barajado: el conteo de armado (2000 ms de pulsación sin moverse)
@@ -2350,12 +2362,15 @@
               isArmed.value = false;
             });
 
-          pointerInteract.draggable({
-            // Sin inercia: al soltar, el puntero regresa al centro de inmediato
-            // y la transición tipo resorte de .pointer anima ese regreso.
+          // Opciones compartidas por los dos arrastrables (SPEC 14): el
+          // puntero y la cima de la carta. Sin inercia: al soltar, el gesto
+          // termina de inmediato y la transición del elemento anima el
+          // regreso. `dragSource` recuerda de dónde nació el gesto.
+          const dragOptions = {
             listeners: {
               start(event) {
-                // Al tocar/hacer clic sobre el puntero
+                if (isDragging.value) return; // otro arrastre en curso (multitáctil)
+                dragSource.value = event.target === pointerRef.value ? 'pointer' : 'card';
                 isDragging.value = true;
               },
               move(event) {
@@ -2386,6 +2401,9 @@
                 }
               },
               end(event) {
+                // El origen del gesto ya no importa: la carta y el puntero
+                // vuelven a su estado de reposo al final
+                dragSource.value = null;
                 // Barajado: el `up`/`cancel` de interact ya limpió el conteo y
                 // apagó el círculo; se repite aquí (idempotente). Armado y
                 // soltar sin moverse no completa nada: la dirección es null
@@ -2484,7 +2502,13 @@
                 pointerY.value = 0;
               }
             }
-          });
+          };
+
+          pointerInteract.draggable(dragOptions);
+          // La cima de la carta también se arrastra directamente (SPEC 14):
+          // izquierda, derecha y arriba; el puntero se queda en reposo y la
+          // zona de coordenadas y la iluminación siguen el gesto
+          interact(cardRef.value).draggable(dragOptions);
         });
 
         return {
@@ -2493,6 +2517,9 @@
           pointerX,
           pointerY,
           isDragging,
+          dragSource,
+          pointerOffsetX,
+          pointerOffsetY,
           coordinateX,
           coordinateY,
           deck,
