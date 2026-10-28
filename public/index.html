@@ -48,6 +48,8 @@
       transform-style: preserve-3d;
       /* Volteo 3D entre dorso (0deg) y cara (180deg) */
       transition: transform 0.5s ease;
+      /* El arrastre directo de la carta no debe hacer scroll en móvil (SPEC 14) */
+      touch-action: none;
     }
 
     /* Clase que se aplica SOLO mientras el puntero está agarrado:
@@ -184,8 +186,9 @@
     }
 
     /* Franja superior: vista reducida de la tirada activa, superpuesta a la
-       carta (como la zona de coordenadas inferior). Solo visual en esta
-       fase: los huecos no son interactivos. */
+       carta (como la zona de coordenadas inferior). El doble toque en la
+       franja abre la pantalla de tiradas (SPEC 14); a cambio, la banda
+       bloquea el inicio del arrastre de carta que quede debajo. */
     .spread-strip {
       position: fixed;
       top: 0;
@@ -201,7 +204,9 @@
       background: rgba(26, 26, 36, 0.5); /* mismo fondo tenue que la zona inferior */
       user-select: none;
       z-index: 20;
-      pointer-events: none; /* no interfiere con el puntero ni sus arrastres */
+      /* Doble toque sin zoom ni retardo del navegador en móvil (SPEC 14) */
+      touch-action: manipulation;
+      cursor: pointer;
     }
 
     /* Lienzo de la tirada dentro de la franja: las posiciones se colocan
@@ -794,10 +799,21 @@
          El dorso de la siguiente se asoma cuando la cima acompaña
          al puntero hacia la izquierda; en reposo queda oculta. -->
     <div class="stack">
-      <!-- Carta siguiente (deck[1]): solo su dorso -->
-      <div class="card next-card">
+      <!-- Carta que asoma debajo de la cima: la siguiente del mazo en reposo
+           y durante el arrastre, y la nueva cima mientras la saliente se
+           desliza fuera (SPEC 14). En modo caras muestra su cara. -->
+      <div
+        class="card next-card"
+        :style="{ transform: `rotateY(${deckFaceUp && underCard ? 180 : 0}deg)` }">
         <div class="back">
           <img v-if="deckBackImage" :src="deckBackImage" class="card-image" alt="" @error="hideFailedImage" />
+        </div>
+        <div v-if="underCard" class="face">
+          <div class="face-text">
+            <span v-if="underCard.symbol" class="card-symbol">{{ underCard.symbol }}</span>
+            <span class="card-name">{{ underCard.name }}</span>
+          </div>
+          <img v-if="getCardImageUrl(underCard)" :src="getCardImageUrl(underCard)" class="card-image" alt="" @error="hideFailedImage" />
         </div>
       </div>
 
@@ -832,8 +848,8 @@
     <div
       ref="pointerRef"
       class="pointer"
-      :class="{ 'dragging': isDragging }"
-      :style="{ transform: `translate(-50%, -50%) translate(${pointerX}px, ${pointerY}px)` }">
+      :class="{ 'dragging': dragSource === 'pointer' }"
+      :style="{ transform: `translate(-50%, -50%) translate(${pointerOffsetX}px, ${pointerOffsetY}px)` }">
       <!-- Círculo del barajado: aparece al pulsar con el diámetro del
            puntero y crece durante el conteo (2000 ms); al armarse queda
            completo y titila hasta soltar. Hijo del puntero para
@@ -847,7 +863,7 @@
          carta (como la zona de coordenadas inferior). La ubicación de la
          tirada es absoluta (centrada en la franja) y la de cada posición
          relativa a ella, en anchos de hueco. -->
-    <div class="spread-strip" :class="{ 'compact': isStripCompact }">
+    <div ref="stripRef" class="spread-strip" :class="{ 'compact': isStripCompact }">
       <div class="spread-view" :style="stripViewStyle">
         <!-- Cada hueco se coloca según su ubicación relativa a la tirada;
              el de la posición activa (primera sin carta) queda resaltado -->
@@ -1457,6 +1473,10 @@
         // Referencia al elemento DOM de la carta (para medir su ancho)
         const cardRef = ref(null);
 
+        // Referencia a la franja superior: el doble toque en ella abre la
+        // pantalla de tiradas (SPEC 14)
+        const stripRef = ref(null);
+
         // Mazo activo (SPEC 09/12): id del mazo en uso; el estado de juego
         // y las imágenes de sus cartas y de su reverso se derivan de él
         const currentDeckId = ref(builtInDeck.id);
@@ -1489,20 +1509,35 @@
         
         // Estado visual
         const isDragging = ref(false);
+        // Origen del arrastre en curso (SPEC 14): 'pointer' | 'card' | null.
+        // El puntero solo se desplaza cuando el origen es el puntero
+        const dragSource = ref(null);
 
         // Coordenadas para la zona inferior, en píxeles y sin decimales
         const coordinateX = computed(() => Math.round(pointerX.value));
         const coordinateY = computed(() => Math.round(pointerY.value));
+
+        // Desplazamiento visible del puntero (SPEC 14): solo se mueve cuando
+        // el gesto nace en el puntero; al arrastrar la carta se queda en
+        // reposo, mientras la zona de coordenadas sigue mostrando el gesto
+        const pointerOffsetX = computed(() => dragSource.value === 'pointer' ? pointerX.value : 0);
+        const pointerOffsetY = computed(() => dragSource.value === 'pointer' ? pointerY.value : 0);
 
         // Mazo en juego: copia del array de cartas del mazo activo (cartas
         // completas, no nombres). La cima es deck[0]; avanzar mueve la cima
         // al fondo (ciclo infinito). Barajar reordena esta copia, nunca la
         // definición de currentDeck (SPEC 12)
         const deck = ref([...currentDeck.value.cards]);
-        // ¿Se muestra la cara de la carta en la cima? (false = dorso)
+        // Orientación de la cima: la del modo del mazo al navegar, o la que
+        // deja el último doble toque mientras esa carta siga en la cima
         const faceUp = ref(false);
+        // Modo del mazo (SPEC 14): orientación con la que se muestran las
+        // cartas al pasar. false = dorsos (arranque), true = caras
+        const deckFaceUp = ref(false);
         // Carta en la cima del mazo (objeto carta); null con el mazo vacío
         const topCard = computed(() => deck.value[0] ?? null);
+        // Carta siguiente, la que asoma debajo de la cima; null si no hay
+        const nextCard = computed(() => deck.value[1] ?? null);
 
         // Barajado por presión larga (SPEC 05): la dimensión temporal de
         // los gestos. Conteando = pulsado: el círculo crece del diámetro
@@ -1822,7 +1857,7 @@
           // Copia de la carta: colocarla y voltearla no mutan la definición
           // del mazo, solo la copia que vive en la tirada (SPEC 12)
           position.card = { ...deck.value.shift(), faceUp: faceUp.value };
-          faceUp.value = false; // la nueva cima aparece con el dorso
+          faceUp.value = deckFaceUp.value; // la nueva cima sigue el modo (SPEC 14)
         };
 
         // Registra un toque válido: sobre la misma posición que el
@@ -2025,6 +2060,15 @@
         // la saliente renderiza esta carta (la que se estaba viendo) y no
         // la nueva cima (SPEC 12: el estado usa cartas completas)
         const outgoingCard = ref(null);
+        // Orientación de la saliente al iniciar la salida (SPEC 14): la
+        // carta sale como se estaba viendo, no con la orientación de la
+        // nueva cima
+        const outgoingFaceUp = ref(false);
+
+        // Carta que asoma debajo de la cima visible: durante la salida es la
+        // nueva cima (la visible es la saliente deslizándose); en reposo y
+        // durante el arrastre, la siguiente del mazo
+        const underCard = computed(() => (isExiting.value ? topCard.value : nextCard.value));
 
         // Desactiva la transición un instante para recolocar la cima en el
         // centro sin que se la vea regresar (ya está fuera de pantalla)
@@ -2040,6 +2084,7 @@
         const changeSpread = (id) => {
           const definition = getSpreadDefinition(id);
           clearPendingTap();
+          clearPendingDeckTap();
           viewPointers.clear();
           pinch = null;
           clearTimeout(armTimer);
@@ -2051,6 +2096,7 @@
           // posiciones: la selección anterior queda sin efecto
           deck.value = [...currentDeck.value.cards];
           faceUp.value = false;
+          deckFaceUp.value = false; // el mazo nuevo arranca con dorsos (SPEC 14)
           pointerX.value = 0;
           pointerY.value = 0;
           isDragging.value = false;
@@ -2062,6 +2108,7 @@
           isExiting.value = false;
           exitOffset.value = { x: 0, y: 0 };
           outgoingCard.value = null;
+          outgoingFaceUp.value = false;
           nextTick(() => {
             if (cardRef.value) void cardRef.value.offsetHeight;
             noTransition.value = false;
@@ -2091,6 +2138,7 @@
           currentDeckId.value = deckDefinition.id;
           deck.value = [...currentDeck.value.cards];
           faceUp.value = false;
+          deckFaceUp.value = false; // el mazo nuevo arranca con dorsos (SPEC 14)
           return true;
         };
 
@@ -2172,14 +2220,21 @@
         });
 
         // Grados de rotación Y de la carta. En reposo: 0 con el dorso, 180
-        // con la cara. En dirección cardinal hacia abajo, la carta se va
-        // volteando progresivamente hacia el lado contrario (umbral = giro
-        // completo); hacia esquina no se voltea (la cima queda neutra)
+        // con la cara. En dirección cardinal hacia abajo, la cima se va
+        // volteando progresivamente hacia la orientación opuesta a la del
+        // modo del mazo (umbral = giro completo): al soltar se aplica el
+        // modo, así que la carta termina justo en el destino. Hacia esquina
+        // no se voltea (la cima queda neutra)
         const flipAngle = computed(() => {
+          // La saliente conserva la orientación que tenía al iniciar la
+          // salida (SPEC 14): no hereda la de la nueva cima
+          if (isExiting.value) return outgoingFaceUp.value ? 180 : 0;
           const gesture = direction.value;
           if (gesture && gesture.kind === 'cardinal' && gesture.side === 'bottom') {
-            const progress = Math.min(pointerY.value / thresholdY.value, 1);
-            return faceUp.value ? 180 - progress * 180 : progress * 180;
+            const progress = Math.min(Math.max(pointerY.value / thresholdY.value, 0), 1);
+            const currentAngle = faceUp.value ? 180 : 0;
+            const targetAngle = deckFaceUp.value ? 0 : 180;
+            return currentAngle + (targetAngle - currentAngle) * progress;
           }
           return faceUp.value ? 180 : 0;
         });
@@ -2274,6 +2329,111 @@
           return (gesture && gesture.kind === 'corner' && gesture.strength >= 1) ? gesture.corner : null;
         });
 
+        // Doble toque en la pantalla del mazo (SPEC 14): dos toques breves
+        // sobre el mismo objetivo. El primero queda pendiente ~300 ms y el
+        // segundo dispara la acción; un toque simple no hace nada. Estado
+        // auxiliar, no persistente.
+        const pendingDeckTap = ref(null); // 'card' | 'strip' | null
+        let deckTapTimer = null;
+        // Toque en curso (interno, no reactivo): punto de partida y si dejó
+        // de ser un toque por arrastre o multitáctil
+        let deckTapPointer = null; // { id, x, y, isCanceled }
+
+        // Limpia el toque pendiente y su ventana (idempotente)
+        const clearPendingDeckTap = () => {
+          clearTimeout(deckTapTimer);
+          deckTapTimer = null;
+          pendingDeckTap.value = null;
+        };
+
+        // Objetivo del toque por coordenadas: la franja superior (prioridad,
+        // está sobre la carta) o la cima, incluido el puntero que la cubre
+        const findDeckTapTarget = (x, y) => {
+          const isInside = (rect) => x >= rect.left && x <= rect.right &&
+                                  y >= rect.top && y <= rect.bottom;
+          if (stripRef.value && isInside(stripRef.value.getBoundingClientRect())) return 'strip';
+          if (cardRef.value && isInside(cardRef.value.getBoundingClientRect())) return 'card';
+          return null;
+        };
+
+        // Acción del doble toque: en la franja, abrir la pantalla de
+        // tiradas; en la cima, voltearla. El volteo no cambia el modo del
+        // mazo; la siguiente navegación repone su orientación (SPEC 14)
+        const applyDeckDoubleTap = (target) => {
+          // Durante la salida o el barajado no hay pantalla estable
+          if (isExiting.value || isShuffling.value) return;
+          if (target === 'strip') {
+            activeScreen.value = 'spreads';
+            return;
+          }
+          if (target !== 'card' || !topCard.value) return;
+          faceUp.value = !faceUp.value;
+        };
+
+        // Registra un toque válido: sobre el mismo objetivo que el pendiente
+        // dispara la acción; sobre otro (o sin pendiente) abre la ventana
+        const registerDeckTap = (target) => {
+          if (!target) {
+            clearPendingDeckTap();
+            return;
+          }
+          if (pendingDeckTap.value === target) {
+            clearPendingDeckTap();
+            applyDeckDoubleTap(target);
+            return;
+          }
+          pendingDeckTap.value = target;
+          clearTimeout(deckTapTimer);
+          deckTapTimer = setTimeout(() => {
+            pendingDeckTap.value = null;
+            deckTapTimer = null;
+          }, 300);
+        };
+
+        const onDeckPointerDown = (event) => {
+          // Solo con la pantalla del mazo activa y el botón principal
+          if (activeScreen.value !== 'deck' || event.button !== 0) return;
+          // Un segundo puntero invalida el toque en curso (multitáctil)
+          if (deckTapPointer) {
+            deckTapPointer.isCanceled = true;
+            clearPendingDeckTap();
+          }
+          deckTapPointer = {
+            id: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            isCanceled: !event.isPrimary,
+          };
+        };
+
+        const onDeckPointerMove = (event) => {
+          if (!deckTapPointer || event.pointerId !== deckTapPointer.id) return;
+          // Superar la tolerancia (~10 px) convierte el gesto en arrastre:
+          // deja de ser un toque y descarta el pendiente
+          if (Math.hypot(event.clientX - deckTapPointer.x,
+                         event.clientY - deckTapPointer.y) > 10) {
+            deckTapPointer.isCanceled = true;
+            clearPendingDeckTap();
+          }
+        };
+
+        const onDeckPointerUp = (event) => {
+          if (!deckTapPointer || event.pointerId !== deckTapPointer.id) return;
+          const wasCanceled = deckTapPointer.isCanceled;
+          deckTapPointer = null;
+          if (wasCanceled || activeScreen.value !== 'deck') return;
+          registerDeckTap(findDeckTapTarget(event.clientX, event.clientY));
+        };
+
+        const onDeckPointerCancel = (event) => {
+          if (!deckTapPointer || event.pointerId !== deckTapPointer.id) return;
+          deckTapPointer = null;
+          clearPendingDeckTap();
+        };
+
+        // Cambiar de pantalla descarta el doble toque a medias
+        watch(activeScreen, () => clearPendingDeckTap());
+
         onMounted(() => {
           // Medimos el ancho real de la carta para calcular el umbral del gesto;
           // lo repetimos al redimensionar la ventana (la carta escala con ella)
@@ -2296,7 +2456,16 @@
           // pulsación larga del barajado no debe abrirlo
           pointerRef.value.addEventListener('contextmenu', (event) => event.preventDefault());
 
-          // Inicializamos interact en el elemento del puntero: el único arrastrable
+          // Toques de la pantalla del mazo (SPEC 14): se escucha en el
+          // contenedor para incluir la carta y el puntero que la cubre
+          const appRef = document.getElementById('app');
+          appRef.addEventListener('pointerdown', onDeckPointerDown);
+          appRef.addEventListener('pointermove', onDeckPointerMove);
+          appRef.addEventListener('pointerup', onDeckPointerUp);
+          appRef.addEventListener('pointercancel', onDeckPointerCancel);
+
+          // Inicializamos interact en el elemento del puntero: el puntero y
+          // la cima de la carta son los dos arrastrables (SPEC 14)
           const pointerInteract = interact(pointerRef.value);
 
           // Barajado: el conteo de armado (2000 ms de pulsación sin moverse)
@@ -2320,12 +2489,15 @@
               isArmed.value = false;
             });
 
-          pointerInteract.draggable({
-            // Sin inercia: al soltar, el puntero regresa al centro de inmediato
-            // y la transición tipo resorte de .pointer anima ese regreso.
+          // Opciones compartidas por los dos arrastrables (SPEC 14): el
+          // puntero y la cima de la carta. Sin inercia: al soltar, el gesto
+          // termina de inmediato y la transición del elemento anima el
+          // regreso. `dragSource` recuerda de dónde nació el gesto.
+          const dragOptions = {
             listeners: {
               start(event) {
-                // Al tocar/hacer clic sobre el puntero
+                if (isDragging.value) return; // otro arrastre en curso (multitáctil)
+                dragSource.value = event.target === pointerRef.value ? 'pointer' : 'card';
                 isDragging.value = true;
               },
               move(event) {
@@ -2356,6 +2528,9 @@
                 }
               },
               end(event) {
+                // El origen del gesto ya no importa: la carta y el puntero
+                // vuelven a su estado de reposo al final
+                dragSource.value = null;
                 // Barajado: el `up`/`cancel` de interact ya limpió el conteo y
                 // apagó el círculo; se repite aquí (idempotente). Armado y
                 // soltar sin moverse no completa nada: la dirección es null
@@ -2376,13 +2551,13 @@
 
                 // Modo barajado: el ciclo en vivo termina al soltar y se
                 // aplica el barajado real (Fisher-Yates) al mazo restante
-                // (la cima actual incluida); la nueva cima aparece con el
-                // dorso, como toda carta que entra en el mazo (SPEC 04)
+                // (la cima actual incluida); la nueva cima sigue el modo
+                // del mazo (SPEC 14)
                 if (isShuffling.value) {
                   clearInterval(shuffleInterval);
                   isShuffling.value = false;
                   shuffle(deck.value); // el orden real del mazo restante
-                  faceUp.value = false; // la nueva cima, con el dorso
+                  faceUp.value = deckFaceUp.value;
                 }
 
                 // Mientras la cima anterior sale de pantalla, se ignoran
@@ -2410,38 +2585,42 @@
                   // completa nada (un mazo puede tener menos cartas que
                   // posiciones)
                   outgoingCard.value = deck.value[0]; // la carta que se coloca
+                  outgoingFaceUp.value = faceUp.value; // sale como se estaba viendo
                   // Copia de la carta: sale del mazo y la tirada guarda su
                   // propia copia, sin compartir el objeto de la definición
                   activePosition.value.card = { ...deck.value.shift(), faceUp: faceUp.value };
-                  faceUp.value = false; // la nueva cima aparece con el dorso
+                  faceUp.value = deckFaceUp.value; // la nueva cima sigue el modo (SPEC 14)
                   isExiting.value = true;
                   exitOffset.value = { x: 0, y: -(window.innerHeight + cardHeight.value) };
                 } else if (side === 'left' && deck.value.length > 0) {
                   // Gesto izquierda: la cima pasa al fondo del mazo y la
-                  // siguiente ocupa la cima con el dorso; la carta saliente
-                  // sigue su camino hacia afuera por la izquierda. Con el
-                  // mazo agotado no hay carta que avanzar
+                  // siguiente ocupa la cima con la orientación del modo; la
+                  // carta saliente sigue su camino hacia afuera por la
+                  // izquierda. Con el mazo agotado no hay carta que avanzar
                   outgoingCard.value = deck.value[0]; // la carta que se avanza
+                  outgoingFaceUp.value = faceUp.value; // sale como se estaba viendo
                   deck.value.push(deck.value.shift());
-                  faceUp.value = false;
+                  faceUp.value = deckFaceUp.value;
                   isExiting.value = true;
                   exitOffset.value = { x: -(window.innerWidth + cardWidth.value), y: 0 };
                 } else if (side === 'right' && deck.value.length > 0) {
                   // Gesto derecha: la carta del fondo del mazo pasa a ocupar
                   // la cima (rotación inversa: navegación hacia atrás, espejo
-                  // del gesto izquierda). La saliente se voltea al dorso
-                  // mientras sale por la derecha (toda carta que entra en el
-                  // mazo queda boca abajo) y la nueva cima aparece con el dorso.
+                  // del gesto izquierda). La saliente sale como se estaba
+                  // viendo y la nueva cima sigue el modo del mazo (SPEC 14).
                   // Con el mazo agotado no hay carta que retroceder
                   outgoingCard.value = deck.value[0]; // la carta que se estaba viendo
+                  outgoingFaceUp.value = faceUp.value; // sale como se estaba viendo
                   deck.value.unshift(deck.value.pop());
-                  faceUp.value = false;
+                  faceUp.value = deckFaceUp.value;
                   isExiting.value = true;
                   exitOffset.value = { x: window.innerWidth + cardWidth.value, y: 0 };
                 } else if (side === 'bottom') {
-                  // Gesto abajo: alterna entre dorso y cara (el volteo del
-                  // antiguo gesto derecha, reasignado al eje vertical)
-                  faceUp.value = !faceUp.value;
+                  // Gesto abajo: alterna el modo del mazo entre dorsos y
+                  // caras (SPEC 14); la cima toma la orientación nueva y el
+                  // resto de cartas la siguen al pasar
+                  deckFaceUp.value = !deckFaceUp.value;
+                  faceUp.value = deckFaceUp.value;
                 }
                 // En cualquier caso, el puntero vuelve a su posición de
                 // reposo, el origen de coordenadas (0, 0).
@@ -2450,20 +2629,33 @@
                 pointerY.value = 0;
               }
             }
-          });
+          };
+
+          pointerInteract.draggable(dragOptions);
+          // La cima de la carta también se arrastra directamente (SPEC 14):
+          // izquierda, derecha y arriba; el puntero se queda en reposo y la
+          // zona de coordenadas y la iluminación siguen el gesto
+          interact(cardRef.value).draggable(dragOptions);
         });
 
         return {
           pointerRef,
           cardRef,
+          stripRef,
           pointerX,
           pointerY,
           isDragging,
+          dragSource,
+          pointerOffsetX,
+          pointerOffsetY,
           coordinateX,
           coordinateY,
           deck,
           faceUp,
+          deckFaceUp,
           topCard,
+          nextCard,
+          underCard,
           isCounting,
           isArmed,
           isShuffling,

@@ -113,6 +113,10 @@ Convenciones:
 - **Sí:** semicírculo a la mitad de cada lado de la pantalla como indicador de dirección cardinal, en lugar del brillo interior del borde de la cima previsto (petición del usuario durante el Paso 4: el brillo no se apreciaba al arrastrar la carta; unifica el lenguaje visual con los cuadrantes de esquina).
 - **Sí:** `nombreSaliente` también en el gesto arriba (colocar en la tirada): la saliente muestra la carta que se estaba viendo mientras se voltea al dorso (mismo artefacto del texto de la nueva cima, visible al colocar boca arriba).
 
+## Nota de specs posteriores
+
+- **SPEC 14 (`14-gestos-navegacion-mazo.md`) revisa los gestos de esta pantalla:** el gesto abajo deja de alternar el volteo de la cima y pasa a alternar el mazo entero entre caras y dorsos; el volteo de la cima pasa al doble toque sobre la carta. La regla «toda carta que entra en el mazo queda boca abajo» pasa a «entra con la orientación del modo del mazo» (`deckFaceUp`). Además, la carta se puede arrastrar directamente (izquierda, derecha y arriba) sin usar el puntero.
+
 ## Qué **no** está en este spec
 
 - Acciones de esquina al soltar (navegación entre pantallas, administración, información contextual, escape/volver) e iconos accionables con vista previa.
