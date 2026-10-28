@@ -799,20 +799,21 @@
          El dorso de la siguiente se asoma cuando la cima acompaña
          al puntero hacia la izquierda; en reposo queda oculta. -->
     <div class="stack">
-      <!-- Carta siguiente (deck[1]): asoma debajo al deslizar la cima. En
-           modo caras (SPEC 14) muestra su cara, igual que la cima. -->
+      <!-- Carta que asoma debajo de la cima: la siguiente del mazo en reposo
+           y durante el arrastre, y la nueva cima mientras la saliente se
+           desliza fuera (SPEC 14). En modo caras muestra su cara. -->
       <div
         class="card next-card"
-        :style="{ transform: `rotateY(${deckFaceUp && nextCard ? 180 : 0}deg)` }">
+        :style="{ transform: `rotateY(${deckFaceUp && underCard ? 180 : 0}deg)` }">
         <div class="back">
           <img v-if="deckBackImage" :src="deckBackImage" class="card-image" alt="" @error="hideFailedImage" />
         </div>
-        <div v-if="nextCard" class="face">
+        <div v-if="underCard" class="face">
           <div class="face-text">
-            <span v-if="nextCard.symbol" class="card-symbol">{{ nextCard.symbol }}</span>
-            <span class="card-name">{{ nextCard.name }}</span>
+            <span v-if="underCard.symbol" class="card-symbol">{{ underCard.symbol }}</span>
+            <span class="card-name">{{ underCard.name }}</span>
           </div>
-          <img v-if="getCardImageUrl(nextCard)" :src="getCardImageUrl(nextCard)" class="card-image" alt="" @error="hideFailedImage" />
+          <img v-if="getCardImageUrl(underCard)" :src="getCardImageUrl(underCard)" class="card-image" alt="" @error="hideFailedImage" />
         </div>
       </div>
 
@@ -2064,6 +2065,11 @@
         // nueva cima
         const outgoingFaceUp = ref(false);
 
+        // Carta que asoma debajo de la cima visible: durante la salida es la
+        // nueva cima (la visible es la saliente deslizándose); en reposo y
+        // durante el arrastre, la siguiente del mazo
+        const underCard = computed(() => (isExiting.value ? topCard.value : nextCard.value));
+
         // Desactiva la transición un instante para recolocar la cima en el
         // centro sin que se la vea regresar (ya está fuera de pantalla)
         const noTransition = ref(false);
@@ -2649,6 +2655,7 @@
           deckFaceUp,
           topCard,
           nextCard,
+          underCard,
           isCounting,
           isArmed,
           isShuffling,
