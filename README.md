@@ -31,11 +31,13 @@ Baraja de tarot virtual.
 ## Pantalla del mazo
 - Se ve el diseño del dorso de la carta que está encima del mazo activo.
 	- El mazo activo por default son las 78 cartas pero podría luego configurarse para que sea un subconjunto (arcanos mayores, arcanos menores, personalizados).
-- El mazo se manipula mediante gestos.
+- El mazo se manipula mediante gestos, arrastrando la carta o el puntero.
 	- Si el usuario desliza la carta a la izquierda, ésta pasa al fondo del mazo y la siguiente pasa a ocupar la cima.
 	- Si el usuario desliza la carta a la derecha, la carta del fondo del mazo pasa a ocupar la cima.
 	- Si el usuario desliza la carta hacia arriba, se coloca en la siguiente posición de la tirada activa. La siguiente carta pasa a ocupar la cima del mazo.
-	- Si el usuario desliza la carta hacia abajo, se muestra la cara de la carta.
+	- Si el usuario desliza el puntero hacia abajo, el mazo alterna entre mostrar las caras y los dorsos de sus cartas. Las cartas ya colocadas en la tirada no cambian.
+	- Un doble toque sobre la carta muestra su cara; otro doble toque, su dorso.
+	- Un doble toque sobre la franja superior abre la pantalla de la tirada.
 	- Si el usuario mantiene pulsado el puntero, un círculo a su alrededor crece durante 2 segundos hasta completarse y titilar: si lo suelta sin mover no ocurre nada, pero si lo mueve en cualquier dirección la carta de la cima va cambiando en vivo hasta que lo suelta y el mazo queda barajado.
 - Puntero
 	- El puntero flota en el centro de la pantalla.
