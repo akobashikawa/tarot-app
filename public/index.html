@@ -2183,17 +2183,21 @@
         });
 
         // Grados de rotación Y de la carta. En reposo: 0 con el dorso, 180
-        // con la cara. En dirección cardinal hacia abajo, la carta se va
-        // volteando progresivamente hacia el lado contrario (umbral = giro
-        // completo); hacia esquina no se voltea (la cima queda neutra)
+        // con la cara. En dirección cardinal hacia abajo, la cima se va
+        // volteando progresivamente hacia la orientación opuesta a la del
+        // modo del mazo (umbral = giro completo): al soltar se aplica el
+        // modo, así que la carta termina justo en el destino. Hacia esquina
+        // no se voltea (la cima queda neutra)
         const flipAngle = computed(() => {
           // La saliente conserva la orientación que tenía al iniciar la
           // salida (SPEC 14): no hereda la de la nueva cima
           if (isExiting.value) return outgoingFaceUp.value ? 180 : 0;
           const gesture = direction.value;
           if (gesture && gesture.kind === 'cardinal' && gesture.side === 'bottom') {
-            const progress = Math.min(pointerY.value / thresholdY.value, 1);
-            return faceUp.value ? 180 - progress * 180 : progress * 180;
+            const progress = Math.min(Math.max(pointerY.value / thresholdY.value, 0), 1);
+            const currentAngle = faceUp.value ? 180 : 0;
+            const targetAngle = deckFaceUp.value ? 0 : 180;
+            return currentAngle + (targetAngle - currentAngle) * progress;
           }
           return faceUp.value ? 180 : 0;
         });
@@ -2455,9 +2459,11 @@
                   isExiting.value = true;
                   exitOffset.value = { x: window.innerWidth + cardWidth.value, y: 0 };
                 } else if (side === 'bottom') {
-                  // Gesto abajo: alterna entre dorso y cara (el volteo del
-                  // antiguo gesto derecha, reasignado al eje vertical)
-                  faceUp.value = !faceUp.value;
+                  // Gesto abajo: alterna el modo del mazo entre dorsos y
+                  // caras (SPEC 14); la cima toma la orientación nueva y el
+                  // resto de cartas la siguen al pasar
+                  deckFaceUp.value = !deckFaceUp.value;
+                  faceUp.value = deckFaceUp.value;
                 }
                 // En cualquier caso, el puntero vuelve a su posición de
                 // reposo, el origen de coordenadas (0, 0).
