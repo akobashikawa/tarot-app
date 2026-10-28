@@ -1124,6 +1124,11 @@
     // dígitos y guiones.
     const DECK_ID_PATTERN = /^[a-z0-9-]+$/;
 
+    // Mazo por default al arrancar (SPEC 12): el único id de mazo que queda
+    // en la lógica. Por HTTP se carga decks/rws/deck.json; si no se puede,
+    // se mantiene el mazo incrustado (la baraja francesa)
+    const DEFAULT_DECK_ID = 'rws';
+
     const isNonEmptyString = (value) => typeof value === 'string' && value.trim() !== '';
 
     // Nombre de archivo simple: sin separadores de ruta ni «..»; el código
@@ -1234,6 +1239,22 @@
       }
     };
 
+    // Carga un mazo externo por id: decks/[id]/deck.json, validado con el
+    // id de la carpeta (expectedId) y registrado solo si es válido. Un
+    // fallo de red, de JSON o de contrato no registra nada.
+    const loadDeck = async (id) => {
+      if (!DECK_ID_PATTERN.test(id)) {
+        throw new Error(`id de mazo inválido: "${id}"`);
+      }
+      const response = await fetch(`decks/${id}/deck.json`);
+      if (!response.ok) {
+        throw new Error(`no se pudo leer decks/${id}/deck.json (${response.status})`);
+      }
+      const deck = parseDeck(await response.text(), id);
+      registerDeck(deck);
+      return deck;
+    };
+
     // Definiciones de tiradas (fuente de verdad, en el código). `card` no
     // forma parte de la definición: es estado de la tirada activa. La
     // ubicación de la tirada es absoluta (centrada en la vista) y la de
@@ -1315,19 +1336,6 @@
 
         // Referencia al elemento DOM de la carta (para medir su ancho)
         const cardRef = ref(null);
-
-        // Intentar cargar deck.json por fetch al montar (con fallback al mazo incrustado)
-        onMounted(async () => {
-          try {
-            const response = await fetch('decks/rws/deck.json');
-            if (response.ok) {
-              const rwsDeck = await response.json();
-              registerDeck(rwsDeck);
-            }
-          } catch (err) {
-            // Silencioso: usa el mazo incrustado si falla (ej. open file://)
-          }
-        });
 
         // Mazo activo (SPEC 09/12): id del mazo en uso; el estado de juego
         // y las imágenes de sus cartas y de su reverso se derivan de él
@@ -1949,6 +1957,54 @@
           defaultSpreadId.value = selectedSpreadId.value;
           changeSpread(defaultSpreadId.value);
         };
+
+        // Activa un mazo ya registrado solo si la partida no fue
+        // manipulada: tirada vacía y sin gesto en curso (SPEC 12). Repone
+        // el mazo en juego desde la definición para que las cartas vengan
+        // del mazo nuevo; el barajado y los volteos nunca tocan la
+        // definición, así que el orden arranca completo.
+        const activateDeck = (deckDefinition) => {
+          const isSpreadEmpty = spread.value.positions.every((position) => position.card === null);
+          const isGestureInProgress = isDragging.value || isCounting.value || isArmed.value ||
+            isShuffling.value || isExiting.value;
+          if (!isSpreadEmpty || isGestureInProgress) return false;
+          currentDeckId.value = deckDefinition.id;
+          deck.value = [...currentDeck.value.cards];
+          faceUp.value = false;
+          return true;
+        };
+
+        // Id pedido por ?deck=<id> (gancho de desarrollo, SPEC 12): si
+        // falta o está vacío se usa el default; si no cumple el patrón se
+        // avisa y se usa el default. No hay descubrimiento ni manifiesto.
+        const getRequestedDeckId = () => {
+          const requestedId = new URLSearchParams(window.location.search).get('deck');
+          if (!requestedId) return DEFAULT_DECK_ID;
+          if (!DECK_ID_PATTERN.test(requestedId)) {
+            console.warn(`?deck="${requestedId}" no es un id válido; se usa "${DEFAULT_DECK_ID}".`);
+            return DEFAULT_DECK_ID;
+          }
+          return requestedId;
+        };
+
+        // Arranque del mazo (SPEC 12): un mazo ya registrado (p. ej. el
+        // incrustado con ?deck=french) se activa sin fetch; uno externo se
+        // carga, se valida y se registra. Ante cualquier error se avisa y
+        // se mantiene el mazo activo anterior.
+        onMounted(async () => {
+          const requestedId = getRequestedDeckId();
+          try {
+            const registeredDeck = availableDecks.value.find((candidateDeck) => candidateDeck.id === requestedId);
+            if (registeredDeck) {
+              activateDeck(registeredDeck);
+              return;
+            }
+            const loadedDeck = await loadDeck(requestedId);
+            activateDeck(loadedDeck);
+          } catch (err) {
+            console.warn(`No se pudo cargar el mazo "${requestedId}"; se mantiene el mazo activo.`, err);
+          }
+        });
 
         // Grados de rotación Y de la carta. En reposo: 0 con el dorso, 180
         // con la cara. En dirección cardinal hacia abajo, la carta se va
