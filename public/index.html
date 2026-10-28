@@ -1001,9 +1001,97 @@
       ...SUITS.flatMap(suit => NUMBERS.map(number => `${suit} ${number}`)),
     ];
 
-    // Mazos disponibles (SPEC 09): cada mazo define su id, nombre,
-    // descripción, imagen de reverso compartida (backImage) y sus cartas.
-    // Las imágenes se buscan en public/decks/[id]/img/[archivo].
+    // ===== Contrato y carga de mazos (SPEC 12) =====
+
+    // El código solo conoce la forma de un mazo, no sus palos, rangos ni
+    // tipo: cualquier mazo que cumpla el contrato se consume como dato.
+    // El id viaja a rutas (decks/[id]/…), así que solo admite minúsculas,
+    // dígitos y guiones.
+    const DECK_ID_PATTERN = /^[a-z0-9-]+$/;
+
+    const isNonEmptyString = (value) => typeof value === 'string' && value.trim() !== '';
+
+    // Nombre de archivo simple: sin separadores de ruta ni «..»; el código
+    // compone la carpeta (decks/[id]/img/) por su cuenta
+    const isSimpleFileName = (value) =>
+      isNonEmptyString(value) && !value.includes('/') && !value.includes('\\') && !value.includes('..');
+
+    // Valida el contrato de mazo y devuelve la lista de errores (vacía si
+    // es válido). `expectedId` exige que el id coincida con la carpeta de
+    // la que se cargó el mazo. No normaliza ni completa datos: solo
+    // comprueba la forma y conserva lo que el mazo declara.
+    const validateDeck = (deck, expectedId = null) => {
+      if (!deck || typeof deck !== 'object' || Array.isArray(deck)) {
+        return ['el mazo debe ser un objeto'];
+      }
+      const errors = [];
+      if (!isNonEmptyString(deck.id) || !DECK_ID_PATTERN.test(deck.id)) {
+        errors.push('id ausente o con formato inválido (^[a-z0-9-]+$)');
+      } else if (expectedId !== null && deck.id !== expectedId) {
+        errors.push(`el id "${deck.id}" no coincide con la carpeta "${expectedId}"`);
+      }
+      if (!isNonEmptyString(deck.name)) {
+        errors.push('name ausente o vacío');
+      }
+      if (deck.description !== undefined && typeof deck.description !== 'string') {
+        errors.push('description debe ser un string');
+      }
+      if (deck.backImage !== undefined && !isSimpleFileName(deck.backImage)) {
+        errors.push('backImage debe ser un nombre de archivo simple');
+      }
+      if (!Array.isArray(deck.cards) || deck.cards.length === 0) {
+        errors.push('cards debe ser un array no vacío');
+        return errors;
+      }
+      const cardIds = new Set();
+      deck.cards.forEach((card, index) => {
+        const label = `cards[${index}]`;
+        if (!card || typeof card !== 'object' || Array.isArray(card)) {
+          errors.push(`${label} debe ser un objeto`);
+          return;
+        }
+        if (!isNonEmptyString(card.id)) {
+          errors.push(`${label}.id ausente o vacío`);
+        } else if (cardIds.has(card.id)) {
+          errors.push(`${label}.id "${card.id}" duplicado`);
+        } else {
+          cardIds.add(card.id);
+        }
+        if (!isNonEmptyString(card.name)) {
+          errors.push(`${label}.name ausente o vacío`);
+        }
+        if (card.description !== undefined && typeof card.description !== 'string') {
+          errors.push(`${label}.description debe ser un string`);
+        }
+        if (card.image !== undefined && !isSimpleFileName(card.image)) {
+          errors.push(`${label}.image debe ser un nombre de archivo simple`);
+        }
+        if (card.symbol !== undefined && !isNonEmptyString(card.symbol)) {
+          errors.push(`${label}.symbol debe ser un string no vacío`);
+        }
+      });
+      return errors;
+    };
+
+    // Punto único de parseo: acepta el texto JSON (deck.json o el bloque
+    // incrustado) o un objeto ya parseado, lo valida y lo devuelve; lanza
+    // Error con el detalle si no cumple el contrato
+    const parseDeck = (raw, expectedId = null) => {
+      let deck = raw;
+      if (typeof raw === 'string') {
+        try {
+          deck = JSON.parse(raw);
+        } catch (err) {
+          throw new Error(`JSON inválido: ${err.message}`);
+        }
+      }
+      const errors = validateDeck(deck, expectedId);
+      if (errors.length > 0) {
+        throw new Error(`Mazo inválido: ${errors.join('; ')}`);
+      }
+      return deck;
+    };
+
     const AVAILABLE_DECKS = [
       {
         id: 'rws',
@@ -1016,6 +1104,20 @@
         cards: DECK.map((name) => ({ name })),
       },
     ];
+
+    // Mazos conocidos por la app (SPEC 09/12), como lista reactiva
+    // compartida por el cargador y la vista
+    const availableDecks = ref([...AVAILABLE_DECKS]);
+
+    // Registra un mazo ya validado: reemplaza el de su id o lo inserta
+    const registerDeck = (deck) => {
+      const deckIndex = availableDecks.value.findIndex((candidateDeck) => candidateDeck.id === deck.id);
+      if (deckIndex === -1) {
+        availableDecks.value.push(deck);
+      } else {
+        availableDecks.value[deckIndex] = deck;
+      }
+    };
 
     // Traduce el nombre de una carta de DECK a su archivo de imagen:
     // mayores → major_NN.png; menores → [swords|wands|cups|pents]_NN.png,
@@ -1123,8 +1225,8 @@
         // Referencia al elemento DOM de la carta (para medir su ancho)
         const cardRef = ref(null);
 
-        // Lista reactiva de mazos disponibles (SPEC 09)
-        const availableDecks = ref([...AVAILABLE_DECKS]);
+        // Lista reactiva de mazos disponibles (SPEC 09): vive fuera del
+        // setup para que el cargador genérico (SPEC 12) pueda registrarlos
 
         // Intentar cargar deck.json por fetch al montar (con fallback a AVAILABLE_DECKS)
         onMounted(async () => {
@@ -1132,12 +1234,7 @@
             const response = await fetch('decks/rws/deck.json');
             if (response.ok) {
               const rwsDeck = await response.json();
-              const deckIndex = availableDecks.value.findIndex((candidateDeck) => candidateDeck.id === rwsDeck.id);
-              if (deckIndex !== -1) {
-                availableDecks.value[deckIndex] = rwsDeck;
-              } else {
-                availableDecks.value.push(rwsDeck);
-              }
+              registerDeck(rwsDeck);
             }
           } catch (err) {
             // Silencioso: usa el mazo incrustado si falla (ej. open file://)
