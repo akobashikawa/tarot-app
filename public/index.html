@@ -186,8 +186,9 @@
     }
 
     /* Franja superior: vista reducida de la tirada activa, superpuesta a la
-       carta (como la zona de coordenadas inferior). Solo visual en esta
-       fase: los huecos no son interactivos. */
+       carta (como la zona de coordenadas inferior). El doble toque en la
+       franja abre la pantalla de tiradas (SPEC 14); a cambio, la banda
+       bloquea el inicio del arrastre de carta que quede debajo. */
     .spread-strip {
       position: fixed;
       top: 0;
@@ -203,7 +204,9 @@
       background: rgba(26, 26, 36, 0.5); /* mismo fondo tenue que la zona inferior */
       user-select: none;
       z-index: 20;
-      pointer-events: none; /* no interfiere con el puntero ni sus arrastres */
+      /* Doble toque sin zoom ni retardo del navegador en móvil (SPEC 14) */
+      touch-action: manipulation;
+      cursor: pointer;
     }
 
     /* Lienzo de la tirada dentro de la franja: las posiciones se colocan
@@ -859,7 +862,7 @@
          carta (como la zona de coordenadas inferior). La ubicación de la
          tirada es absoluta (centrada en la franja) y la de cada posición
          relativa a ella, en anchos de hueco. -->
-    <div class="spread-strip" :class="{ 'compact': isStripCompact }">
+    <div ref="stripRef" class="spread-strip" :class="{ 'compact': isStripCompact }">
       <div class="spread-view" :style="stripViewStyle">
         <!-- Cada hueco se coloca según su ubicación relativa a la tirada;
              el de la posición activa (primera sin carta) queda resaltado -->
@@ -1468,6 +1471,10 @@
 
         // Referencia al elemento DOM de la carta (para medir su ancho)
         const cardRef = ref(null);
+
+        // Referencia a la franja superior: el doble toque en ella abre la
+        // pantalla de tiradas (SPEC 14)
+        const stripRef = ref(null);
 
         // Mazo activo (SPEC 09/12): id del mazo en uso; el estado de juego
         // y las imágenes de sus cartas y de su reverso se derivan de él
@@ -2333,20 +2340,27 @@
           pendingDeckTap.value = null;
         };
 
-        // Objetivo del toque por coordenadas: la cima, incluido el puntero
-        // que la cubre en el centro (misma caja que la carta)
+        // Objetivo del toque por coordenadas: la franja superior (prioridad,
+        // está sobre la carta) o la cima, incluido el puntero que la cubre
         const findDeckTapTarget = (x, y) => {
-          if (!cardRef.value) return null;
-          const rect = cardRef.value.getBoundingClientRect();
-          if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return 'card';
+          const isInside = (rect) => x >= rect.left && x <= rect.right &&
+                                  y >= rect.top && y <= rect.bottom;
+          if (stripRef.value && isInside(stripRef.value.getBoundingClientRect())) return 'strip';
+          if (cardRef.value && isInside(cardRef.value.getBoundingClientRect())) return 'card';
           return null;
         };
 
-        // Acción del doble toque: voltear la cima. No cambia el modo del
+        // Acción del doble toque: en la franja, abrir la pantalla de
+        // tiradas; en la cima, voltearla. El volteo no cambia el modo del
         // mazo; la siguiente navegación repone su orientación (SPEC 14)
         const applyDeckDoubleTap = (target) => {
-          if (target !== 'card') return;
-          if (!topCard.value || isExiting.value || isShuffling.value) return;
+          // Durante la salida o el barajado no hay pantalla estable
+          if (isExiting.value || isShuffling.value) return;
+          if (target === 'strip') {
+            activeScreen.value = 'spreads';
+            return;
+          }
+          if (target !== 'card' || !topCard.value) return;
           faceUp.value = !faceUp.value;
         };
 
@@ -2621,6 +2635,7 @@
         return {
           pointerRef,
           cardRef,
+          stripRef,
           pointerX,
           pointerY,
           isDragging,
