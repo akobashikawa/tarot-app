@@ -1,6 +1,6 @@
 # SPEC 13 — Carga genérica de tiradas y definición incrustada
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 03, SPEC 08, SPEC 10, SPEC 12
 > **Fecha:** 2026-10-27
 > **Objetivo:** Convertir la app en un consumidor genérico de tiradas: cualquier tirada que cumpla el contrato se carga desde `public/spreads/[spreadId].json` sin tocar código, y las dos definiciones actuales (`three-cards` y `celtic-cross`) pasan a ser dato junto al mazo incrustado, en lugar de constantes en el script principal.

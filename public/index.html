@@ -1255,13 +1255,102 @@
       return deck;
     };
 
-    // Definiciones de tiradas (fuente de verdad, en el código). `card` no
-    // forma parte de la definición: es estado de la tirada activa. La
-    // ubicación de la tirada es absoluta (centrada en la vista) y la de
-    // cada posición relativa a ella, en anchos de hueco (x: -1.1 queda 1.1
-    // huecos a la izquierda del centro de la tirada). `rotation` en grados:
-    // 0 es la carta vertical; 90 la cruzada horizontal.
-    const SPREADS = [
+    // ===== Contrato y carga de tiradas (SPEC 13) =====
+
+    // El código solo conoce la forma de una tirada, no sus posiciones ni su
+    // tipo: cualquier tirada que cumpla el contrato se consume como dato.
+    // El id viaja a rutas (spreads/[id].json), así que solo admite minúsculas,
+    // dígitos y guiones.
+    const SPREAD_ID_PATTERN = /^[a-z0-9-]+$/;
+
+    // Tirada por default al arrancar (SPEC 13): el único id de tirada que
+    // queda en la lógica. Por HTTP se carga spreads/celtic-cross.json; si no
+    // se puede, se mantiene la tirada incrustada.
+    const DEFAULT_SPREAD_ID = 'celtic-cross';
+
+    // Valida el contrato de tirada y devuelve la lista de errores (vacía si
+    // es válida). `expectedId` exige que el id coincida con el archivo del
+    // que se cargó la tirada. No normaliza ni completa datos: solo comprueba
+    // la forma y conserva lo que la tirada declara.
+    const validateSpread = (spread, expectedId = null) => {
+      if (!spread || typeof spread !== 'object' || Array.isArray(spread)) {
+        return ['la tirada debe ser un objeto'];
+      }
+      const errors = [];
+      if (!isNonEmptyString(spread.id) || !SPREAD_ID_PATTERN.test(spread.id)) {
+        errors.push('id ausente o con formato inválido (^[a-z0-9-]+$)');
+      } else if (expectedId !== null && spread.id !== expectedId) {
+        errors.push(`el id "${spread.id}" no coincide con el archivo "${expectedId}"`);
+      }
+      if (!isNonEmptyString(spread.name)) {
+        errors.push('name ausente o vacío');
+      }
+      if (spread.description !== undefined && typeof spread.description !== 'string') {
+        errors.push('description debe ser un string');
+      }
+      if (!spread.location || typeof spread.location !== 'object' || Array.isArray(spread.location)) {
+        errors.push('location debe ser un objeto');
+      } else {
+        if (typeof spread.location.x !== 'number' || typeof spread.location.y !== 'number') {
+          errors.push('location.x y location.y deben ser números');
+        }
+      }
+      if (!Array.isArray(spread.positions) || spread.positions.length === 0) {
+        errors.push('positions debe ser un array no vacío');
+        return errors;
+      }
+      const positionIds = new Set();
+      spread.positions.forEach((position, index) => {
+        const label = `positions[${index}]`;
+        if (!position || typeof position !== 'object' || Array.isArray(position)) {
+          errors.push(`${label} debe ser un objeto`);
+          return;
+        }
+        if (!isNonEmptyString(position.name)) {
+          errors.push(`${label}.name ausente o vacío`);
+        }
+        if (!position.location || typeof position.location !== 'object' || Array.isArray(position.location)) {
+          errors.push(`${label}.location debe ser un objeto`);
+        } else {
+          if (typeof position.location.x !== 'number' || typeof position.location.y !== 'number') {
+            errors.push(`${label}.location.x y ${label}.location.y deben ser números`);
+          }
+        }
+        if (typeof position.rotation !== 'number') {
+          errors.push(`${label}.rotation debe ser un número`);
+        }
+        if (positionIds.has(position.name)) {
+          errors.push(`${label}.name "${position.name}" duplicado`);
+        } else {
+          positionIds.add(position.name);
+        }
+      });
+      return errors;
+    };
+
+    // Punto único de parseo: acepta el texto JSON o un objeto ya parseado, lo
+    // valida y lo devuelve; lanza Error con el detalle si no cumple el
+    // contrato.
+    const parseSpread = (raw, expectedId = null) => {
+      let spread = raw;
+      if (typeof raw === 'string') {
+        try {
+          spread = JSON.parse(raw);
+        } catch (err) {
+          throw new Error(`JSON inválido: ${err.message}`);
+        }
+      }
+      const errors = validateSpread(spread, expectedId);
+      if (errors.length > 0) {
+        throw new Error(`Tirada inválida: ${errors.join('; ')}`);
+      }
+      return spread;
+    };
+
+    // Definiciones embebidas (respaldo offline, paralelo a built-in-deck).
+    // Las mismas que antes vivían en el array estático SPREADS; ahora también
+    // existen como JSON en public/spreads/[id].json.
+    const embeddedSpreads = [
       {
         id: 'three-cards',
         name: 'TRES CARTAS',
@@ -1270,9 +1359,9 @@
         // 3: FUTURO); las ubicaciones los reparten en la fila: PRESENTE al
         // centro, PASADO a la izquierda y FUTURO a la derecha
         positions: [
-          { name: 'PRESENTE', location: { x:  0.0, y: 0 }, rotation: 0 },
+          { name: 'PRESENTE', location: { x: 0.0, y: 0 }, rotation: 0 },
           { name: 'PASADO',   location: { x: -1.1, y: 0 }, rotation: 0 },
-          { name: 'FUTURO',   location: { x:  1.1, y: 0 }, rotation: 0 },
+          { name: 'FUTURO',   location: { x: 1.1, y: 0 }, rotation: 0 },
         ],
       },
       {
@@ -1298,15 +1387,46 @@
       },
     ];
 
+    // Tiradas conocidas por la app (SPEC 08/13), como lista reactiva
+    // compartida por el cargador y la vista. El respaldo embebido queda
+    // activo hasta que el arranque active otra tirada.
+    const availableSpreads = ref(embeddedSpreads.map(parseSpread));
+
+    // Registra una tirada ya validada: reemplaza la de su id o la inserta
+    const registerSpread = (spread) => {
+      const spreadIndex = availableSpreads.value.findIndex((candidateSpread) => candidateSpread.id === spread.id);
+      if (spreadIndex === -1) {
+        availableSpreads.value.push(spread);
+      } else {
+        availableSpreads.value[spreadIndex] = spread;
+      }
+    };
+
+    // Carga una tirada externa por id: spreads/[id].json, validado con el
+    // id del archivo (expectedId) y registrado solo si es válido. Un fallo
+    // de red, de JSON o de contrato no registra nada.
+    const loadSpread = async (id) => {
+      if (!SPREAD_ID_PATTERN.test(id)) {
+        throw new Error(`id de tirada inválido: "${id}"`);
+      }
+      const response = await fetch(`spreads/${id}.json`);
+      if (!response.ok) {
+        throw new Error(`no se pudo leer spreads/${id}.json (${response.status})`);
+      }
+      const spread = parseSpread(await response.text(), id);
+      registerSpread(spread);
+      return spread;
+    };
+
     // Elección persistida: solo el id de la definición (SPEC 08). La
     // lectura de localStorage se conecta en el paso de persistencia; por
     // ahora la tirada inicial es la cruz celta.
     const DEFAULT_SPREAD_STORAGE_KEY = 'tarot:default-spread:v1';
-    const INITIAL_DEFAULT_SPREAD = 'celtic-cross';
+    const INITIAL_DEFAULT_SPREAD = DEFAULT_SPREAD_ID;
 
     // Definición de una tirada por id; si el id no existe, la inicial
     const getSpreadDefinition = (id) =>
-      SPREADS.find((spread) => spread.id === id) ?? SPREADS[0];
+      availableSpreads.value.find((spread) => spread.id === id) ?? availableSpreads.value[0];
 
     // Copia de una tirada para el estado: las posiciones parten vacías
     // (card: null) y se van llenando al colocar cartas del mazo
@@ -1418,7 +1538,7 @@
         // Administrador de tiradas (SPEC 08): lista de definiciones y fila
         // seleccionada para la vista JSON. La selección no cambia la tirada
         // activa: eso lo hará «Usar como default» en su paso
-        const spreads = SPREADS;
+        const spreads = availableSpreads;
         const selectedSpreadId = ref(defaultSpreadId.value);
         const selectedSpread = computed(() => getSpreadDefinition(selectedSpreadId.value));
         // JSON de la DEFINICIÓN, no de la tirada activa: no incluye cartas
@@ -1974,6 +2094,19 @@
           return true;
         };
 
+        // Activa una tirada ya registrada solo si la partida no fue
+        // manipulada: tirada vacía y sin gesto en curso (SPEC 13). Reinpone
+        // la tirada desde la definición para que quede vacía; la colocación
+        // de cartas y el barajado nunca tocan la definición.
+        const activateSpread = (spreadDefinition) => {
+          const isSpreadEmpty = spread.value.positions.every((position) => position.card === null);
+          const isGestureInProgress = isDragging.value || isCounting.value || isArmed.value ||
+            isShuffling.value || isExiting.value;
+          if (!isSpreadEmpty || isGestureInProgress) return false;
+          changeSpread(spreadDefinition.id);
+          return true;
+        };
+
         // Id pedido por ?deck=<id> (gancho de desarrollo, SPEC 12): si
         // falta o está vacío se usa el default; si no cumple el patrón se
         // avisa y se usa el default. No hay descubrimiento ni manifiesto.
@@ -1983,6 +2116,19 @@
           if (!DECK_ID_PATTERN.test(requestedId)) {
             console.warn(`?deck="${requestedId}" no es un id válido; se usa "${DEFAULT_DECK_ID}".`);
             return DEFAULT_DECK_ID;
+          }
+          return requestedId;
+        };
+
+        // Id pedido por ?spread=<id> (gancho de desarrollo, SPEC 13): si
+        // falta o está vacío se usa el default; si no cumple el patrón se
+        // avisa y se usa el default. No hay descubrimiento ni manifiesto.
+        const getRequestedSpreadId = () => {
+          const requestedId = new URLSearchParams(window.location.search).get('spread');
+          if (!requestedId) return DEFAULT_SPREAD_ID;
+          if (!SPREAD_ID_PATTERN.test(requestedId)) {
+            console.warn(`?spread="${requestedId}" no es un id válido; se usa "${DEFAULT_SPREAD_ID}".`);
+            return DEFAULT_SPREAD_ID;
           }
           return requestedId;
         };
@@ -2003,6 +2149,25 @@
             activateDeck(loadedDeck);
           } catch (err) {
             console.warn(`No se pudo cargar el mazo "${requestedId}"; se mantiene el mazo activo.`, err);
+          }
+        });
+
+        // Arranque de la tirada (SPEC 13): una tirada ya registrada (p. ej. el
+        // incrustado con ?spread=three-cards) se activa sin fetch; una externa
+        // se carga, se valida y se registra. Ante cualquier error se avisa y
+        // se mantiene la tirada activa anterior.
+        onMounted(async () => {
+          const requestedId = getRequestedSpreadId();
+          try {
+            const registeredSpread = availableSpreads.value.find((candidateSpread) => candidateSpread.id === requestedId);
+            if (registeredSpread) {
+              activateSpread(registeredSpread);
+              return;
+            }
+            const loadedSpread = await loadSpread(requestedId);
+            activateSpread(loadedSpread);
+          } catch (err) {
+            console.warn(`No se pudo cargar la tirada "${requestedId}"; se mantiene la tirada activa.`, err);
           }
         });
 

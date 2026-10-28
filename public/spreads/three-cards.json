@@ -1,0 +1,10 @@
+{
+  "id": "three-cards",
+  "name": "TRES CARTAS",
+  "location": { "x": 0, "y": 0 },
+  "positions": [
+    { "name": "PRESENTE", "location": { "x": 0.0, "y": 0 }, "rotation": 0 },
+    { "name": "PASADO",   "location": { "x": -1.1, "y": 0 }, "rotation": 0 },
+    { "name": "FUTURO",   "location": { "x": 1.1, "y": 0 }, "rotation": 0 }
+  ]
+}

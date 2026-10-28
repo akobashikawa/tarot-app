@@ -1,0 +1,17 @@
+{
+  "id": "celtic-cross",
+  "name": "CRUZ CELTA",
+  "location": { "x": 0, "y": 0 },
+  "positions": [
+    { "name": "CORAZON",     "location": { "x":  0.0, "y":  0.0 }, "rotation": 0 },
+    { "name": "CRUZ",        "location": { "x":  0.0, "y":  0.0 }, "rotation": 90 },
+    { "name": "BASE",        "location": { "x":  0.0, "y":  2.0 }, "rotation": 0 },
+    { "name": "PASADO",      "location": { "x": -1.4, "y":  0.0 }, "rotation": 0 },
+    { "name": "CORONA",      "location": { "x":  0.0, "y": -2.0 }, "rotation": 0 },
+    { "name": "FUTURO",      "location": { "x":  1.4, "y":  0.0 }, "rotation": 0 },
+    { "name": "CONSULTANTE", "location": { "x":  3.3, "y":  3.0 }, "rotation": 0 },
+    { "name": "AMBIENTE",    "location": { "x":  3.3, "y":  1.0 }, "rotation": 0 },
+    { "name": "DESEO",       "location": { "x":  3.3, "y": -1.0 }, "rotation": 0 },
+    { "name": "RESULTADO",   "location": { "x":  3.3, "y": -3.0 }, "rotation": 0 }
+  ]
+}
