@@ -760,8 +760,8 @@
         <!-- La cara muestra la carta que sale de pantalla mientras isExiting
              (la que se estaba viendo), no el texto de la nueva cima -->
         <div class="face">
-          <img v-if="getCardImageUrl(isExiting ? outgoingName : topCard)" :src="getCardImageUrl(isExiting ? outgoingName : topCard)" class="card-image" alt="" @error="hideFailedImage" />
-          {{ isExiting ? outgoingName : topCard }}
+          <img v-if="getCardImageUrl(isExiting ? outgoingCard : topCard)" :src="getCardImageUrl(isExiting ? outgoingCard : topCard)" class="card-image" alt="" @error="hideFailedImage" />
+          {{ (isExiting ? outgoingCard : topCard)?.name }}
         </div>
       </div>
     </div>
@@ -807,8 +807,8 @@
             :class="{ 'face-up': position.card.faceUp }"
             :style="{ transform: `rotate(${position.rotation}deg)` }">
             <img
-              v-if="position.card.faceUp && getCardImageUrl(position.card.name)"
-              :src="getCardImageUrl(position.card.name)"
+              v-if="position.card.faceUp && getCardImageUrl(position.card)"
+              :src="getCardImageUrl(position.card)"
               class="card-image"
               alt=""
               @error="hideFailedImage" />
@@ -844,7 +844,7 @@
 
     <!-- Zona fija inferior: coordenadas del puntero, carta en la cima y
          estado de la tirada, en tiempo real -->
-    <div class="coordinates">({{ coordinateX }}, {{ coordinateY }}) · {{ topCard }} · {{ spreadStatus }}</div>
+    <div class="coordinates">({{ coordinateX }}, {{ coordinateY }}) · {{ topCard?.name }} · {{ spreadStatus }}</div>
 
     <!-- ===== Pantalla de tiradas (SPEC 06) ===== -->
 
@@ -911,8 +911,8 @@
                 </div>
                 <div class="face">
                   <img
-                    v-if="getCardImageUrl(position.card.name)"
-                    :src="getCardImageUrl(position.card.name)"
+                    v-if="getCardImageUrl(position.card)"
+                    :src="getCardImageUrl(position.card)"
                     class="card-image"
                     alt=""
                     @error="hideFailedImage" />
@@ -980,26 +980,74 @@
   <!-- Interact.js vía CDN -->
   <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
 
+  <!-- Mazo incrustado (SPEC 12): un mazo completo como dato, con la misma
+       forma que deck.json. Se parsea y valida al arrancar con parseDeck; por
+       eso funciona también por file://, sin fetch. Es la baraja francesa de
+       52 cartas sin imágenes: el palo y el rango se dibujan con Unicode. -->
+  <script type="application/json" id="built-in-deck">
+{
+  "id": "french",
+  "name": "Baraja francesa",
+  "description": "Baraja de 52 cartas sin imágenes; los palos y las figuras se dibujan con caracteres Unicode.",
+  "cards": [
+    { "id": "hearts_01", "name": "CORAZONES AS", "symbol": "♥ A" },
+    { "id": "hearts_02", "name": "CORAZONES 2", "symbol": "♥ 2" },
+    { "id": "hearts_03", "name": "CORAZONES 3", "symbol": "♥ 3" },
+    { "id": "hearts_04", "name": "CORAZONES 4", "symbol": "♥ 4" },
+    { "id": "hearts_05", "name": "CORAZONES 5", "symbol": "♥ 5" },
+    { "id": "hearts_06", "name": "CORAZONES 6", "symbol": "♥ 6" },
+    { "id": "hearts_07", "name": "CORAZONES 7", "symbol": "♥ 7" },
+    { "id": "hearts_08", "name": "CORAZONES 8", "symbol": "♥ 8" },
+    { "id": "hearts_09", "name": "CORAZONES 9", "symbol": "♥ 9" },
+    { "id": "hearts_10", "name": "CORAZONES 10", "symbol": "♥ 10" },
+    { "id": "hearts_11", "name": "CORAZONES JOTA", "symbol": "♥ J" },
+    { "id": "hearts_12", "name": "CORAZONES REINA", "symbol": "♥ Q" },
+    { "id": "hearts_13", "name": "CORAZONES REY", "symbol": "♥ K" },
+    { "id": "diamonds_01", "name": "DIAMANTES AS", "symbol": "♦ A" },
+    { "id": "diamonds_02", "name": "DIAMANTES 2", "symbol": "♦ 2" },
+    { "id": "diamonds_03", "name": "DIAMANTES 3", "symbol": "♦ 3" },
+    { "id": "diamonds_04", "name": "DIAMANTES 4", "symbol": "♦ 4" },
+    { "id": "diamonds_05", "name": "DIAMANTES 5", "symbol": "♦ 5" },
+    { "id": "diamonds_06", "name": "DIAMANTES 6", "symbol": "♦ 6" },
+    { "id": "diamonds_07", "name": "DIAMANTES 7", "symbol": "♦ 7" },
+    { "id": "diamonds_08", "name": "DIAMANTES 8", "symbol": "♦ 8" },
+    { "id": "diamonds_09", "name": "DIAMANTES 9", "symbol": "♦ 9" },
+    { "id": "diamonds_10", "name": "DIAMANTES 10", "symbol": "♦ 10" },
+    { "id": "diamonds_11", "name": "DIAMANTES JOTA", "symbol": "♦ J" },
+    { "id": "diamonds_12", "name": "DIAMANTES REINA", "symbol": "♦ Q" },
+    { "id": "diamonds_13", "name": "DIAMANTES REY", "symbol": "♦ K" },
+    { "id": "clubs_01", "name": "TRÉBOLES AS", "symbol": "♣ A" },
+    { "id": "clubs_02", "name": "TRÉBOLES 2", "symbol": "♣ 2" },
+    { "id": "clubs_03", "name": "TRÉBOLES 3", "symbol": "♣ 3" },
+    { "id": "clubs_04", "name": "TRÉBOLES 4", "symbol": "♣ 4" },
+    { "id": "clubs_05", "name": "TRÉBOLES 5", "symbol": "♣ 5" },
+    { "id": "clubs_06", "name": "TRÉBOLES 6", "symbol": "♣ 6" },
+    { "id": "clubs_07", "name": "TRÉBOLES 7", "symbol": "♣ 7" },
+    { "id": "clubs_08", "name": "TRÉBOLES 8", "symbol": "♣ 8" },
+    { "id": "clubs_09", "name": "TRÉBOLES 9", "symbol": "♣ 9" },
+    { "id": "clubs_10", "name": "TRÉBOLES 10", "symbol": "♣ 10" },
+    { "id": "clubs_11", "name": "TRÉBOLES JOTA", "symbol": "♣ J" },
+    { "id": "clubs_12", "name": "TRÉBOLES REINA", "symbol": "♣ Q" },
+    { "id": "clubs_13", "name": "TRÉBOLES REY", "symbol": "♣ K" },
+    { "id": "spades_01", "name": "PICAS AS", "symbol": "♠ A" },
+    { "id": "spades_02", "name": "PICAS 2", "symbol": "♠ 2" },
+    { "id": "spades_03", "name": "PICAS 3", "symbol": "♠ 3" },
+    { "id": "spades_04", "name": "PICAS 4", "symbol": "♠ 4" },
+    { "id": "spades_05", "name": "PICAS 5", "symbol": "♠ 5" },
+    { "id": "spades_06", "name": "PICAS 6", "symbol": "♠ 6" },
+    { "id": "spades_07", "name": "PICAS 7", "symbol": "♠ 7" },
+    { "id": "spades_08", "name": "PICAS 8", "symbol": "♠ 8" },
+    { "id": "spades_09", "name": "PICAS 9", "symbol": "♠ 9" },
+    { "id": "spades_10", "name": "PICAS 10", "symbol": "♠ 10" },
+    { "id": "spades_11", "name": "PICAS JOTA", "symbol": "♠ J" },
+    { "id": "spades_12", "name": "PICAS REINA", "symbol": "♠ Q" },
+    { "id": "spades_13", "name": "PICAS REY", "symbol": "♠ K" }
+  ]
+}
+  </script>
+
   <script>
     const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
-
-    // Nombres de las 78 cartas; la cara muestra el nombre como texto centrado
-    const MAJOR_ARCANA_NAMES = [
-      '0: EL LOCO', 'I: EL MAGO', 'II: LA SACERDOTISA', 'III: LA EMPERATRIZ',
-      'IV: EL EMPERADOR', 'V: EL SUMO SACERDOTE', 'VI: LOS ENAMORADOS', 'VII: EL CARRO',
-      'VIII: LA JUSTICIA', 'IX: EL ERMITAÑO', 'X: LA RUEDA DE LA FORTUNA',
-      'XI: LA FUERZA', 'XII: EL COLGADO', 'XIII: LA MUERTE', 'XIV: LA TEMPLANZA',
-      'XV: EL DIABLO', 'XVI: LA TORRE', 'XVII: LA ESTRELLA', 'XVIII: LA LUNA',
-      'XIX: EL SOL', 'XX: EL JUICIO', 'XXI: EL MUNDO',
-    ];
-    const SUITS = ['ESPADAS', 'BASTOS', 'COPAS', 'OROS'];
-    const NUMBERS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10',
-                     'PAJE', 'CABALLO', 'REINA', 'REY'];
-    // 22 mayores + 4 palos × 14 menores: 'ESPADAS 1' … 'OROS REY'
-    const DECK = [
-      ...MAJOR_ARCANA_NAMES,
-      ...SUITS.flatMap(suit => NUMBERS.map(number => `${suit} ${number}`)),
-    ];
 
     // ===== Contrato y carga de mazos (SPEC 12) =====
 
@@ -1092,22 +1140,22 @@
       return deck;
     };
 
-    const AVAILABLE_DECKS = [
-      {
-        id: 'rws',
-        name: 'Rider-Waite-Smith',
-        description: 'El mazo clásico de 78 cartas de Rider-Waite-Smith.',
-        backImage: 'back-03.png',
-        // Las cartas reutilizan los nombres de DECK y sus imágenes se
-        // derivan del nombre (major_00.png, cups_01.png, …), así que no
-        // se enumeran una por una aquí.
-        cards: DECK.map((name) => ({ name })),
-      },
-    ];
+    // Mazo incrustado (SPEC 12): se lee del bloque JSON de la propia página
+    // y pasa por el mismo parseo y validación que un deck.json externo. Un
+    // bloque inválido es un error de desarrollo y detiene el arranque.
+    const builtInDeck = (() => {
+      const raw = document.getElementById('built-in-deck')?.textContent ?? '';
+      try {
+        return parseDeck(raw);
+      } catch (err) {
+        throw new Error(`Mazo incrustado inválido: ${err.message}`);
+      }
+    })();
 
     // Mazos conocidos por la app (SPEC 09/12), como lista reactiva
-    // compartida por el cargador y la vista
-    const availableDecks = ref([...AVAILABLE_DECKS]);
+    // compartida por el cargador y la vista; el incrustado es el respaldo
+    // y el mazo activo hasta que se cargue otro (paso de arranque)
+    const availableDecks = ref([builtInDeck]);
 
     // Registra un mazo ya validado: reemplaza el de su id o lo inserta
     const registerDeck = (deck) => {
@@ -1117,30 +1165,6 @@
       } else {
         availableDecks.value[deckIndex] = deck;
       }
-    };
-
-    // Traduce el nombre de una carta de DECK a su archivo de imagen:
-    // mayores → major_NN.png; menores → [swords|wands|cups|pents]_NN.png,
-    // con 01-10 para los números y 11-14 para PAJE/CABALLO/REINA/REY.
-    // Devuelve null si el nombre no se reconoce.
-    const getCardImageFilename = (cardName) => {
-      const majorIndex = MAJOR_ARCANA_NAMES.indexOf(cardName);
-      if (majorIndex !== -1) {
-        return `major_${String(majorIndex).padStart(2, '0')}.png`;
-      }
-      const parts = cardName.split(' ');
-      const suit = parts[0];
-      const number = parts.slice(1).join(' ');
-      const suitFilenames = { ESPADAS: 'swords', BASTOS: 'wands', COPAS: 'cups', OROS: 'pents' };
-      const numberFilenames = {
-        '1': '01', '2': '02', '3': '03', '4': '04', '5': '05',
-        '6': '06', '7': '07', '8': '08', '9': '09', '10': '10',
-        'PAJE': '11', 'CABALLO': '12', 'REINA': '13', 'REY': '14',
-      };
-      const suitFilename = suitFilenames[suit];
-      const numberFilename = numberFilenames[number];
-      if (!suitFilename || !numberFilename) return null;
-      return `${suitFilename}_${numberFilename}.png`;
     };
 
     // Definiciones de tiradas (fuente de verdad, en el código). `card` no
@@ -1225,10 +1249,7 @@
         // Referencia al elemento DOM de la carta (para medir su ancho)
         const cardRef = ref(null);
 
-        // Lista reactiva de mazos disponibles (SPEC 09): vive fuera del
-        // setup para que el cargador genérico (SPEC 12) pueda registrarlos
-
-        // Intentar cargar deck.json por fetch al montar (con fallback a AVAILABLE_DECKS)
+        // Intentar cargar deck.json por fetch al montar (con fallback al mazo incrustado)
         onMounted(async () => {
           try {
             const response = await fetch('decks/rws/deck.json');
@@ -1241,9 +1262,9 @@
           }
         });
 
-        // Mazo activo (SPEC 09): id del mazo en uso; las imágenes de sus
-        // cartas y de su reverso se resuelven a partir de él
-        const currentDeckId = ref(AVAILABLE_DECKS[0].id);
+        // Mazo activo (SPEC 09/12): id del mazo en uso; el estado de juego
+        // y las imágenes de sus cartas y de su reverso se derivan de él
+        const currentDeckId = ref(builtInDeck.id);
         // Definición del mazo activo; si el id no existe, el primero
         const currentDeck = computed(() =>
           availableDecks.value.find((deck) => deck.id === currentDeckId.value) ?? availableDecks.value[0]);
@@ -1252,16 +1273,13 @@
           currentDeck.value.backImage
             ? `decks/${currentDeck.value.id}/img/${currentDeck.value.backImage}`
             : null);
-        // Ruta de la imagen de una carta por su nombre; null si el mazo no
-        // tiene imagen para esa carta (la vista cae al texto/gradiente).
-        // Prioriza el campo `image` de la definición del mazo (deck.json) y,
-        // si no está, deriva el archivo del nombre (major_00.png, cups_01.png…)
-        const getCardImageUrl = (cardName) => {
-          const definedImage = (currentDeck.value.cards ?? [])
-            .find((card) => card.name === cardName)?.image;
-          const filename = definedImage ?? getCardImageFilename(cardName);
-          if (!filename) return null;
-          return `decks/${currentDeck.value.id}/img/${filename}`;
+        // Ruta de la imagen de una carta según el campo `image` de la
+        // definición del mazo; null si la carta no declara imagen (la vista
+        // cae al símbolo/nombre y al degradado). No se derivan archivos ni
+        // se busca por nombre: cada mazo declara sus imágenes (SPEC 12)
+        const getCardImageUrl = (card) => {
+          if (!card || !card.image) return null;
+          return `decks/${currentDeck.value.id}/img/${card.image}`;
         };
         // Si la imagen no carga (archivo ausente), se oculta y deja ver el
         // texto o el degradado de fondo como fallback
@@ -1281,12 +1299,15 @@
         const coordinateX = computed(() => Math.round(pointerX.value));
         const coordinateY = computed(() => Math.round(pointerY.value));
 
-        // Mazo: la cima es deck[0]; avanzar mueve la cima al fondo (ciclo infinito)
-        const deck = ref([...DECK]);
+        // Mazo en juego: copia del array de cartas del mazo activo (cartas
+        // completas, no nombres). La cima es deck[0]; avanzar mueve la cima
+        // al fondo (ciclo infinito). Barajar reordena esta copia, nunca la
+        // definición de currentDeck (SPEC 12)
+        const deck = ref([...currentDeck.value.cards]);
         // ¿Se muestra la cara de la carta en la cima? (false = dorso)
         const faceUp = ref(false);
-        // Carta en la cima del mazo
-        const topCard = computed(() => deck.value[0]);
+        // Carta en la cima del mazo (objeto carta); null con el mazo vacío
+        const topCard = computed(() => deck.value[0] ?? null);
 
         // Barajado por presión larga (SPEC 05): la dimensión temporal de
         // los gestos. Conteando = pulsado: el círculo crece del diámetro
@@ -1315,7 +1336,8 @@
         // al arrancar. La lectura de localStorage llega en su paso.
         const defaultSpreadId = ref(INITIAL_DEFAULT_SPREAD);
         // Tirada activa: copia reactiva de la definición por default; cada
-        // posición guarda la carta colocada, { name, faceUp }, o null
+        // posición guarda la carta colocada (copia completa de la carta con
+        // su orientación, { ...card, faceUp }) o null
         const spread = ref(copySpread(getSpreadDefinition(defaultSpreadId.value)));
 
         // Administrador de tiradas (SPEC 08): lista de definiciones y fila
@@ -1602,10 +1624,9 @@
           // viendo (cara si estaba boca arriba, dorso si no); con el mazo
           // vacío no hay carta que colocar
           if (deck.value.length === 0) return;
-          position.card = {
-            name: deck.value.shift(), // sale del mazo: el mazo encoge
-            faceUp: faceUp.value,
-          };
+          // Copia de la carta: colocarla y voltearla no mutan la definición
+          // del mazo, solo la copia que vive en la tirada (SPEC 12)
+          position.card = { ...deck.value.shift(), faceUp: faceUp.value };
           faceUp.value = false; // la nueva cima aparece con el dorso
         };
 
@@ -1805,10 +1826,10 @@
         const isExiting = ref(false);
         // px, fuera de pantalla: x negativa (izquierda), x positiva (derecha), y negativa (arriba)
         const exitOffset = ref({ x: 0, y: 0 });
-        // Nombre de la cima que sale de pantalla: mientras sale de pantalla, la
-        // cara de la saliente renderiza este nombre (la carta que se
-        // estaba viendo) y no el de la nueva cima
-        const outgoingName = ref('');
+        // Carta de la cima que sale de pantalla: mientras sale, la cara de
+        // la saliente renderiza esta carta (la que se estaba viendo) y no
+        // la nueva cima (SPEC 12: el estado usa cartas completas)
+        const outgoingCard = ref(null);
 
         // Desactiva la transición un instante para recolocar la cima en el
         // centro sin que se la vea regresar (ya está fuera de pantalla)
@@ -1833,7 +1854,7 @@
           isShuffling.value = false;
           selectedPosition.value = null; // la nueva tirada tiene nuevas
           // posiciones: la selección anterior queda sin efecto
-          deck.value = [...DECK];
+          deck.value = [...currentDeck.value.cards];
           faceUp.value = false;
           pointerX.value = 0;
           pointerY.value = 0;
@@ -1845,7 +1866,7 @@
           noTransition.value = true;
           isExiting.value = false;
           exitOffset.value = { x: 0, y: 0 };
-          outgoingName.value = '';
+          outgoingCard.value = null;
           nextTick(() => {
             if (cardRef.value) void cardRef.value.offsetHeight;
             noTransition.value = false;
@@ -2096,11 +2117,10 @@
                   // de la tirada con la cara si estaba boca arriba o el dorso
                   // si estaba boca abajo; la carta sale del mazo (no pasa al
                   // fondo) y sigue su camino hacia afuera por arriba
-                  outgoingName.value = deck.value[0]; // la carta que se coloca
-                  activePosition.value.card = {
-                    name: deck.value.shift(),
-                    faceUp: faceUp.value,
-                  };
+                  outgoingCard.value = deck.value[0]; // la carta que se coloca
+                  // Copia de la carta: sale del mazo y la tirada guarda su
+                  // propia copia, sin compartir el objeto de la definición
+                  activePosition.value.card = { ...deck.value.shift(), faceUp: faceUp.value };
                   faceUp.value = false; // la nueva cima aparece con el dorso
                   isExiting.value = true;
                   exitOffset.value = { x: 0, y: -(window.innerHeight + cardHeight.value) };
@@ -2108,7 +2128,7 @@
                   // Gesto izquierda: la cima pasa al fondo del mazo y la
                   // siguiente ocupa la cima con el dorso; la carta saliente
                   // sigue su camino hacia afuera por la izquierda
-                  outgoingName.value = deck.value[0]; // la carta que se avanza
+                  outgoingCard.value = deck.value[0]; // la carta que se avanza
                   deck.value.push(deck.value.shift());
                   faceUp.value = false;
                   isExiting.value = true;
@@ -2119,7 +2139,7 @@
                   // del gesto izquierda). La saliente se voltea al dorso
                   // mientras sale por la derecha (toda carta que entra en el
                   // mazo queda boca abajo) y la nueva cima aparece con el dorso
-                  outgoingName.value = deck.value[0]; // la carta que se estaba viendo
+                  outgoingCard.value = deck.value[0]; // la carta que se estaba viendo
                   deck.value.unshift(deck.value.pop());
                   faceUp.value = false;
                   isExiting.value = true;
@@ -2177,7 +2197,7 @@
           onPointerMove,
           onPointerUp,
           isExiting,
-          outgoingName,
+          outgoingCard,
           direction,
           litSide,
           litCorner,
