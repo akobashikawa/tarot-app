@@ -1,6 +1,6 @@
 # PLAN — Administrador general y preferencias persistentes (SPEC 15)
 
-> **Estado:** En curso · pasos 1–8 completados; pasos 9–10 pendientes
+> **Estado:** En curso · pasos 1–9 completados; paso 10 pendiente
 > **Rama:** `spec-15-administrador-general`
 > **Spec:** [`specs/15-administrador-general.md`](specs/15-administrador-general.md)
 > **Última actualización:** 2026-11-09
@@ -36,7 +36,7 @@ las franjas y persistir esas preferencias en `localStorage`.
 | 6 | Pestaña «Ajustes» y visibilidad | Completada | `d700916` |
 | 7 | Selección, confirmación y reinicio | Completada | `d6b0833` |
 | 8 | Auditoría de persistencia | Completada | `docs: auditar persistencia (paso 8)` |
-| 9 | Documentación | Pendiente | — |
+| 9 | Documentación | Completada | `docs: actualizar documentación (paso 9)` |
 | 10 | Verificación final y cierre | Pendiente | — |
 
 ## Convenciones de trabajo
@@ -398,29 +398,49 @@ las franjas y persistir esas preferencias en `localStorage`.
 
 ### Tareas
 
-- [ ] Actualizar `README.md`:
-  - [ ] Describir el administrador general y sus pestañas.
-  - [ ] Documentar la persistencia de mazo, tirada, default y franjas.
-  - [ ] Explicar las entradas por esquina y botón.
-  - [ ] Explicar la restauración de valores por defecto.
-- [ ] Actualizar `AGENTS.md`:
-  - [ ] Comportamiento actual del administrador.
-  - [ ] Clave `tarot:settings:v1` y qué se persiste.
-  - [ ] Alcance de SPEC 15 y límites frente a SPEC 16.
-- [ ] Verificar que la documentación describe lo implementado y no promete
+- [x] Actualizar `README.md`:
+  - [x] Describir el administrador general y sus pestañas.
+  - [x] Documentar la persistencia de mazo, tirada, default y franjas.
+  - [x] Explicar las entradas por esquina y botón.
+  - [x] Explicar la restauración de valores por defecto.
+- [x] Actualizar `AGENTS.md`:
+  - [x] Comportamiento actual del administrador.
+  - [x] Clave `tarot:settings:v1` y qué se persiste.
+  - [x] Alcance de SPEC 15 y límites frente a SPEC 16.
+- [x] Verificar que la documentación describe lo implementado y no promete
       funciones de SPEC 16.
-- [ ] Revisar que se mantienen las convenciones de identificadores y textos.
-- [ ] Probar el recorrido completo por HTTP y por `file://`.
+- [x] Revisar que se mantienen las convenciones de identificadores y textos.
+- [x] Probar el recorrido completo por HTTP y por `file://`.
 
 ### Prueba manual
 
-- [ ] Recorrer las tres pantallas y las tres pestañas por HTTP.
-- [ ] Recorrer las tres pantallas y las tres pestañas por `file://`.
-- [ ] Comprobar que el README y AGENTS coinciden con el comportamiento real.
+- [x] Recorrer las tres pantallas y las tres pestañas por HTTP.
+- [x] Recorrer las tres pantallas y las tres pestañas por `file://`.
+- [x] Comprobar que el README y AGENTS coinciden con el comportamiento real.
+
+### Resultado
+
+- `README.md` describe el administrador actual, sus tres pestañas, la
+  persistencia y la restauración, y deja SPEC 16 y posteriores como pendientes.
+- `AGENTS.md` describe el comportamiento actual de SPEC 01–15, la carga de
+  mazos/tiradas, el administrador, `tarot:settings:v1`, la ruta de reinicio y
+  los límites frente a SPEC 16.
+- Se eliminaron las afirmaciones obsoletas de que la app no usaba
+  `localStorage` y del fallback en memoria de SPEC 08.
+- HTTP: se recorrieron Mazos (`french` + `rws`), Tiradas (`three-cards` +
+  `celtic-cross`) y Ajustes.
+- `file://`: arranca con la baraja francesa incrustada y las tiradas
+  incrustadas; «Cargar por id» muestra el error inline de `fetch` y no cambia
+  el recurso activo; restaurar vuelve a la baraja francesa y a `celtic-cross`.
+  En el navegador de prueba `localStorage` funcionó por `file://`; si el
+  navegador lo bloquea, la app muestra el aviso de Ajustes.
+- Sin errores de JavaScript. En `file://` los únicos avisos son los `fetch`
+  bloqueados por CORS al intentar cargar recursos externos, esperados en ese
+  protocolo.
 
 ### Commit
 
-- [ ] Commit del paso 9 con la documentación actualizada.
+- [x] `docs: actualizar documentación de SPEC 15 (paso 9)`
 
 ## Fase 10 — Verificación final y cierre
 
