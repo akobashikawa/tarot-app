@@ -1,0 +1,513 @@
+# PLAN — Administrador general y preferencias persistentes (SPEC 15)
+
+> **Estado:** En curso · pasos 1–7 completados; pasos 8–10 pendientes
+> **Rama:** `spec-15-administrador-general`
+> **Spec:** [`specs/15-administrador-general.md`](specs/15-administrador-general.md)
+> **Última actualización:** 2026-11-09
+
+Las tareas completadas se marcan con `- [x]`; las pendientes, con `- [ ]`.
+
+## Objetivo
+
+Convertir el administrador de tiradas en un administrador general con pestañas
+para elegir mazo y tirada, cargar recursos por id, alternar la visibilidad de
+las franjas y persistir esas preferencias en `localStorage`.
+
+## Resultado esperado
+
+- Una pantalla de administrador con pestañas «Mazos», «Tiradas» y «Ajustes».
+- Mazo y tirada activos restaurados al recargar, con fallback documentado.
+- Tirada por defecto independiente de la activa.
+- Visibilidad persistente de la zona de coordenadas y de la franja superior.
+- Confirmación antes de reiniciar la partida desde el administrador.
+- Sin persistir la partida, el zoom, el scroll, el puntero ni la pestaña abierta.
+- Documentación de producto y de comportamiento actual actualizada.
+
+## Estado actual
+
+| Fase | Contenido | Estado | Commit |
+| --- | --- | --- | --- |
+| 0 | Preparación y decisiones | Completada | `ffdaf38`, `7fd6de0` |
+| 1 | Preferencias y almacenamiento | Completada | `f06339b` |
+| 2 | Arranque con preferencias | Completada | `e805616` |
+| 3 | Pantalla del administrador y pestañas | Completada | `828d763` |
+| 4 | Pestaña «Mazos» | Completada | `2dd59f8` |
+| 5 | Pestaña «Tiradas» | Completada | `ee0def4` |
+| 6 | Pestaña «Ajustes» y visibilidad | Completada | `d700916` |
+| 7 | Selección, confirmación y reinicio | Completada | `d6b0833` |
+| 8 | Auditoría de persistencia | Pendiente | — |
+| 9 | Documentación | Pendiente | — |
+| 10 | Verificación final y cierre | Pendiente | — |
+
+## Convenciones de trabajo
+
+- Implementar un paso, probarlo en el navegador, mostrar resumen y diff, y
+  pausar antes de continuar.
+- Mantener un commit por paso, con mensajes en español y prefijo `feat:`,
+  `fix:` o `docs:`.
+- No hay toolchain, bundler, lint ni tests automatizados: abrir
+  `public/index.html` o servirlo por HTTP y probar manualmente.
+- Usar `python3 -m http.server 8765 --directory public` para las pruebas por
+  HTTP; probar también `file://` en los pasos que lo requieran.
+- Identificadores en inglés; comentarios, textos de interfaz y datos visibles
+  en español.
+- No modificar `specs/.spec-config.yml`.
+- No implementar en SPEC 15 la creación, edición, duplicación, borrado,
+  importación o exportación de mazos/tiradas; eso pertenece a SPEC 16.
+
+## Fase 0 — Preparación y decisiones
+
+### Tareas
+
+- [x] Revisar y aprobar SPEC 15.
+- [x] Separar SPEC 15 (selección, administración y persistencia) de SPEC 16
+      (creación, edición, duplicación, importación y exportación).
+- [x] Confirmar las decisiones de diseño:
+  - [x] Una sola pantalla `'admin'` con pestañas.
+  - [x] Entrada por esquina inferior derecha y por botón «⚙ Admin».
+  - [x] Persistencia en `tarot:settings:v1` con solo ids y booleanos.
+  - [x] Confirmación solo cuando hay cartas colocadas.
+  - [x] Tirada activa y tirada por defecto coexisten.
+  - [x] «Cargar por id» registra y selecciona sin activar.
+- [x] Documentar el contexto técnico en `KNOWLEDGE.md` y las lecciones en
+      `LESSONS.md`.
+- [x] Crear la rama `spec-15-administrador-general`.
+- [x] Verificar que no se modifica `specs/.spec-config.yml`.
+
+### Prueba manual
+
+- [x] La spec aprobada contiene alcance, modelo de datos, plan, criterios,
+      decisiones y riesgos.
+- [x] Las decisiones acordadas con el usuario quedan reflejadas en la spec.
+
+## Fase 1 — Preferencias y almacenamiento (Paso 1)
+
+### Tareas
+
+- [x] Añadir `SETTINGS_STORAGE_KEY = 'tarot:settings:v1'`.
+- [x] Añadir `DEFAULT_SETTINGS` con `version`, `activeDeckId`,
+      `activeSpreadId`, `defaultSpreadId`, `showCoordinates` y
+      `showSpreadStrip`.
+- [x] Implementar `readSettings()`:
+  - [x] Validar JSON y forma del objeto.
+  - [x] Aceptar solo `version === 1`.
+  - [x] Validar ids con `DECK_ID_PATTERN` y `SPREAD_ID_PATTERN`.
+  - [x] Validar los booleanos.
+  - [x] Devolver siempre un objeto completo con defaults ante cualquier error.
+- [x] Implementar `writeSettings(patch)`:
+  - [x] Fusionar el parche con `storedSettings`.
+  - [x] Escribir con `version: 1` dentro de `try/catch`.
+  - [x] Marcar `storageAvailable = false` y avisar si falla.
+  - [x] Conservar el parche en memoria para la sesión.
+- [x] Implementar `clearSettings()`:
+  - [x] Eliminar la clave.
+  - [x] Restablecer la copia en memoria a los defaults.
+  - [x] Gestionar el fallo de `localStorage`.
+- [x] Inicializar `defaultSpreadId`, `showCoordinates` y `showSpreadStrip`
+      desde las preferencias.
+- [x] Eliminar la constante muerta `DEFAULT_SPREAD_STORAGE_KEY`.
+- [x] Exponer `storageAvailable` para la pestaña «Ajustes».
+
+### Prueba manual
+
+- [x] Escribir la clave a mano, recargar y comprobar los valores aplicados.
+- [x] Corromper el JSON y recargar: vuelven los defaults sin romper la app.
+- [x] Guardar una versión distinta y comprobar que se ignoran los valores.
+- [x] Bloquear `localStorage` y comprobar que la app arranca.
+
+### Commit
+
+- [x] `f06339b feat: preferencias persistentes del administrador (SPEC 15 paso 1)`
+
+## Fase 2 — Arranque con preferencias (Paso 2)
+
+### Tareas
+
+- [x] Sustituir los dos `onMounted` por un único arranque secuenciado.
+- [x] Resolver la precedencia:
+  - [x] `?deck` / `?spread` de la URL, solo para la sesión.
+  - [x] `activeDeckId` / `activeSpreadId` persistidos.
+  - [x] Default persistido o constante de respaldo.
+  - [x] Definiciones embebidas.
+- [x] Aplicar fallback ante error de carga o id inválido.
+- [x] Registrar `rws` por HTTP sin activarlo cuando el mazo activo es otro.
+- [x] No intentar registrar `rws` por `file://`.
+- [x] No escribir preferencias durante el arranque.
+- [x] Mantener los ganchos `?deck=<id>` y `?spread=<id>`.
+
+### Prueba manual
+
+- [x] Guardar `french` y `three-cards` como activos y recargar.
+- [x] Guardar ids inexistentes y comprobar el fallback.
+- [x] Abrir con `?deck=rws` y `?spread=celtic-cross` y comprobar la prioridad.
+- [x] Comprobar que los ganchos no modifican la clave persistida.
+- [x] Comprobar que la app arranca sin errores.
+
+### Commit
+
+- [x] `e805616 feat: arranque con preferencias persistidas (SPEC 15 paso 2)`
+
+## Fase 3 — Pantalla del administrador y pestañas (Paso 3)
+
+### Tareas
+
+- [x] Renombrar `'adminSpreads'` a `'admin'`.
+- [x] Añadir `adminTab`, `adminReturnScreen`, `openAdmin(tab = null)`,
+      `closeAdmin` y `switchAdminTab`.
+- [x] Añadir las pestañas «Mazos», «Tiradas» y «Ajustes».
+- [x] Mover la lista, el JSON y «Usar como default» de tiradas a «Tiradas».
+- [x] Cambiar el botón de la pantalla de tiradas a «⚙ Admin» y hacer que abra
+      «Tiradas».
+- [x] Añadir la rama de esquina inferior derecha en el `end` del arrastre.
+- [x] Hacer dinámica la etiqueta del botón de volver («← Mazo» o
+      «← Tiradas») y volver a la pantalla de origen.
+- [x] Mantener la esquina superior izquierda abriendo la pantalla de tiradas.
+- [x] Recordar la última pestaña durante la sesión sin persistirla.
+
+### Prueba manual
+
+- [x] Abrir el administrador por ambas entradas.
+- [x] Cambiar de pestaña y volver a la pantalla de origen.
+- [x] Comprobar que los gestos de la pantalla del mazo no cambian.
+- [x] Comprobar que la esquina superior izquierda sigue funcionando.
+
+### Commit
+
+- [x] `828d763 feat: pantalla de administración con pestañas (SPEC 15 paso 3)`
+
+## Fase 4 — Pestaña «Mazos» (Paso 4)
+
+### Tareas
+
+- [x] Listar `availableDecks` con nombre, `id`, número de cartas y `ACTIVO`.
+- [x] Seleccionar una fila y mostrar su definición JSON en solo lectura.
+- [x] Implementar «Usar este mazo»:
+  - [x] Deshabilitarlo si el mazo ya es el activo.
+  - [x] Pedir confirmación solo si hay cartas colocadas.
+  - [x] Cancelar sin tocar mazo, tirada, cartas ni preferencias.
+  - [x] Reiniciar mazo y tirada.
+  - [x] Persistir solo `activeDeckId`.
+- [x] Implementar «Cargar por id»:
+  - [x] Validar el formato del id.
+  - [x] Mostrar estado de carga.
+  - [x] Registrar y seleccionar el mazo sin activarlo.
+  - [x] Mostrar errores inline y no cambiar el mazo activo.
+- [x] Reutilizar estilos de fila y acción del administrador.
+- [x] Exponer `availableDecks`, `currentDeckId`, `selectedDeckId`,
+      `selectedDeckJson`, `selectDeck`, `useSelectedDeck`, `deckIdInput`,
+      `loadDeckById`, `adminError` e `isLoadingResource`.
+
+### Prueba manual
+
+- [x] Alternar `french` y `rws`.
+- [x] Cargar `rws` por id y comprobar que no se activa.
+- [x] Probar un id inválido, un 404 y un JSON roto.
+- [x] Comprobar que cancelar conserva mazo, tirada y cartas.
+- [x] Comprobar que la selección se conserva al cambiar de pestaña.
+- [x] Recargar y comprobar el mazo activo persistido.
+
+### Commit
+
+- [x] `2dd59f8 feat: pestaña de mazos del administrador (SPEC 15 paso 4)`
+
+## Fase 5 — Pestaña «Tiradas» (Paso 5)
+
+### Tareas
+
+- [x] Mantener la lista, el JSON y «Usar como default».
+- [x] Añadir el distintivo `ACTIVA` junto a `DEFAULT`.
+- [x] Implementar «Usar esta tirada»:
+  - [x] Activar y reiniciar mazo y tirada.
+  - [x] No cambiar la tirada por defecto.
+  - [x] Persistir solo `activeSpreadId`.
+- [x] Actualizar «Usar como default»:
+  - [x] Fijar la tirada activa y la default.
+  - [x] Pedir confirmación solo si hay cartas.
+  - [x] Persistir `defaultSpreadId` y `activeSpreadId`.
+  - [x] Deshabilitarlo si la seleccionada ya es la default.
+- [x] Implementar «Cargar por id» con validación, carga, error inline y
+      selección sin activar.
+- [x] Seleccionar la tirada activa al abrir el administrador.
+- [x] Conservar la selección de cada pestaña.
+
+### Prueba manual
+
+- [x] Activar `three-cards` sin cambiar la default `celtic-cross`.
+- [x] Fijar la default en ambos sentidos.
+- [x] Cargar una tirada por id y comprobar que no se activa.
+- [x] Probar id inválido, 404 y JSON roto.
+- [x] Cancelar y aceptar ambas acciones con cartas colocadas.
+- [x] Recargar y comprobar tirada activa y default.
+- [x] Comprobar que la selección se conserva al cambiar de pestaña.
+
+### Commit
+
+- [x] `ee0def4 feat: pestaña de tiradas del administrador (SPEC 15 paso 5)`
+
+## Fase 6 — Pestaña «Ajustes» y visibilidad (Paso 6)
+
+### Tareas
+
+- [x] Añadir los interruptores de `showCoordinates` y `showSpreadStrip`.
+- [x] Aplicar `v-if` a `.coordinates` y `.spread-strip`.
+- [x] Persistir cada cambio en su booleano.
+- [x] Mostrar nota de almacenamiento y aviso cuando falla `localStorage`.
+- [x] Implementar «Restaurar valores por defecto»:
+  - [x] Pedir confirmación siempre.
+  - [x] Borrar la clave con `clearSettings`.
+  - [x] Volver a `rws` por HTTP o al mazo de respaldo disponible.
+  - [x] Volver a `celtic-cross`.
+  - [x] Mostrar ambas franjas.
+  - [x] Reiniciar la partida con la ruta de reinicio.
+  - [x] Actualizar las selecciones internas del administrador.
+- [x] Comprobar que la franja oculta deja de bloquear gestos y de ser objetivo
+      de doble toque.
+
+### Prueba manual
+
+- [x] Ocultar y mostrar cada franja; recargar y comprobar la persistencia.
+- [x] Con la franja superior oculta, arrastrar una carta desde esa banda.
+- [x] Con la franja oculta, comprobar que el doble toque no abre Tiradas.
+- [x] Comprobar que la esquina superior izquierda sigue abriendo Tiradas.
+- [x] Restaurar con cartas: cancelar y aceptar.
+- [x] Recargar tras restaurar y comprobar los valores por defecto.
+- [x] Simular un fallo de escritura en `localStorage` y comprobar el aviso y
+      que los cambios duran la sesión.
+
+### Commit
+
+- [x] `d700916 feat: pestaña de ajustes y visibilidad de franjas (SPEC 15 paso 6)`
+
+## Fase 7 — Selección, confirmación y ruta de reinicio (Paso 7)
+
+### Tareas
+
+- [x] Crear `restartGame(deckId, spreadId)` como ruta explícita del
+      administrador, sin depender de la guardia del arranque.
+- [x] En `restartGame`:
+  - [x] Fijar el mazo activo.
+  - [x] Reponer el mazo desde su definición.
+  - [x] Vaciar la tirada.
+  - [x] Reiniciar puntero, arrastre y `dragSource`.
+  - [x] Reiniciar modo de caras (`faceUp` y `deckFaceUp`).
+  - [x] Cancelar barajado, conteo, armado y sus temporizadores.
+  - [x] Limpiar toques pendientes, temporizadores y `deckTapPointer`.
+  - [x] Limpiar selección, pellizco y punteros de la vista.
+  - [x] Detener animaciones de salida.
+  - [x] Marcar `shouldFitView` para ajustar la vista al volver a Tiradas.
+- [x] Hacer que `changeSpread` sea un envoltorio de `restartGame` para el
+      arranque y uso interno.
+- [x] Usar `restartGame` en:
+  - [x] «Usar este mazo».
+  - [x] «Usar esta tirada».
+  - [x] «Usar como default».
+  - [x] «Restaurar valores por defecto».
+- [x] Persistir solo después de una acción válida y confirmada si hay cartas.
+
+### Prueba manual
+
+- [x] Cancelar cada acción con cartas y comprobar que no cambia nada.
+- [x] Aceptar cada acción y comprobar el reinicio completo.
+- [x] Verificar que se escribe solo el campo correspondiente.
+- [x] Verificar el ajuste de zoom/pan al volver a Tiradas.
+- [x] Comprobar que el arranque con preferencias sigue funcionando.
+
+### Commit
+
+- [x] `d6b0833 refactor: ruta de reinicio única del administrador (SPEC 15 paso 7)`
+
+## Fase 8 — Auditoría de persistencia (Paso 8)
+
+### Tareas
+
+- [ ] Revisar `readSettings` y confirmar que devuelve siempre un objeto
+      completo con `DEFAULT_SETTINGS`.
+- [ ] Revisar que se ignoran campos ausentes, de tipo incorrecto, con
+      `version` distinta de `1` y con ids de formato inválido.
+- [ ] Revisar `writeSettings` y confirmar que fusiona el parche, escribe
+      `version: 1` y conserva los cambios en memoria si falla.
+- [ ] Revisar `clearSettings` y confirmar que borra la clave y restablece la
+      copia en memoria.
+- [ ] Ejecutar la matriz de recarga:
+  - [ ] Clave ausente.
+  - [ ] JSON válido con todos los campos.
+  - [ ] JSON corrupto.
+  - [ ] `version` distinta de `1`.
+  - [ ] Campo de tipo incorrecto.
+  - [ ] Id con formato inválido.
+  - [ ] Id válido pero inexistente.
+  - [ ] `localStorage` bloqueado.
+  - [ ] `localStorage` sin cuota.
+- [ ] Comprobar la escritura exacta de cada acción:
+  - [ ] Activar mazo: solo `activeDeckId`.
+  - [ ] Activar tirada: solo `activeSpreadId`.
+  - [ ] Usar como default: `defaultSpreadId` y `activeSpreadId`.
+  - [ ] Interruptor de coordenadas: solo `showCoordinates`.
+  - [ ] Interruptor de franja: solo `showSpreadStrip`.
+  - [ ] Restaurar: elimina `tarot:settings:v1`.
+- [ ] Confirmar que el arranque no escribe preferencias.
+- [ ] Confirmar que `?deck` y `?spread` no escriben y no se persisten.
+- [ ] Confirmar que `adminTab` no se persiste.
+- [ ] Confirmar que un fallo de `localStorage` no rompe la app y que «Ajustes»
+      muestra el aviso.
+- [ ] Revisar la consola: sin errores; solo avisos intencionados de fallback.
+- [ ] Anotar los resultados en el resumen del paso.
+
+### Prueba manual
+
+- [ ] Recargar con cada variante de la matriz y comprobar mazo, tirada,
+      default y visibilidad.
+- [ ] Comprobar que los ids desconocidos caen al fallback sin errores.
+- [ ] Comprobar que los cambios hechos sin almacenamiento duran la sesión.
+- [ ] Comprobar que recargar después de un fallo de almacenamiento no rompe la
+      app.
+
+### Commit
+
+- [ ] Commit del paso 8 con el resultado de la auditoría.
+
+## Fase 9 — Documentación (Paso 9)
+
+### Tareas
+
+- [ ] Actualizar `README.md`:
+  - [ ] Describir el administrador general y sus pestañas.
+  - [ ] Documentar la persistencia de mazo, tirada, default y franjas.
+  - [ ] Explicar las entradas por esquina y botón.
+  - [ ] Explicar la restauración de valores por defecto.
+- [ ] Actualizar `AGENTS.md`:
+  - [ ] Comportamiento actual del administrador.
+  - [ ] Clave `tarot:settings:v1` y qué se persiste.
+  - [ ] Alcance de SPEC 15 y límites frente a SPEC 16.
+- [ ] Verificar que la documentación describe lo implementado y no promete
+      funciones de SPEC 16.
+- [ ] Revisar que se mantienen las convenciones de identificadores y textos.
+- [ ] Probar el recorrido completo por HTTP y por `file://`.
+
+### Prueba manual
+
+- [ ] Recorrer las tres pantallas y las tres pestañas por HTTP.
+- [ ] Recorrer las tres pantallas y las tres pestañas por `file://`.
+- [ ] Comprobar que el README y AGENTS coinciden con el comportamiento real.
+
+### Commit
+
+- [ ] Commit del paso 9 con la documentación actualizada.
+
+## Fase 10 — Verificación final y cierre
+
+### Tareas
+
+- [ ] Revisar el checklist de aceptación de la spec completa.
+- [ ] Probar la app por HTTP y por `file://`.
+- [ ] Comprobar que siguen funcionando:
+  - [ ] Gestos cardinales y de esquina.
+  - [ ] Barajado por pulsación larga.
+  - [ ] Doble toque de la cima y de la franja.
+  - [ ] Pantalla de tiradas.
+  - [ ] Zoom y pan.
+- [ ] Comprobar que no hay errores en consola con el estado limpio.
+- [ ] Ejecutar `git diff --check` y `git status --short`.
+- [ ] Verificar que `specs/.spec-config.yml` no cambió.
+- [ ] Marcar la spec como Implementado.
+- [ ] Integrar la rama en `main` mediante merge o PR.
+- [ ] Verificar que `main` queda limpio y actualizado.
+- [ ] Marcar las casillas finales de este plan.
+
+## Checklist de aceptación
+
+### Entradas y navegación
+
+- [ ] La esquina inferior derecha abre el administrador y el puntero vuelve al
+      centro.
+- [ ] La esquina superior izquierda sigue abriendo la pantalla de tiradas.
+- [ ] «⚙ Admin» abre el administrador en «Tiradas».
+- [ ] El botón de volver regresa a la pantalla de origen con la etiqueta
+      correcta.
+- [ ] La esquina recuerda la última pestaña usada durante la sesión.
+- [ ] Cambiar de pestaña no pierde la selección de cada una.
+
+### Mazos
+
+- [ ] La pestaña lista `rws` y `french` por HTTP (solo `french` por
+      `file://`) con nombre, id, cartas y `ACTIVO`.
+- [ ] Seleccionar un mazo muestra su JSON en solo lectura.
+- [ ] «Usar este mazo» se deshabilita si ya está activo.
+- [ ] Usar un mazo reinicia mazo y tirada y actualiza el distintivo.
+- [ ] Con cartas, cancelar conserva todo.
+- [ ] «Cargar por id» registra y selecciona sin activar; los errores se
+      muestran inline y no cambian el mazo activo.
+
+### Tiradas
+
+- [ ] La pestaña lista `three-cards` y `celtic-cross` con posiciones,
+      `DEFAULT` y `ACTIVA`.
+- [ ] Seleccionar una fila muestra su JSON de definición.
+- [ ] «Usar esta tirada» reinicia sin cambiar la default.
+- [ ] «Usar como default» fija ambas y se deshabilita si ya es la default.
+- [ ] Con cartas, cancelar no cambia nada.
+- [ ] «Cargar por id» registra y selecciona sin activar; los errores se
+      muestran inline y no cambian la tirada activa.
+
+### Ajustes y visibilidad
+
+- [ ] Los interruptores muestran u ocultan las franjas de inmediato.
+- [ ] Con la franja superior oculta, el arrastre funciona en esa banda y el
+      doble toque ya no abre Tiradas.
+- [ ] La esquina superior izquierda sigue funcionando con la franja oculta.
+- [ ] Restaurar pide confirmación, borra la clave, vuelve a los defaults,
+      muestra las franjas y reinicia la partida.
+- [ ] Recargar después de restaurar mantiene los valores por defecto.
+
+### Persistencia y robustez
+
+- [ ] Recargar restaura mazo activo, tirada activa, default y visibilidad
+      cuando los recursos están disponibles.
+- [ ] Valores ausentes, corruptos, de otra versión o con id desconocido caen
+      al fallback sin errores.
+- [ ] Con `localStorage` bloqueado o sin cuota, la app funciona, los cambios
+      duran la sesión y «Ajustes» avisa.
+- [ ] `?deck` y `?spread` mandan durante la sesión y no se persisten.
+- [ ] La pestaña del administrador no se persiste.
+- [ ] El registro de `rws` al arrancar no lo activa ni reinicia la partida.
+- [ ] No hay errores en consola con el estado limpio.
+
+### Documentación y convenciones
+
+- [ ] `README.md` y `AGENTS.md` describen el administrador general, la
+      persistencia y el alcance de SPEC 15.
+- [ ] Los identificadores nuevos están en inglés y los textos visibles en
+      español.
+- [ ] No se modificó `specs/.spec-config.yml`.
+- [ ] Los gestos, el barajado, el doble toque, la pantalla de tiradas y el
+      zoom/pan siguen funcionando.
+
+## Riesgos a vigilar
+
+- `localStorage` bloqueado, sin cuota o con JSON corrupto: la app debe seguir
+  funcionando con valores en memoria y un aviso claro.
+- Cambiar de mazo o tirada no debe borrar una partida sin confirmación.
+- Ocultar la franja superior no debe romper el arrastre ni la única entrada a
+  tiradas en móvil.
+- Un recurso cargado por id solo vive en la sesión; no prometer persistencia
+  de definiciones.
+- Los 404 de las pruebas de error generan un error de red esperado en consola;
+  no confundirlo con un error de la aplicación.
+- El arranque no debe escribir preferencias ni activar `rws` al registrarlo.
+
+## Comandos de verificación
+
+```bash
+# Servidor local para pruebas HTTP
+python3 -m http.server 8765 --directory public
+
+# Abrir en el navegador
+# http://localhost:8765/
+
+# Prueba por file://
+# file:///home/antonio/studio/tarot-app/public/index.html
+
+# Estado del repositorio
+git status --short
+git diff --check
+```
