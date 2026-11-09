@@ -758,17 +758,29 @@
 
     .row-name {
       flex: 1;
+      min-width: 0;
       font-size: 0.95rem;
       letter-spacing: 0.06em;
     }
 
     .row-detail {
+      min-width: 0;
+      overflow: hidden;
       color: rgba(255, 255, 255, 0.55);
       font-size: 0.8rem;
+      text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    /* Distintivo de estado de un recurso (ACTIVO, DEFAULT) */
+    /* Distintivos de estado del recurso, agrupados para que no se separen
+       de la fila cuando hay más de uno (ACTIVA + DEFAULT) */
+    .row-badges {
+      display: flex;
+      flex-shrink: 0;
+      gap: 4px;
+    }
+
+    /* Distintivo de estado de un recurso (ACTIVO, ACTIVA, DEFAULT) */
     .badge {
       padding: 2px 8px;
       border-radius: 999px;
@@ -777,6 +789,7 @@
       font-size: 0.65rem;
       font-weight: bold;
       letter-spacing: 0.08em;
+      white-space: nowrap;
     }
 
     /* Botón principal del administrador: aplica la fila seleccionada
@@ -805,6 +818,18 @@
       background: transparent;
       opacity: 0.45;
       cursor: not-allowed;
+    }
+
+    /* Acciones de una pestaña que puede tener más de un botón principal */
+    .admin-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .admin-actions .admin-action {
+      margin-top: 0;
     }
 
     /* Carga de un recurso por id: campo y botón compactos bajo la lista;
@@ -1181,7 +1206,9 @@
                   @click="selectDeck(deckDefinition.id)">
                   <span class="row-name">{{ deckDefinition.name }}</span>
                   <span class="row-detail">{{ deckDefinition.id }} · {{ deckDefinition.cards.length }} cartas</span>
-                  <span v-if="deckDefinition.id === currentDeckId" class="badge">ACTIVO</span>
+                  <span v-if="deckDefinition.id === currentDeckId" class="row-badges">
+                    <span class="badge">ACTIVO</span>
+                  </span>
                 </button>
               </div>
               <button
@@ -1231,17 +1258,51 @@
                   @click="selectSpread(spreadDefinition.id)">
                   <span class="row-name">{{ spreadDefinition.name }}</span>
                   <span class="row-detail">{{ spreadDefinition.positions.length }} posiciones</span>
-                  <span v-if="spreadDefinition.id === defaultSpreadId" class="badge">DEFAULT</span>
+                  <span
+                    v-if="spreadDefinition.id === spread.id || spreadDefinition.id === defaultSpreadId"
+                    class="row-badges">
+                    <span v-if="spreadDefinition.id === spread.id" class="badge">ACTIVA</span>
+                    <span v-if="spreadDefinition.id === defaultSpreadId" class="badge">DEFAULT</span>
+                  </span>
                 </button>
               </div>
-              <!-- Aplica la seleccionada como default y como tirada activa
-                   (con mazo y tirada reiniciados); la default actual queda
-                   deshabilitada -->
-              <button
-                type="button"
-                class="admin-action"
-                :disabled="selectedSpreadId === defaultSpreadId"
-                @click="applyDefaultSpread">Usar como default</button>
+              <!-- Activa la fila seleccionada sin cambiar la tirada default;
+                   «Usar como default» fija ambas. Las dos reinician mazo y
+                   tirada y piden confirmación solo si hay cartas colocadas -->
+              <div class="admin-actions">
+                <button
+                  type="button"
+                  class="admin-action"
+                  :disabled="!selectedSpreadId || selectedSpreadId === spread.id"
+                  @click="useSelectedSpread">Usar esta tirada</button>
+                <button
+                  type="button"
+                  class="admin-action"
+                  :disabled="!selectedSpreadId || selectedSpreadId === defaultSpreadId"
+                  @click="applyDefaultSpread">Usar como default</button>
+              </div>
+              <div class="admin-load">
+                <label class="admin-load-label" for="load-spread-id">Cargar por id</label>
+                <div class="admin-load-row">
+                  <input
+                    id="load-spread-id"
+                    v-model="spreadIdInput"
+                    type="text"
+                    class="admin-input"
+                    placeholder="three-cards"
+                    autocomplete="off"
+                    spellcheck="false"
+                    :disabled="isLoadingResource"
+                    @input="adminError = ''"
+                    @keydown.enter.prevent="loadSpreadById" />
+                  <button
+                    type="button"
+                    class="admin-load-button"
+                    :disabled="isLoadingResource || !spreadIdInput.trim()"
+                    @click="loadSpreadById">{{ isLoadingResource ? 'Cargando…' : 'Cargar' }}</button>
+                </div>
+                <p v-if="adminError" class="admin-error" role="alert">{{ adminError }}</p>
+              </div>
             </section>
             <section class="admin-section admin-json">
               <h2>Definición JSON</h2>
@@ -1862,9 +1923,10 @@
         // su orientación, { ...card, faceUp }) o null
         const spread = ref(copySpread(getSpreadDefinition(defaultSpreadId.value)));
 
-        // Tiradas del administrador (SPEC 08/15): lista de definiciones y fila
-        // seleccionada para la vista JSON. La selección no cambia la tirada
-        // activa: eso lo hará «Usar como default» en su paso
+        // Tiradas del administrador (SPEC 08/15): lista de definiciones y
+        // fila seleccionada para la vista JSON. La selección no cambia nada
+        // por sí sola: «Usar esta tirada» la activa y «Usar como default»
+        // fija la activa y la default.
         const spreads = availableSpreads;
         const selectedSpreadId = ref(defaultSpreadId.value);
         const selectedSpread = computed(() => getSpreadDefinition(selectedSpreadId.value));
@@ -1873,6 +1935,7 @@
           JSON.stringify(selectedSpread.value, null, 2));
         const selectSpread = (id) => {
           selectedSpreadId.value = id;
+          adminError.value = '';
         };
         // La posición activa es la primera sin carta (recibe la próxima
         // carta del mazo); null cuando la tirada está completa
@@ -1965,6 +2028,7 @@
           availableDecks.value.find((deck) => deck.id === selectedDeckId.value) ?? currentDeck.value);
         const selectedDeckJson = computed(() => JSON.stringify(selectedDeck.value, null, 2));
         const deckIdInput = ref('');
+        const spreadIdInput = ref('');
         const adminError = ref('');
         const isLoadingResource = ref(false);
 
@@ -1972,11 +2036,12 @@
           if (activeScreen.value !== 'admin') {
             adminReturnScreen.value = activeScreen.value === 'spreads' ? 'spreads' : 'deck';
             selectedDeckId.value = currentDeckId.value;
+            selectedSpreadId.value = spread.value.id;
             deckIdInput.value = '';
+            spreadIdInput.value = '';
             adminError.value = '';
           }
           if (tab) adminTab.value = tab;
-          selectedSpreadId.value = defaultSpreadId.value;
           activeScreen.value = 'admin';
         };
 
@@ -2441,20 +2506,43 @@
           });
         };
 
-        // Aplica la fila seleccionada en el administrador como tirada por
-        // default (SPEC 08): actualiza la elección y activa la tirada al
-        // instante con mazo y tirada reiniciados. El administrador queda
-        // abierto y el distintivo DEFAULT se actualiza solo; la vista se
-        // ajustará al volver a la pantalla de tiradas (paso siguiente).
-        const applyDefaultSpread = () => {
-          defaultSpreadId.value = selectedSpreadId.value;
-          changeSpread(defaultSpreadId.value);
-        };
-
         // ¿Hay alguna carta colocada? (SPEC 15): las acciones del
         // administrador solo piden confirmación en ese caso.
         const hasPlacedCards = () =>
           spread.value.positions.some((position) => position.card !== null);
+
+        // Activa la tirada seleccionada sin cambiar la default (SPEC 15):
+        // reinicia mazo y tirada; pide confirmación solo con cartas.
+        const useSelectedSpread = () => {
+          const spreadDefinition = selectedSpread.value;
+          if (!spreadDefinition || spreadDefinition.id === spread.value.id) return;
+          if (hasPlacedCards() &&
+              !window.confirm(`¿Usar la tirada «${spreadDefinition.name}»? Se reiniciarán el mazo y la tirada.`)) {
+            return;
+          }
+          changeSpread(spreadDefinition.id);
+          writeSettings({ activeSpreadId: spreadDefinition.id });
+          adminError.value = '';
+        };
+
+        // Aplica la fila seleccionada como default y la activa (SPEC 08/15):
+        // persiste ambos ids, reinicia mazo y tirada y pide confirmación solo
+        // con cartas. La default actual queda deshabilitada.
+        const applyDefaultSpread = () => {
+          const spreadDefinition = selectedSpread.value;
+          if (!spreadDefinition || spreadDefinition.id === defaultSpreadId.value) return;
+          if (hasPlacedCards() &&
+              !window.confirm(`¿Usar la tirada «${spreadDefinition.name}»? Se reiniciarán el mazo y la tirada.`)) {
+            return;
+          }
+          defaultSpreadId.value = spreadDefinition.id;
+          changeSpread(spreadDefinition.id);
+          writeSettings({
+            defaultSpreadId: spreadDefinition.id,
+            activeSpreadId: spreadDefinition.id,
+          });
+          adminError.value = '';
+        };
 
         // Selecciona una fila de mazo para la vista previa; no activa nada
         const selectDeck = (id) => {
@@ -2502,6 +2590,35 @@
             const message = `No se pudo cargar el mazo «${id}»: ${err.message}`;
             console.warn(`No se pudo cargar el mazo "${id}" desde el administrador.`, err);
             if (adminTab.value === 'decks') adminError.value = message;
+          } finally {
+            isLoadingResource.value = false;
+          }
+        };
+
+        // Carga spreads/<id>.json desde el administrador: registra y
+        // selecciona la tirada para la vista previa, sin activarla. Un id
+        // inválido o un fallo se muestran inline y no cambian la tirada activa.
+        const loadSpreadById = async () => {
+          if (isLoadingResource.value) return;
+          const id = spreadIdInput.value.trim();
+          if (!id) {
+            adminError.value = 'Escribe un id de tirada.';
+            return;
+          }
+          if (!SPREAD_ID_PATTERN.test(id)) {
+            adminError.value = 'El id de la tirada debe usar minúsculas, dígitos y guiones.';
+            return;
+          }
+          adminError.value = '';
+          isLoadingResource.value = true;
+          try {
+            const loadedSpread = await loadSpread(id);
+            selectedSpreadId.value = loadedSpread.id;
+            spreadIdInput.value = '';
+          } catch (err) {
+            const message = `No se pudo cargar la tirada «${id}»: ${err.message}`;
+            console.warn(`No se pudo cargar la tirada "${id}" desde el administrador.`, err);
+            if (adminTab.value === 'spreads') adminError.value = message;
           } finally {
             isLoadingResource.value = false;
           }
@@ -3106,6 +3223,9 @@
           selectedSpreadId,
           selectedSpreadJson,
           selectSpread,
+          useSelectedSpread,
+          spreadIdInput,
+          loadSpreadById,
           availableDecks,
           currentDeckId,
           selectedDeckId,
