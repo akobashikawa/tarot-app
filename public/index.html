@@ -723,14 +723,14 @@
       line-height: 1.5;
     }
 
-    /* Lista de tiradas disponibles: una fila por definición */
+    /* Lista de recursos del administrador: una fila por definición */
     .admin-list {
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
 
-    .spread-row {
+    .admin-row {
       display: flex;
       align-items: center;
       gap: 10px;
@@ -746,12 +746,12 @@
       touch-action: manipulation;
     }
 
-    .spread-row:hover {
+    .admin-row:hover {
       background: rgba(255, 255, 255, 0.12);
     }
 
     /* Fila seleccionada: la que muestra su definición en el JSON */
-    .spread-row.selected {
+    .admin-row.selected {
       border-color: rgba(255, 225, 150, 0.85);
       background: rgba(255, 225, 150, 0.12);
     }
@@ -768,7 +768,7 @@
       white-space: nowrap;
     }
 
-    /* Distintivo de la tirada por default */
+    /* Distintivo de estado de un recurso (ACTIVO, DEFAULT) */
     .badge {
       padding: 2px 8px;
       border-radius: 999px;
@@ -779,9 +779,9 @@
       letter-spacing: 0.08em;
     }
 
-    /* Botón para aplicar la fila seleccionada como tirada por default:
-       debajo de la lista; deshabilitado cuando ya es la default */
-    .default-button {
+    /* Botón principal del administrador: aplica la fila seleccionada
+       (mazo o tirada); deshabilitado cuando no hay nada que aplicar */
+    .admin-action {
       width: 100%;
       margin-top: 16px;
       padding: 12px 16px;
@@ -795,20 +795,90 @@
       touch-action: manipulation;
     }
 
-    .default-button:hover:not(:disabled) {
+    .admin-action:hover:not(:disabled) {
       background: rgba(255, 225, 150, 0.3);
     }
 
-    /* La default actual: no hay nada que aplicar */
-    .default-button:disabled {
+    /* Acción no disponible: no hay nada que aplicar */
+    .admin-action:disabled {
       border-color: rgba(255, 255, 255, 0.2);
       background: transparent;
       opacity: 0.45;
       cursor: not-allowed;
     }
 
-    /* Definición de la tirada seleccionada: JSON en solo lectura, con
-       scroll propio para que una tirada larga no estire la pantalla */
+    /* Carga de un recurso por id: campo y botón compactos bajo la lista;
+       el error del cargador aparece inline, sin cambiar la selección */
+    .admin-load {
+      margin-top: 18px;
+    }
+
+    .admin-load-label {
+      display: block;
+      margin-bottom: 8px;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .admin-load-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .admin-input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 12px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.25);
+      color: rgba(255, 255, 255, 0.9);
+      font: inherit;
+      font-size: 0.9rem;
+    }
+
+    .admin-input:focus {
+      outline: none;
+      border-color: rgba(255, 225, 150, 0.7);
+    }
+
+    .admin-input:disabled {
+      opacity: 0.5;
+    }
+
+    .admin-load-button {
+      padding: 10px 16px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.85);
+      font: inherit;
+      font-size: 0.9rem;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .admin-load-button:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .admin-load-button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .admin-error {
+      margin: 8px 0 0;
+      color: rgba(255, 150, 150, 0.95);
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
+
+    /* Definición del recurso seleccionado: JSON en solo lectura, con
+       scroll propio para que una definición larga no estire la pantalla */
     .admin-json pre {
       max-height: calc(100dvh - 180px);
       margin: 0;
@@ -1101,7 +1171,50 @@
           <div class="admin-panel" role="tabpanel" v-show="adminTab === 'decks'">
             <section class="admin-section">
               <h2>Mazos disponibles</h2>
-              <p class="admin-placeholder">La lista de mazos se añade en el siguiente paso.</p>
+              <div class="admin-list">
+                <button
+                  v-for="deckDefinition in availableDecks"
+                  :key="deckDefinition.id"
+                  type="button"
+                  class="admin-row"
+                  :class="{ selected: deckDefinition.id === selectedDeckId }"
+                  @click="selectDeck(deckDefinition.id)">
+                  <span class="row-name">{{ deckDefinition.name }}</span>
+                  <span class="row-detail">{{ deckDefinition.id }} · {{ deckDefinition.cards.length }} cartas</span>
+                  <span v-if="deckDefinition.id === currentDeckId" class="badge">ACTIVO</span>
+                </button>
+              </div>
+              <button
+                type="button"
+                class="admin-action"
+                :disabled="!selectedDeckId || selectedDeckId === currentDeckId"
+                @click="useSelectedDeck">Usar este mazo</button>
+              <div class="admin-load">
+                <label class="admin-load-label" for="load-deck-id">Cargar por id</label>
+                <div class="admin-load-row">
+                  <input
+                    id="load-deck-id"
+                    v-model="deckIdInput"
+                    type="text"
+                    class="admin-input"
+                    placeholder="rws"
+                    autocomplete="off"
+                    spellcheck="false"
+                    :disabled="isLoadingResource"
+                    @input="adminError = ''"
+                    @keydown.enter.prevent="loadDeckById" />
+                  <button
+                    type="button"
+                    class="admin-load-button"
+                    :disabled="isLoadingResource || !deckIdInput.trim()"
+                    @click="loadDeckById">{{ isLoadingResource ? 'Cargando…' : 'Cargar' }}</button>
+                </div>
+                <p v-if="adminError" class="admin-error" role="alert">{{ adminError }}</p>
+              </div>
+            </section>
+            <section class="admin-section admin-json">
+              <h2>Definición JSON</h2>
+              <pre>{{ selectedDeckJson }}</pre>
             </section>
           </div>
 
@@ -1113,7 +1226,7 @@
                   v-for="spreadDefinition in spreads"
                   :key="spreadDefinition.id"
                   type="button"
-                  class="spread-row"
+                  class="admin-row"
                   :class="{ selected: spreadDefinition.id === selectedSpreadId }"
                   @click="selectSpread(spreadDefinition.id)">
                   <span class="row-name">{{ spreadDefinition.name }}</span>
@@ -1126,7 +1239,7 @@
                    deshabilitada -->
               <button
                 type="button"
-                class="default-button"
+                class="admin-action"
                 :disabled="selectedSpreadId === defaultSpreadId"
                 @click="applyDefaultSpread">Usar como default</button>
             </section>
@@ -1844,9 +1957,23 @@
         const adminTab = ref('decks'); // 'decks' | 'spreads' | 'settings'
         const adminReturnScreen = ref('deck'); // 'deck' | 'spreads'
 
+        // Filas del administrador (SPEC 15): la del mazo y la de la tirada
+        // que se muestran en el JSON. Al abrir se selecciona el recurso
+        // activo; cambiar de pestaña conserva ambas selecciones.
+        const selectedDeckId = ref(null);
+        const selectedDeck = computed(() =>
+          availableDecks.value.find((deck) => deck.id === selectedDeckId.value) ?? currentDeck.value);
+        const selectedDeckJson = computed(() => JSON.stringify(selectedDeck.value, null, 2));
+        const deckIdInput = ref('');
+        const adminError = ref('');
+        const isLoadingResource = ref(false);
+
         const openAdmin = (tab = null) => {
           if (activeScreen.value !== 'admin') {
             adminReturnScreen.value = activeScreen.value === 'spreads' ? 'spreads' : 'deck';
+            selectedDeckId.value = currentDeckId.value;
+            deckIdInput.value = '';
+            adminError.value = '';
           }
           if (tab) adminTab.value = tab;
           selectedSpreadId.value = defaultSpreadId.value;
@@ -1859,6 +1986,7 @@
 
         const switchAdminTab = (tab) => {
           adminTab.value = tab;
+          adminError.value = '';
         };
 
         const adminBackLabel = computed(() =>
@@ -2321,6 +2449,62 @@
         const applyDefaultSpread = () => {
           defaultSpreadId.value = selectedSpreadId.value;
           changeSpread(defaultSpreadId.value);
+        };
+
+        // ¿Hay alguna carta colocada? (SPEC 15): las acciones del
+        // administrador solo piden confirmación en ese caso.
+        const hasPlacedCards = () =>
+          spread.value.positions.some((position) => position.card !== null);
+
+        // Selecciona una fila de mazo para la vista previa; no activa nada
+        const selectDeck = (id) => {
+          selectedDeckId.value = id;
+          adminError.value = '';
+        };
+
+        // Activa el mazo seleccionado (SPEC 15): reinicia mazo y tirada con
+        // la definición elegida. Con cartas colocadas pide confirmación y,
+        // si se cancela, no toca nada. Solo persiste el id activo.
+        const useSelectedDeck = () => {
+          const deckDefinition = selectedDeck.value;
+          if (!deckDefinition || deckDefinition.id === currentDeckId.value) return;
+          if (hasPlacedCards() &&
+              !window.confirm(`¿Usar el mazo «${deckDefinition.name}»? Se reiniciarán el mazo y la tirada.`)) {
+            return;
+          }
+          currentDeckId.value = deckDefinition.id;
+          changeSpread(spread.value.id);
+          writeSettings({ activeDeckId: deckDefinition.id });
+          adminError.value = '';
+        };
+
+        // Carga decks/<id>/deck.json desde el administrador: registra y
+        // selecciona el mazo para la vista previa, sin activarlo. Un id
+        // inválido o un fallo se muestran inline y no cambian el mazo activo.
+        const loadDeckById = async () => {
+          if (isLoadingResource.value) return;
+          const id = deckIdInput.value.trim();
+          if (!id) {
+            adminError.value = 'Escribe un id de mazo.';
+            return;
+          }
+          if (!DECK_ID_PATTERN.test(id)) {
+            adminError.value = 'El id del mazo debe usar minúsculas, dígitos y guiones.';
+            return;
+          }
+          adminError.value = '';
+          isLoadingResource.value = true;
+          try {
+            const loadedDeck = await loadDeck(id);
+            selectedDeckId.value = loadedDeck.id;
+            deckIdInput.value = '';
+          } catch (err) {
+            const message = `No se pudo cargar el mazo «${id}»: ${err.message}`;
+            console.warn(`No se pudo cargar el mazo "${id}" desde el administrador.`, err);
+            if (adminTab.value === 'decks') adminError.value = message;
+          } finally {
+            isLoadingResource.value = false;
+          }
         };
 
         // Activa un mazo ya registrado solo si la partida no fue
@@ -2922,6 +3106,16 @@
           selectedSpreadId,
           selectedSpreadJson,
           selectSpread,
+          availableDecks,
+          currentDeckId,
+          selectedDeckId,
+          selectedDeckJson,
+          selectDeck,
+          useSelectedDeck,
+          deckIdInput,
+          loadDeckById,
+          adminError,
+          isLoadingResource,
           adminTab,
           adminBackLabel,
           switchAdminTab,
