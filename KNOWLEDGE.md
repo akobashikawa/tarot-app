@@ -1,0 +1,444 @@
+# KNOWLEDGE.md — Conocimiento técnico del proyecto
+
+> Documento de trabajo para agentes y desarrolladores. Recoge lo que se ha
+> aprendido leyendo e implementando el proyecto, no solo lo que dicen las
+> specs. Se actualiza al cerrar cada spec o al descubrir una trampa nueva.
+>
+> Última revisión: 2026-11-09 · Rama de referencia: `spec-14-gestos-navegacion-mazo`
+> Specs implementados en el código: 01–05, 07 y 09–14. Las specs 06 y 08
+> también están implementadas, aunque su cabecera sigue diciendo «Aprobado».
+
+## 1. Reglas del proyecto
+
+- **No hay toolchain.** No hay `package.json`, bundler, lint ni tests. El
+  producto es un único `public/index.html` autocontenido: CSS y JS inline.
+- **No hay módulos ES.** Todo el código nuevo va dentro del mismo archivo.
+- **Vue 3 e Interact.js se cargan por CDN.** La app necesita internet para
+  arrancar; no hay dependencias locales ni instalación.
+- **Ejecución:** abrir `public/index.html` en el navegador. Por `file://`
+  funciona con el respaldo embebido; por HTTP (cualquier servidor estático)
+  carga los mazos y tiradas externos.
+- **Convención de idioma:** identificadores en inglés americano
+  (`camelCase`, `kebab-case`, `UPPER_SNAKE_CASE`, refs `*Ref`, manejadores
+  `on*`, booleanos `is*`); comentarios, textos de interfaz y datos visibles
+  (nombres de cartas, posiciones, mazos) en español.
+- **Una spec, una rama:** `spec-NN-slug`, implementación paso a paso y
+  verificación manual. El estado de la spec pasa de Borrador a Aprobado y,
+  al terminar, a Implementado.
+- **Los datos no se traducen ni se normalizan.** El código valida la forma y
+  conserva lo que el mazo o la tirada declaran.
+
+## 2. Mapa de archivos
+
+| Ruta | Qué es |
+| --- | --- |
+| `public/index.html` | Toda la app: estilos, plantilla Vue y lógica. |
+| `public/decks/rws/deck.json` | Mazo Rider-Waite-Smith: 78 cartas + `back-03.png`. |
+| `public/decks/rws/img/` | 78 imágenes (`major_00…21`, `cups`, `pents`, `swords`, `wands` 01–14) y el dorso. |
+| `public/spreads/celtic-cross.json` | Cruz celta de 10 posiciones. |
+| `public/spreads/three-cards.json` | Tirada de tres cartas. |
+| `specs/` | 14 specs del producto, en español. |
+| `README.md` | Spec de producto (ventanas flotantes, onboarding, administrador general). Describe el horizonte, no solo lo implementado. |
+| `AGENTS.md` | Resumen operativo para agentes. |
+| `.agents/skills/spec`, `spec-impl` | Flujo para redactar e implementar specs. |
+
+No hay carpeta `public/decks/[id]/` para la baraja francesa: su definición
+vive incrustada en `index.html` (`<script type="application/json" id="built-in-deck">`).
+
+## 3. Arquitectura de pantallas
+
+La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
+
+| `activeScreen` | Capa | z-index | Qué muestra |
+| --- | --- | --- | --- |
+| `'deck'` | Base | — | Pila de cartas, puntero, franja superior, coordenadas, indicadores. |
+| `'spreads'` | Overlay | 30 | Tirada completa con zoom/pan y botones «← Mazo» / «⚙ Tiradas». |
+| `'adminSpreads'` | Overlay | 40 | Lista de tiradas, JSON y «Usar como default». |
+
+- El cambio de pantalla usa `v-show` + transición `fade` (~200 ms); las capas
+  inferiores no se desmontan, siguen vivas debajo.
+- Layering fino dentro de la pantalla del mazo: puntero `10`, franja y zona de
+  coordenadas `20`, cuadrantes/semicírculos `25`.
+- `openSpreadsAdmin` selecciona la tirada default y sube a `adminSpreads`.
+- `changeSpread` reinicia mazo, tirada, puntero, modo de caras, toques,
+  temporizadores y animaciones; deja pendiente el ajuste de vista.
+
+## 4. Contratos de datos
+
+### Mazo (`validateDeck` / `parseDeck`)
+
+| Campo | Obligatorio | Regla |
+| --- | --- | --- |
+| `id` | sí | `^[a-z0-9-]+$`; en mazo externo debe coincidir con la carpeta. |
+| `name` | sí | string no vacío. |
+| `description` | no | string. |
+| `backImage` | no | nombre de archivo simple (sin `/`, `\`, `..`). |
+| `cards` | sí | array no vacío. |
+
+### Carta
+
+| Campo | Obligatorio | Regla |
+| --- | --- | --- |
+| `id` | sí | string no vacío y único dentro del mazo. |
+| `name` | sí | string no vacío. |
+| `description` | no | string. |
+| `image` | no | nombre de archivo simple. |
+| `symbol` | no | string no vacío; pensado para caras sin imagen. |
+
+### Tirada (`validateSpread` / `parseSpread`)
+
+| Campo | Obligatorio | Regla |
+| --- | --- | --- |
+| `id` | sí | `^[a-z0-9-]+$`; en tirada externa debe coincidir con el archivo. |
+| `name` | sí | string no vacío. |
+| `description` | no | string. |
+| `location` | sí | `{ x: number, y: number }`; centro de la tirada. |
+| `positions` | sí | array no vacío. |
+
+### Posición
+
+| Campo | Obligatorio | Regla |
+| --- | --- | --- |
+| `name` | sí | string no vacío y único en la tirada. |
+| `location` | sí | `{ x: number, y: number }`, relativo al centro y en anchos de hueco. |
+| `rotation` | sí | número en grados; `0` vertical, `90` cruzada. |
+
+Los campos desconocidos se conservan y se ignoran. Un mazo o tirada no se
+normaliza: solo se comprueba la forma.
+
+## 5. Carga y arranque
+
+- **Único camino de carga:** `validateDeck` → `parseDeck` → `registerDeck` →
+  `loadDeck` (mazos) y el equivalente `validateSpread` → `parseSpread` →
+  `registerSpread` → `loadSpread` (tiradas). No hay otro.
+- `parseDeck`/`parseSpread` aceptan texto JSON u objeto; lanzan `Error` con
+  todos los errores juntos.
+- `availableDecks` y `availableSpreads` son listas reactivas a nivel de
+  módulo. `register*` reemplaza por `id` o inserta.
+- **Respaldo embebido:** la baraja francesa se lee del bloque JSON y pasa por
+  `parseDeck`; `three-cards` y `celtic-cross` viven como objetos embebidos y
+  pasan por `parseSpread`. Un bloque incrustado inválido impide el arranque
+  (error de desarrollo).
+- **Defaults:** `DEFAULT_DECK_ID = 'rws'`, `DEFAULT_SPREAD_ID = 'celtic-cross'`.
+- **Arranque por HTTP:** `onMounted` pide `?deck=<id>` (o `rws`) y
+  `?spread=<id>` (o `celtic-cross`). Si el id ya está registrado (p. ej.
+  `french`, `three-cards`), se activa sin `fetch`; si no, se carga el JSON.
+- **Ante error** (404, JSON roto, contrato inválido, `id` que no coincide):
+  `console.warn` y se mantiene el mazo/tirada activo anterior.
+- **Guardia de activación:** solo se activa si la tirada está vacía y no hay
+  gesto en curso (`isDragging`, `isCounting`, `isArmed`, `isShuffling`,
+  `isExiting`). Si el usuario ya jugó, el recurso se registra pero no se
+  activa.
+- **Sin descubrimiento ni manifiesto:** un mazo/tirada existe porque se pide
+  por id y el archivo está en su ruta.
+- **Trampa:** por HTTP se ve un instante la baraja francesa/tirada embebida
+  antes de que resuelva el `fetch`. Es aceptado; no hay estado de carga.
+- **Trampa:** si el `fetch` resuelve después de una interacción, la guardia
+  evita borrar la partida, pero el `?deck`/`?spread` pedido puede no llegar a
+  activarse en esa sesión.
+
+## 6. Estado de juego
+
+- `currentDeck` es el mazo activo (derivado de `currentDeckId`).
+- `deck` es una **copia** de `currentDeck.cards`; la cima es `deck[0]`.
+- Navegación:
+  - izquierda: `deck.push(deck.shift())` (la cima va al fondo);
+  - derecha: `deck.unshift(deck.pop())` (el fondo sube a la cima);
+  - arriba: `deck.shift()` y la carta pasa a la posición activa;
+  - barajado: Fisher-Yates in situ sobre `deck`.
+- `topCard = deck[0]`, `nextCard = deck[1]`, `underCard` = `topCard` durante
+  la salida y `nextCard` en reposo/arrastre.
+- **Dos orientaciones distintas:**
+  - `deckFaceUp`: modo del mazo (dorsos/caras). Gobierna toda carta que llega
+    a la cima y la carta que asoma debajo.
+  - `faceUp`: orientación puntual de la cima; la deja un doble toque y la
+    repone la siguiente navegación con el modo.
+- **La tirada activa** (`spread`) es una copia de la definición; cada
+  posición guarda `card: null` o una copia `{ ...card, faceUp }`.
+- **Regla de oro:** ni el barajado ni los volteos ni la colocación mutan la
+  definición del mazo ni la de la tirada. Se copia al colocar y se copia el
+  array al reiniciar.
+- Las cartas ya colocadas **no** cambian con el modo caras/dorsos.
+- Un mazo puede tener menos cartas que posiciones: los huecos restantes
+  quedan vacíos y colocar con el mazo agotado no hace nada.
+
+## 7. Gestos de la pantalla del mazo
+
+### Arrastrables
+
+Hay **dos instancias de Interact.js** que comparten las mismas opciones
+(`dragOptions`): el puntero (`pointerRef`) y la cima (`cardRef`).
+
+- `start` guarda `dragSource` (`'pointer'` o `'card'`) e ignora un segundo
+  arrastre simultáneo.
+- `move` acumula `event.dx/dy` en `pointerX/pointerY`. Esos valores son el
+  desplazamiento del gesto, venga del puntero o de la carta.
+- El puntero solo se mueve visualmente si `dragSource === 'pointer'`; al
+  arrastrar la carta se queda en reposo, pero las coordenadas y la
+  iluminación siguen el gesto.
+- `end` resuelve la dirección y aplica el gesto; después devuelve el puntero a
+  `(0, 0)`.
+
+### Umbral y dirección
+
+- Umbral: **25 % del ancho** de la carta en horizontal y **25 % del alto** en
+  vertical (`thresholdX`, `thresholdY`), medidos del DOM y recalculados al
+  redimensionar.
+- `ratioX = |pointerX| / thresholdX`, `ratioY = |pointerY| / thresholdY`.
+- Si `min(ratioX, ratioY) / max(ratioX, ratioY) >= 0.5` (≈ 45° ± 18°), el
+  gesto es **de esquina**; si no, es **cardinal** por el eje dominante.
+- `strength` es el ratio dominante. El indicador se enciende con
+  `strength >= 1`, es decir, al superar el umbral; por debajo no se completa
+  nada.
+- Hacia esquina la carta queda neutra; hacia cardinal acompaña al puntero
+  **solo por el eje dominante**.
+
+### Resultados al soltar
+
+| Gesto | Acción |
+| --- | --- |
+| izquierda | La cima pasa al fondo; la siguiente ocupa la cima. |
+| derecha | La carta del fondo pasa a la cima. |
+| arriba | La cima se coloca en la primera posición vacía y sale del mazo. |
+| abajo | Alterna `deckFaceUp` (dorsos ↔ caras); la cima toma el modo nuevo. |
+| esquina superior izquierda | Abre la pantalla de tiradas. |
+| otras esquinas | Solo iluminación; sin acción. |
+
+Nota de implementación: el gesto abajo vive en el manejador compartido y la
+rama no distingue el origen, así que también es alcanzable arrastrando la
+carta; la spec lo describe como gesto del puntero. Si se quiere restringir,
+hay que añadir la comprobación de `dragSource` en esa rama.
+
+### Vista previa y salida
+
+- `direction` es un `computed` que devuelve `null` si no se arrastra, si el
+  mazo se está barajando o si no hay umbrales medidos.
+- `litSide` / `litCorner` encienden los semicírculos y cuadrantes.
+- `slideX/slideY` acompañan el gesto por el eje dominante; en una esquina
+  valen 0.
+- `flipAngle`:
+  - en reposo, `0` (dorso) o `180` (cara);
+  - arrastrando abajo, interpola desde la orientación actual hacia la
+    contraria al modo (`deckFaceUp ? 0 : 180`) con
+    `min(pointerY / thresholdY, 1)`;
+  - durante la salida usa `outgoingFaceUp`.
+- Al completar izquierda/derecha/arriba se captura `outgoingCard` y
+  `outgoingFaceUp`, se muta `deck`, `isExiting = true` y `exitOffset` lleva la
+  carta fuera de pantalla. `onTransitionEnd` la recoloca con
+  `noTransition` y fuerza un reflow para que no se la vea volver.
+- Mientras `isExiting`, los gestos se ignoran.
+
+### Barajado por pulsación larga
+
+- Solo se engancha al `down/up/cancel` de Interact.js del **puntero**.
+- `down`: `isCounting = true`; a los **2000 ms** sin moverse, `isArmed = true`
+  (círculo completo y titilando).
+- Mover más de **10 px** antes de armar cancela el conteo.
+- Estando armado, mover más de 10 px activa `isShuffling`: la cima rota en
+  vivo cada **100 ms** y los gestos quedan suspendidos (`direction` null).
+- Al soltar:
+  - armado y sin mover → no pasa nada;
+  - en modo barajado → se detiene el ciclo, se aplica Fisher-Yates y
+    `faceUp = deckFaceUp`.
+- El círculo es hijo del puntero (`.armed-circle`), crece de 48 a 176 px con
+  `ease-in` durante 2 s y titila con `blink 0.1s alternate`.
+
+### Doble toque en la pantalla del mazo
+
+- Detección propia por `pointerdown/move/up/cancel` sobre `#app` (no
+  `dblclick`): tolerancia ~10 px y ventana ~300 ms.
+- Solo con `activeScreen === 'deck'`; se ignora durante salida y barajado.
+- Objetivo resuelto por coordenadas: primero la franja, después la cima
+  (incluido el puntero que la cubre).
+- Doble toque en la cima → alterna `faceUp`.
+- Doble toque en la franja → `activeScreen = 'spreads'`.
+- Un toque simple no hace nada. Cambiar de pantalla descarta el pendiente.
+
+## 8. Pantalla de tiradas
+
+### Geometría
+
+- La carta es 8:13. En la pantalla de tiradas,
+  `--slot-height = min(100dvh, 100vw * 13 / 8)` y
+  `--slot-width = height * 8 / 13`.
+- Cada posición se posiciona con
+  `left: calc(50% + x * var(--slot-width))` y
+  `top: calc(50% + y * var(--slot-width))`, centrada con
+  `translate(-50%, -50%)`.
+- `location` se expresa en **anchos de hueco**, `x` a la derecha e `y` abajo.
+- Posición girada (`rotation % 180 !== 0`): el hueco vacío se dibuja
+  acostado con `::before`; la carta se gira con `.rotated-card`; la etiqueta
+  pasa encima. El número y la etiqueta no se giran.
+- La posición seleccionada recibe `z-index: 5` para quedar al frente.
+
+### Zoom y pan
+
+- El lienzo usa `transform: translate(pan.x, pan.y) scale(zoom)` con origen
+  en el centro de la vista.
+- `zoom` va del **mínimo que encaja la tirada completa** hasta **3×**.
+- `getSpreadBounds()` mide del DOM: centros de huecos, medias cajas (con
+  ancho/alto intercambiados si la posición está girada) y etiquetas.
+- `setPan` limita el desplazamiento: si el contenido cabe en un eje, ese eje
+  se centra; si no, no se puede ver más allá de los bordes del contenido.
+- `fitViewToSpread` aplica zoom mínimo (sin pasar de 3) y pan centrado.
+- `shouldFitView` arranca en `true` salvo para `three-cards`; se aplica al
+  entrar en la pantalla. `scheduleFitView` usa `nextTick`, un token para
+  descartar ajustes viejos y solo actúa si `activeScreen === 'spreads'`.
+- Rueda: factor 1.1 por tick, anclado al cursor, con `preventDefault`.
+- Pellizco de dos dedos: zoom anclado al punto medio; un tercer puntero
+  cancela el pellizco.
+- Un puntero: pan sumando el delta.
+- `watch(activeScreen)` limpia toques pendientes y ajusta al entrar;
+  `watch(spread)` reajusta si la tirada cambia con la pantalla visible.
+
+### Toques
+
+- Tolerancia ~10 px; un segundo puntero invalida todos los toques.
+- `findSlotAt` resuelve el hueco por coordenadas, incluyendo carta, carta
+  girada y etiqueta. Si dos huecos se solapan, gana el **último en el DOM**
+  (por eso en la cruz celta el centro es `CRUZ` y los extremos descubiertos
+  son `CORAZON`).
+- Toque simple: tras 300 ms alterna `selectedPosition` (la trae al frente o
+  la desactiva). Si se toca otra posición mientras la anterior sigue
+  pendiente, la selección anterior se desactiva de inmediato; si no había
+  toque pendiente, el cambio de selección se aplica al cumplirse los 300 ms.
+- Doble toque sobre posición vacía: coloca la cima con la orientación en que
+  se veía y la quita del mazo; la nueva cima sigue el modo.
+- Doble toque sobre posición ocupada: voltea la carta colocada (0,5 s).
+- Tras un doble toque, la posición queda seleccionada.
+- `pointercancel` no cuenta como toque.
+
+## 9. Franja, coordenadas y administrador
+
+- **Franja superior:** vista reducida de la tirada.
+  - Hasta 3 posiciones: maquetación normal con etiquetas.
+  - Más de 3: modo `compact`, recuadro máximo 80vw × 18dvh, sin etiquetas,
+    solo números, con `--slot-width` calculado para encajar los límites
+    (`stripBounds`) y posiciones en porcentaje.
+  - La franja bloquea el arrastre de carta que empieza dentro de su banda;
+    el doble toque en ella abre la tirada.
+- **Zona inferior:** `(x, y) · nombre de la cima · [1: carta, 2: —, …]`.
+- **Administrador (`adminSpreads`):**
+  - Lista `availableSpreads` con número de posiciones y distintivo `DEFAULT`.
+  - JSON de la **definición** seleccionada (no de la tirada en juego), en
+    solo lectura y seleccionable.
+  - «Usar como default» actualiza `defaultSpreadId`, reinicia mazo/tirada y
+    deja la pantalla abierta; está deshabilitado si la fila ya es la default.
+  - **No persiste**: no lee ni escribe `localStorage`.
+
+## 10. Imágenes y estilos
+
+- `deckBackImage = decks/[currentDeck.id]/img/[backImage]` si existe.
+- `getCardImageUrl(card) = decks/[currentDeck.id]/img/[card.image]` si la
+  carta declara `image`; si no, `null`.
+- No se derivan nombres de archivo ni se busca por nombre de carta.
+- La cara siempre contiene el bloque `symbol` + `name` debajo de la imagen.
+  Si la imagen carga, la cubre; si falla, `@error` la oculta y queda el texto.
+- Tokens visuales:
+  - fondo `#1a1a24`; oro de interacción `rgba(255, 225, 150, …)`;
+  - dorso: degradado `#4b6cb7 → #182848`, borde `#5a7ec4`;
+  - cara: `#f2ecd8`, borde `#b3a97a`, texto `#1a1a24`;
+  - radio de carta 12 px; mini-cartas `min(8px, …)`;
+  - puntero de 48 px.
+- `touch-action: none` en carta, puntero y pantalla de tiradas;
+  `manipulation` en franja, botones y filas del administrador.
+
+## 11. Trampas y detalles delicados
+
+1. **No compartir referencias.** Colocar copia la carta; reiniciar copia el
+   array; `copySpread` copia `location` y posiciones. Si se comparte, un
+   volteo o un barajado muta la definición.
+2. **`faceUp` no es `deckFaceUp`.** El primero es de la cima; el segundo es el
+   modo del mazo. Mezclarlos rompe la salida, la carta de debajo y el volteo
+   progresivo.
+3. **La saliente conserva su orientación.** Hay que capturar
+   `outgoingFaceUp` al iniciar la salida; si se lee la orientación de la nueva
+   cima, la animación cambia de cara a mitad de vuelo.
+4. **La salida se limpia en `transitionend`.** Se comprueba
+   `propertyName === 'transform'`; después se desactiva la transición un
+   instante y se fuerza reflow (`void cardRef.offsetHeight`).
+5. **Medir después del pintado.** Los límites de la tirada y el ajuste de
+   vista usan `nextTick`/`flush: 'post'`; medir antes de que el DOM muestre
+   los huecos da límites de la tirada anterior o nulos.
+6. **No medir la pantalla oculta.** `getSpreadBounds()` devuelve `null` si el
+   lienzo no tiene `offsetWidth`; el ajuste queda pendiente.
+7. **El transform no afecta a `offsetLeft/offsetTop`.** Son métricas de
+   maquetación: sirven para medir el contenido sin escalar.
+8. **En la pantalla de tiradas, el `left/top` del hueco es su centro visual.**
+   El `translate(-50%, -50%)` lo centra; los límites se calculan centro ±
+   media caja. En la franja, en cambio, el `left/top` es el borde superior
+   centrado horizontalmente (`translateX(-50%)`).
+9. **En posiciones giradas se intercambian ancho y alto** al medir y al
+   dibujar el hueco vacío.
+10. **Doble toque y arrastre conviven.** Tolerancia de 10 px y ventana de
+    300 ms; superar la tolerancia descarta el toque pendiente. Un segundo
+    puntero invalida los toques.
+11. **La franja tiene prioridad sobre la carta** en la resolución de toques, y
+    bloquea el inicio del arrastre dentro de su banda.
+12. **El z-index resuelve el solapamiento de la cruz celta** (CORAZON/CRUZ),
+    no un caso especial de datos: gana la última posición del DOM.
+13. **`isCrossedPosition` usa `rotation % 180 !== 0`**, no igualdad con 90.
+14. **`DEFAULT_SPREAD_STORAGE_KEY` existe pero no se usa.** No hay
+    persistencia todavía; la tirada inicial siempre es `celtic-cross`.
+15. **El gesto abajo está en el manejador compartido** y no comprueba
+    `dragSource`; si se quiere limitar al puntero, hay que añadirlo.
+16. **Al cambiar de mazo o de tirada se reinicia el modo a dorsos** y se
+    cancelan temporizadores, toques y animaciones; no olvidar ninguna pieza.
+
+## 12. Deuda conocida y horizonte
+
+- **Persistencia:** la spec 08 preveía guardar la tirada default y el modo de
+  la app en `localStorage`; no está implementado. La clave
+  `tarot:default-spread:v1` está declarada sin uso.
+- **Administrador general:** el README describe administración de mazos,
+  configuración de tema/sonido/animaciones y elección de pantallas
+  iniciales; solo existe el administrador de tiradas (lista + JSON +
+  default en memoria).
+- **Ventanas flotantes:** el README describe una ventana principal y una
+  secundaria flotante, movible, redimensionable y ampliable. El código actual
+  usa pantallas superpuestas a pantalla completa, no ventanas.
+- **Onboarding y estados del puntero:** el README describe guía inicial,
+  iluminación progresiva, ondas y globo informativo; no están implementados.
+- **Acciones de las otras esquinas:** solo la superior izquierda navega a la
+  tirada; el resto solo se ilumina.
+- **Información contextual por carta/mazo:** el README la describe; no hay
+  panel de información.
+- **Estados de spec desincronizados:** 06 y 08 están implementadas en el
+  código pero su cabecera sigue en «Aprobado».
+- **Sin tests automatizados:** la verificación es manual. Para comprobar
+  sintaxis del JS inline se puede extraer el `<script>` y ejecutar
+  `node --check`.
+- **Sin gestión de errores visible al usuario:** los fallos de carga solo
+  producen `console.warn`; la app sigue con el respaldo.
+
+## 13. Glosario español → inglés
+
+| Español | Código |
+| --- | --- |
+| mazo | `deck` |
+| tirada | `spread` |
+| posición | `position` |
+| hueco | `slot` |
+| carta | `card` |
+| puntero | `pointer` |
+| franja | `strip` |
+| barajar | `shuffle` |
+| dorso | `back` |
+| cara | `face` |
+| boca arriba | `faceUp` |
+| arrastrar | `drag` |
+| umbral | `threshold` |
+| esquina | `corner` |
+| lado | `side` |
+| lienzo | `canvas` |
+| vista/zoom | `zoom` |
+| desplazamiento | `pan` |
+| seleccionada | `selected` |
+| por default | `default` |
+
+## 14. Registro de actualizaciones
+
+| Fecha | Cambio |
+| --- | --- |
+| 2026-11-09 | Creación del documento tras revisar el código, las 14 specs y el flujo `spec-impl`. Se documentan contratos, estado, gestos, pantallas, trampas y deuda conocida. |
+
