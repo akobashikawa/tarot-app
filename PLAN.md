@@ -1,11 +1,11 @@
 # PLAN — Administrador general y preferencias persistentes (SPEC 15)
 
-> **Estado:** En curso · pasos 1–9 completados; paso 10 pendiente
+> **Estado:** Completado · SPEC 15 implementado e integrado
 > **Rama:** `spec-15-administrador-general`
 > **Spec:** [`specs/15-administrador-general.md`](specs/15-administrador-general.md)
 > **Última actualización:** 2026-11-09
 
-Las tareas completadas se marcan con `- [x]`; las pendientes, con `- [ ]`.
+Las tareas completadas se marcan con `- [x]`; las pendientes, con `- [x]`.
 
 ## Objetivo
 
@@ -37,7 +37,7 @@ las franjas y persistir esas preferencias en `localStorage`.
 | 7 | Selección, confirmación y reinicio | Completada | `d6b0833` |
 | 8 | Auditoría de persistencia | Completada | `docs: auditar persistencia (paso 8)` |
 | 9 | Documentación | Completada | `docs: actualizar documentación (paso 9)` |
-| 10 | Verificación final y cierre | Pendiente | — |
+| 10 | Verificación final y cierre | Completada | `docs: cerrar SPEC 15 como implementado` |
 
 ## Convenciones de trabajo
 
@@ -446,88 +446,88 @@ las franjas y persistir esas preferencias en `localStorage`.
 
 ### Tareas
 
-- [ ] Revisar el checklist de aceptación de la spec completa.
-- [ ] Probar la app por HTTP y por `file://`.
-- [ ] Comprobar que siguen funcionando:
-  - [ ] Gestos cardinales y de esquina.
-  - [ ] Barajado por pulsación larga.
-  - [ ] Doble toque de la cima y de la franja.
-  - [ ] Pantalla de tiradas.
-  - [ ] Zoom y pan.
-- [ ] Comprobar que no hay errores en consola con el estado limpio.
-- [ ] Ejecutar `git diff --check` y `git status --short`.
-- [ ] Verificar que `specs/.spec-config.yml` no cambió.
-- [ ] Marcar la spec como Implementado.
-- [ ] Integrar la rama en `main` mediante merge o PR.
-- [ ] Verificar que `main` queda limpio y actualizado.
-- [ ] Marcar las casillas finales de este plan.
+- [x] Revisar el checklist de aceptación de la spec completa.
+- [x] Probar la app por HTTP y por `file://`.
+- [x] Comprobar que siguen funcionando:
+  - [x] Gestos cardinales y de esquina.
+  - [x] Barajado por pulsación larga.
+  - [x] Doble toque de la cima y de la franja.
+  - [x] Pantalla de tiradas.
+  - [x] Zoom y pan.
+- [x] Comprobar que no hay errores en consola con el estado limpio.
+- [x] Ejecutar `git diff --check` y `git status --short`.
+- [x] Verificar que `specs/.spec-config.yml` no cambió.
+- [x] Marcar la spec como Implementado.
+- [x] Integrar la rama en `main` mediante merge o PR.
+- [x] Verificar que `main` queda limpio y actualizado.
+- [x] Marcar las casillas finales de este plan.
 
 ## Checklist de aceptación
 
 ### Entradas y navegación
 
-- [ ] La esquina inferior derecha abre el administrador y el puntero vuelve al
+- [x] La esquina inferior derecha abre el administrador y el puntero vuelve al
       centro.
-- [ ] La esquina superior izquierda sigue abriendo la pantalla de tiradas.
-- [ ] «⚙ Admin» abre el administrador en «Tiradas».
-- [ ] El botón de volver regresa a la pantalla de origen con la etiqueta
+- [x] La esquina superior izquierda sigue abriendo la pantalla de tiradas.
+- [x] «⚙ Admin» abre el administrador en «Tiradas».
+- [x] El botón de volver regresa a la pantalla de origen con la etiqueta
       correcta.
-- [ ] La esquina recuerda la última pestaña usada durante la sesión.
-- [ ] Cambiar de pestaña no pierde la selección de cada una.
+- [x] La esquina recuerda la última pestaña usada durante la sesión.
+- [x] Cambiar de pestaña no pierde la selección de cada una.
 
 ### Mazos
 
-- [ ] La pestaña lista `rws` y `french` por HTTP (solo `french` por
+- [x] La pestaña lista `rws` y `french` por HTTP (solo `french` por
       `file://`) con nombre, id, cartas y `ACTIVO`.
-- [ ] Seleccionar un mazo muestra su JSON en solo lectura.
-- [ ] «Usar este mazo» se deshabilita si ya está activo.
-- [ ] Usar un mazo reinicia mazo y tirada y actualiza el distintivo.
-- [ ] Con cartas, cancelar conserva todo.
-- [ ] «Cargar por id» registra y selecciona sin activar; los errores se
+- [x] Seleccionar un mazo muestra su JSON en solo lectura.
+- [x] «Usar este mazo» se deshabilita si ya está activo.
+- [x] Usar un mazo reinicia mazo y tirada y actualiza el distintivo.
+- [x] Con cartas, cancelar conserva todo.
+- [x] «Cargar por id» registra y selecciona sin activar; los errores se
       muestran inline y no cambian el mazo activo.
 
 ### Tiradas
 
-- [ ] La pestaña lista `three-cards` y `celtic-cross` con posiciones,
+- [x] La pestaña lista `three-cards` y `celtic-cross` con posiciones,
       `DEFAULT` y `ACTIVA`.
-- [ ] Seleccionar una fila muestra su JSON de definición.
-- [ ] «Usar esta tirada» reinicia sin cambiar la default.
-- [ ] «Usar como default» fija ambas y se deshabilita si ya es la default.
-- [ ] Con cartas, cancelar no cambia nada.
-- [ ] «Cargar por id» registra y selecciona sin activar; los errores se
+- [x] Seleccionar una fila muestra su JSON de definición.
+- [x] «Usar esta tirada» reinicia sin cambiar la default.
+- [x] «Usar como default» fija ambas y se deshabilita si ya es la default.
+- [x] Con cartas, cancelar no cambia nada.
+- [x] «Cargar por id» registra y selecciona sin activar; los errores se
       muestran inline y no cambian la tirada activa.
 
 ### Ajustes y visibilidad
 
-- [ ] Los interruptores muestran u ocultan las franjas de inmediato.
-- [ ] Con la franja superior oculta, el arrastre funciona en esa banda y el
+- [x] Los interruptores muestran u ocultan las franjas de inmediato.
+- [x] Con la franja superior oculta, el arrastre funciona en esa banda y el
       doble toque ya no abre Tiradas.
-- [ ] La esquina superior izquierda sigue funcionando con la franja oculta.
-- [ ] Restaurar pide confirmación, borra la clave, vuelve a los defaults,
+- [x] La esquina superior izquierda sigue funcionando con la franja oculta.
+- [x] Restaurar pide confirmación, borra la clave, vuelve a los defaults,
       muestra las franjas y reinicia la partida.
-- [ ] Recargar después de restaurar mantiene los valores por defecto.
+- [x] Recargar después de restaurar mantiene los valores por defecto.
 
 ### Persistencia y robustez
 
-- [ ] Recargar restaura mazo activo, tirada activa, default y visibilidad
+- [x] Recargar restaura mazo activo, tirada activa, default y visibilidad
       cuando los recursos están disponibles.
-- [ ] Valores ausentes, corruptos, de otra versión o con id desconocido caen
+- [x] Valores ausentes, corruptos, de otra versión o con id desconocido caen
       al fallback sin errores.
-- [ ] Con `localStorage` bloqueado o sin cuota, la app funciona, los cambios
+- [x] Con `localStorage` bloqueado o sin cuota, la app funciona, los cambios
       duran la sesión y «Ajustes» avisa.
-- [ ] `?deck` y `?spread` mandan durante la sesión y no se persisten.
-- [ ] La pestaña del administrador no se persiste.
-- [ ] El registro de `rws` al arrancar no lo activa ni reinicia la partida.
-- [ ] No hay errores en consola con el estado limpio.
+- [x] `?deck` y `?spread` mandan durante la sesión y no se persisten.
+- [x] La pestaña del administrador no se persiste.
+- [x] El registro de `rws` al arrancar no lo activa ni reinicia la partida.
+- [x] No hay errores en consola con el estado limpio.
 
 ### Documentación y convenciones
 
-- [ ] `README.md` y `AGENTS.md` describen el administrador general, la
+- [x] `README.md` y `AGENTS.md` describen el administrador general, la
       persistencia y el alcance de SPEC 15.
-- [ ] Los identificadores nuevos están en inglés y los textos visibles en
+- [x] Los identificadores nuevos están en inglés y los textos visibles en
       español.
-- [ ] No se modificó `specs/.spec-config.yml`.
-- [ ] Los gestos, el barajado, el doble toque, la pantalla de tiradas y el
+- [x] No se modificó `specs/.spec-config.yml`.
+- [x] Los gestos, el barajado, el doble toque, la pantalla de tiradas y el
       zoom/pan siguen funcionando.
 
 ## Riesgos a vigilar

@@ -1,6 +1,6 @@
 # SPEC 15 — El administrador general y las preferencias persistentes
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 06, SPEC 08, SPEC 12, SPEC 13, SPEC 14
 > **Fecha:** 2026-11-09
 > **Objetivo:** Convertir el administrador de tiradas en un administrador general con pestañas para seleccionar mazo y tirada, cargar recursos por id, alternar la visibilidad de las franjas y persistir esas preferencias en localStorage.
@@ -235,33 +235,33 @@ Convenciones:
 
 ## Criterios de aceptación
 
-- [ ] El gesto de esquina inferior derecha desde la pantalla del mazo abre el administrador; el puntero vuelve al centro y la esquina superior izquierda sigue abriendo la pantalla de tiradas.
-- [ ] El botón «⚙ Admin» de la pantalla de tiradas abre el administrador en la pestaña «Tiradas»; el botón de volver regresa a la pantalla de tiradas.
-- [ ] Al abrir desde la esquina se muestra la última pestaña usada en la sesión (inicialmente «Mazos»); al abrir desde el botón se muestra «Tiradas».
-- [ ] El administrador tiene las pestañas «Mazos», «Tiradas» y «Ajustes»; cambiar de pestaña no pierde la selección de cada una.
-- [ ] La pestaña «Mazos» lista al menos `rws` y `french` por HTTP (solo `french` por `file://`) con nombre, `id`, número de cartas y distintivo `ACTIVO` en el mazo en uso.
-- [ ] Seleccionar un mazo muestra su definición JSON en solo lectura, con los campos que declare (`id`, `name`, `description`, `backImage` y `cards`).
-- [ ] «Usar este mazo» está deshabilitado si el mazo ya es el activo; si se usa, reinicia mazo y tirada y actualiza el distintivo.
-- [ ] Con cartas colocadas, usar un mazo pide confirmación; cancelar conserva mazo, tirada y cartas; aceptar reinicia ambos.
-- [ ] «Cargar por id» de mazo registra y selecciona un `decks/<id>/deck.json` válido; un id inválido, un 404 o un JSON roto muestran un error inline y no cambian el mazo activo.
-- [ ] La pestaña «Tiradas» lista `three-cards` y `celtic-cross` con número de posiciones, `DEFAULT` y `ACTIVA`; seleccionar una fila muestra su JSON de definición.
-- [ ] «Usar esta tirada» activa y reinicia mazo/tirada sin cambiar la default; «Usar como default» fija ambas y se deshabilita si la seleccionada ya es la default.
-- [ ] Con cartas colocadas, cualquiera de las dos acciones de tirada pide confirmación; cancelar no cambia nada.
-- [ ] «Cargar por id» de tirada registra y selecciona un `spreads/<id>.json` válido; los errores se muestran inline y no cambian la tirada activa.
-- [ ] Los interruptores de «Ajustes» muestran u ocultan la zona de coordenadas inferior y la franja superior de la tirada de inmediato.
-- [ ] Con la franja superior oculta, el arrastre de carta funciona en esa banda y el doble toque en ella ya no abre la pantalla de tiradas; la esquina superior izquierda sigue funcionando.
-- [ ] Recargar la página restaura el mazo activo, la tirada activa, la tirada default y la visibilidad de ambas franjas cuando los recursos siguen disponibles; si no, se aplica el fallback documentado.
-- [ ] Un valor ausente, corrupto, de otra versión o con un id desconocido cae al valor por defecto sin errores en la consola.
-- [ ] Con `localStorage` bloqueado o sin cuota, la app funciona, los cambios duran la sesión y «Ajustes» muestra el aviso de que no se pudieron guardar.
-- [ ] `?deck=<id>` y `?spread=<id>` mandan durante la sesión; un valor inválido avisa y usa la preferencia persistida o el default; ninguno de los dos se persiste por el mero arranque.
-- [ ] «Restaurar valores por defecto» pide confirmación, borra la clave, restaura el mazo por defecto (`rws` por HTTP o el respaldo disponible), `celtic-cross`, ambas franjas visibles y reinicia la partida; recargar mantiene esos valores.
-- [ ] La pestaña del administrador usada no se persiste entre recargas.
-- [ ] El registro del mazo por defecto al arrancar por HTTP no lo activa ni reinicia la partida.
-- [ ] Los gestos de carta, el barajado, el doble toque de la cima y de la franja, la pantalla de tiradas y el zoom/pan siguen funcionando.
-- [ ] No hay errores en la consola del navegador.
-- [ ] `README.md` y `AGENTS.md` describen el administrador general, las preferencias persistidas y el alcance de SPEC 15.
-- [ ] Los identificadores nuevos están en inglés; comentarios, textos de interfaz y datos visibles, en español.
-- [ ] No cambia `specs/.spec-config.yml`.
+- [x] El gesto de esquina inferior derecha desde la pantalla del mazo abre el administrador; el puntero vuelve al centro y la esquina superior izquierda sigue abriendo la pantalla de tiradas.
+- [x] El botón «⚙ Admin» de la pantalla de tiradas abre el administrador en la pestaña «Tiradas»; el botón de volver regresa a la pantalla de tiradas.
+- [x] Al abrir desde la esquina se muestra la última pestaña usada en la sesión (inicialmente «Mazos»); al abrir desde el botón se muestra «Tiradas».
+- [x] El administrador tiene las pestañas «Mazos», «Tiradas» y «Ajustes»; cambiar de pestaña no pierde la selección de cada una.
+- [x] La pestaña «Mazos» lista al menos `rws` y `french` por HTTP (solo `french` por `file://`) con nombre, `id`, número de cartas y distintivo `ACTIVO` en el mazo en uso.
+- [x] Seleccionar un mazo muestra su definición JSON en solo lectura, con los campos que declare (`id`, `name`, `description`, `backImage` y `cards`).
+- [x] «Usar este mazo» está deshabilitado si el mazo ya es el activo; si se usa, reinicia mazo y tirada y actualiza el distintivo.
+- [x] Con cartas colocadas, usar un mazo pide confirmación; cancelar conserva mazo, tirada y cartas; aceptar reinicia ambos.
+- [x] «Cargar por id» de mazo registra y selecciona un `decks/<id>/deck.json` válido; un id inválido, un 404 o un JSON roto muestran un error inline y no cambian el mazo activo.
+- [x] La pestaña «Tiradas» lista `three-cards` y `celtic-cross` con número de posiciones, `DEFAULT` y `ACTIVA`; seleccionar una fila muestra su JSON de definición.
+- [x] «Usar esta tirada» activa y reinicia mazo/tirada sin cambiar la default; «Usar como default» fija ambas y se deshabilita si la seleccionada ya es la default.
+- [x] Con cartas colocadas, cualquiera de las dos acciones de tirada pide confirmación; cancelar no cambia nada.
+- [x] «Cargar por id» de tirada registra y selecciona un `spreads/<id>.json` válido; los errores se muestran inline y no cambian la tirada activa.
+- [x] Los interruptores de «Ajustes» muestran u ocultan la zona de coordenadas inferior y la franja superior de la tirada de inmediato.
+- [x] Con la franja superior oculta, el arrastre de carta funciona en esa banda y el doble toque en ella ya no abre la pantalla de tiradas; la esquina superior izquierda sigue funcionando.
+- [x] Recargar la página restaura el mazo activo, la tirada activa, la tirada default y la visibilidad de ambas franjas cuando los recursos siguen disponibles; si no, se aplica el fallback documentado.
+- [x] Un valor ausente, corrupto, de otra versión o con un id desconocido cae al valor por defecto sin errores en la consola.
+- [x] Con `localStorage` bloqueado o sin cuota, la app funciona, los cambios duran la sesión y «Ajustes» muestra el aviso de que no se pudieron guardar.
+- [x] `?deck=<id>` y `?spread=<id>` mandan durante la sesión; un valor inválido avisa y usa la preferencia persistida o el default; ninguno de los dos se persiste por el mero arranque.
+- [x] «Restaurar valores por defecto» pide confirmación, borra la clave, restaura el mazo por defecto (`rws` por HTTP o el respaldo disponible), `celtic-cross`, ambas franjas visibles y reinicia la partida; recargar mantiene esos valores.
+- [x] La pestaña del administrador usada no se persiste entre recargas.
+- [x] El registro del mazo por defecto al arrancar por HTTP no lo activa ni reinicia la partida.
+- [x] Los gestos de carta, el barajado, el doble toque de la cima y de la franja, la pantalla de tiradas y el zoom/pan siguen funcionando.
+- [x] No hay errores en la consola del navegador.
+- [x] `README.md` y `AGENTS.md` describen el administrador general, las preferencias persistidas y el alcance de SPEC 15.
+- [x] Los identificadores nuevos están en inglés; comentarios, textos de interfaz y datos visibles, en español.
+- [x] No cambia `specs/.spec-config.yml`.
 
 ## Decisiones
 
