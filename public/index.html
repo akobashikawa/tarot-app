@@ -2243,68 +2243,116 @@
           return true;
         };
 
-        // Id pedido por ?deck=<id> (gancho de desarrollo, SPEC 12): si
-        // falta o está vacío se usa el default; si no cumple el patrón se
-        // avisa y se usa el default. No hay descubrimiento ni manifiesto.
+        // Id pedido por ?deck=<id> (gancho de desarrollo, SPEC 12): null si
+        // falta o si no cumple el patrón (con aviso). El arranque decide la
+        // preferencia persistida o el default; la URL no se persiste.
         const getRequestedDeckId = () => {
           const requestedId = new URLSearchParams(window.location.search).get('deck');
-          if (!requestedId) return DEFAULT_DECK_ID;
+          if (!requestedId) return null;
           if (!DECK_ID_PATTERN.test(requestedId)) {
-            console.warn(`?deck="${requestedId}" no es un id válido; se usa "${DEFAULT_DECK_ID}".`);
-            return DEFAULT_DECK_ID;
+            console.warn(`?deck="${requestedId}" no es un id válido; se ignora.`);
+            return null;
           }
           return requestedId;
         };
 
-        // Id pedido por ?spread=<id> (gancho de desarrollo, SPEC 13): si
-        // falta o está vacío se usa el default; si no cumple el patrón se
-        // avisa y se usa el default. No hay descubrimiento ni manifiesto.
+        // Id pedido por ?spread=<id> (gancho de desarrollo, SPEC 13): null si
+        // falta o si no cumple el patrón (con aviso). El arranque decide la
+        // preferencia persistida o el default; la URL no se persiste.
         const getRequestedSpreadId = () => {
           const requestedId = new URLSearchParams(window.location.search).get('spread');
-          if (!requestedId) return DEFAULT_SPREAD_ID;
+          if (!requestedId) return null;
           if (!SPREAD_ID_PATTERN.test(requestedId)) {
-            console.warn(`?spread="${requestedId}" no es un id válido; se usa "${DEFAULT_SPREAD_ID}".`);
-            return DEFAULT_SPREAD_ID;
+            console.warn(`?spread="${requestedId}" no es un id válido; se ignora.`);
+            return null;
           }
           return requestedId;
         };
 
-        // Arranque del mazo (SPEC 12): un mazo ya registrado (p. ej. el
-        // incrustado con ?deck=french) se activa sin fetch; uno externo se
-        // carga, se valida y se registra. Ante cualquier error se avisa y
-        // se mantiene el mazo activo anterior.
-        onMounted(async () => {
-          const requestedId = getRequestedDeckId();
-          try {
-            const registeredDeck = availableDecks.value.find((candidateDeck) => candidateDeck.id === requestedId);
-            if (registeredDeck) {
-              activateDeck(registeredDeck);
-              return;
-            }
-            const loadedDeck = await loadDeck(requestedId);
-            activateDeck(loadedDeck);
-          } catch (err) {
-            console.warn(`No se pudo cargar el mazo "${requestedId}"; se mantiene el mazo activo.`, err);
-          }
-        });
+        // Cadena de ids sin huecos ni duplicados, en orden de preferencia.
+        const uniqueIds = (ids) => [...new Set(ids.filter((id) => typeof id === 'string' && id))];
 
-        // Arranque de la tirada (SPEC 13): una tirada ya registrada (p. ej. el
-        // incrustado con ?spread=three-cards) se activa sin fetch; una externa
-        // se carga, se valida y se registra. Ante cualquier error se avisa y
-        // se mantiene la tirada activa anterior.
-        onMounted(async () => {
-          const requestedId = getRequestedSpreadId();
-          try {
-            const registeredSpread = availableSpreads.value.find((candidateSpread) => candidateSpread.id === requestedId);
-            if (registeredSpread) {
-              activateSpread(registeredSpread);
+        // Activa un mazo registrado o lo carga y registra. Devuelve true si
+        // quedó activo y false si la guardia de partida lo impidió; un error
+        // de carga se propaga para probar el siguiente id.
+        const activateOrLoadDeck = async (id) => {
+          const registeredDeck = availableDecks.value.find((candidateDeck) => candidateDeck.id === id);
+          if (registeredDeck) return activateDeck(registeredDeck);
+          const loadedDeck = await loadDeck(id);
+          return activateDeck(loadedDeck);
+        };
+
+        // Igual que el mazo, para una tirada registrada o externa.
+        const activateOrLoadSpread = async (id) => {
+          const registeredSpread = availableSpreads.value.find((candidateSpread) => candidateSpread.id === id);
+          if (registeredSpread) return activateSpread(registeredSpread);
+          const loadedSpread = await loadSpread(id);
+          return activateSpread(loadedSpread);
+        };
+
+        // Arranque del mazo (SPEC 12/15): prueba, en orden, el id de la URL,
+        // el mazo activo persistido y el default. Un id registrado se activa
+        // sin fetch; uno externo se carga, se valida y se registra. Si la
+        // guardia impide activar (la partida ya se manipuló), se detiene la
+        // cadena; si la carga falla, se prueba el siguiente id.
+        const bootDeck = async () => {
+          const deckIds = uniqueIds([
+            getRequestedDeckId(),
+            initialSettings.activeDeckId,
+            DEFAULT_DECK_ID,
+          ]);
+          for (const id of deckIds) {
+            try {
+              if (await activateOrLoadDeck(id)) return;
               return;
+            } catch (err) {
+              console.warn(`No se pudo cargar el mazo "${id}"; se prueba el siguiente.`, err);
             }
-            const loadedSpread = await loadSpread(requestedId);
-            activateSpread(loadedSpread);
-          } catch (err) {
-            console.warn(`No se pudo cargar la tirada "${requestedId}"; se mantiene la tirada activa.`, err);
           }
+          console.warn(`No se pudo activar ningún mazo de respaldo; se mantiene "${currentDeckId.value}".`);
+        };
+
+        // Arranque de la tirada (SPEC 13/15): misma cadena que el mazo, con
+        // la tirada default y `DEFAULT_SPREAD_ID` como respaldos embebidos.
+        const bootSpread = async () => {
+          const spreadIds = uniqueIds([
+            getRequestedSpreadId(),
+            initialSettings.activeSpreadId,
+            initialSettings.defaultSpreadId,
+            DEFAULT_SPREAD_ID,
+          ]);
+          for (const id of spreadIds) {
+            try {
+              if (await activateOrLoadSpread(id)) return;
+              return;
+            } catch (err) {
+              console.warn(`No se pudo cargar la tirada "${id}"; se prueba la siguiente.`, err);
+            }
+          }
+          console.warn(`No se pudo activar ninguna tirada de respaldo; se mantiene "${spread.value.id}".`);
+        };
+
+        // El administrador lista los mazos registrados. Si el activo no es el
+        // default, se registra `rws` sin activarlo para que aparezca; por
+        // file:// no se intenta, para no generar un fetch condenado a fallar.
+        const preloadDefaultDeck = async () => {
+          if (window.location.protocol === 'file:') return;
+          if (currentDeckId.value === DEFAULT_DECK_ID) return;
+          if (availableDecks.value.some((candidateDeck) => candidateDeck.id === DEFAULT_DECK_ID)) return;
+          try {
+            await loadDeck(DEFAULT_DECK_ID);
+          } catch (err) {
+            console.warn(`No se pudo registrar el mazo por defecto "${DEFAULT_DECK_ID}".`, err);
+          }
+        };
+
+        // Arranque secuenciado (SPEC 15): primero el mazo, después la tirada.
+        // Así la tirada reinicia el mazo ya elegido y el registro del mazo por
+        // defecto no altera ninguno de los dos. No se escriben preferencias.
+        onMounted(async () => {
+          await bootDeck();
+          await bootSpread();
+          await preloadDefaultDeck();
         });
 
         // Grados de rotación Y de la carta. En reposo: 0 con el dorso, 180
