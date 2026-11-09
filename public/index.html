@@ -600,7 +600,7 @@
 
     /* Botones de esquina de la pantalla de tiradas: «← Mazo» arriba a la
        izquierda (espejo del gesto que llega a esta pantalla) y
-       «⚙ Tiradas» arriba a la derecha, que abre el administrador */
+       «⚙ Admin» arriba a la derecha, que abre el administrador */
     .spreads-screen .back-button,
     .spreads-screen .admin-button,
     .admin-screen .back-button {
@@ -634,7 +634,7 @@
       background: rgba(255, 255, 255, 0.25);
     }
 
-    /* ===== Administrador de tiradas (SPEC 08) ===== */
+    /* ===== Administrador general (SPEC 08/15) ===== */
 
     /* Pantalla completa del administrador, encima de la pantalla de
        tiradas (que queda montada y oculta debajo). La pantalla entera
@@ -653,13 +653,53 @@
     }
 
     .admin-content {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 80px 24px 32px; /* deja libre el botón de volver */
+    }
+
+    /* Pestañas del administrador general (SPEC 15): una fila de botones
+       sobre el contenido; la activa se subraya en el color de acento */
+    .admin-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .admin-tab {
+      padding: 10px 16px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.55);
+      font: inherit;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .admin-tab:hover {
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .admin-tab.active {
+      color: rgba(255, 255, 255, 0.95);
+      border-bottom-color: rgba(255, 225, 150, 0.85);
+    }
+
+    /* Cada pestaña conserva la maquetación de dos columnas de SPEC 08;
+       Ajustes usa una sola columna más estrecha */
+    .admin-panel {
       display: grid;
       grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
       gap: 24px;
       align-items: start;
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 80px 24px 32px; /* deja libre el botón de volver */
+    }
+
+    .admin-panel.settings-panel {
+      grid-template-columns: minmax(0, 640px);
     }
 
     .admin-section {
@@ -673,6 +713,14 @@
       font-weight: normal;
       letter-spacing: 0.12em;
       text-transform: uppercase;
+    }
+
+    /* Contenido pendiente de las pestañas que llegan en pasos posteriores */
+    .admin-placeholder {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.45);
+      font-size: 0.9rem;
+      line-height: 1.5;
     }
 
     /* Lista de tiradas disponibles: una fila por definición */
@@ -781,8 +829,11 @@
        scroll; el JSON no ocupa toda la altura para dejar ver la lista */
     @media (max-width: 760px) {
       .admin-content {
-        grid-template-columns: 1fr;
         padding: 72px 16px 24px;
+      }
+
+      .admin-panel {
+        grid-template-columns: 1fr;
       }
 
       .admin-json pre {
@@ -950,10 +1001,10 @@
         <!-- Botón de volver: fijo arriba a la izquierda (espejo del gesto
              que llega a esta pantalla desde la pantalla del mazo) -->
         <button class="back-button" @click="activeScreen = 'deck'">← Mazo</button>
-        <!-- Administrador de tiradas: fijo arriba a la derecha, espejo del
-             botón de volver; el botón queda excluido de los gestos de la
-             pantalla (SPEC 08) -->
-        <button class="admin-button" @click="openSpreadsAdmin">⚙ Tiradas</button>
+        <!-- Administrador general: fijo arriba a la derecha, espejo del
+             botón de volver; abre la pestaña de tiradas. El botón queda
+             excluido de los gestos de la pantalla (SPEC 08/15) -->
+        <button class="admin-button" @click="openAdmin('spreads')">⚙ Admin</button>
         <!-- Lienzo de la tirada: la ubicación de la tirada es absoluta
              (centrada en la vista) y la de cada posición relativa a ella,
              en anchos de hueco. El transform escala y desplaza la vista
@@ -1010,49 +1061,89 @@
       </div>
     </transition>
 
-    <!-- ===== Administrador de tiradas (SPEC 08) ===== -->
+    <!-- ===== Administrador general (SPEC 08/15) ===== -->
 
     <!-- Pantalla completa encima de la de tiradas (que sigue montada
-         debajo). Lista las tiradas con su número de posiciones y el
-         distintivo DEFAULT, y muestra la definición JSON de la fila
-         seleccionada en solo lectura. La transition la funde al entrar y
-         al salir, como el resto de pantallas -->
+         debajo). Tres pestañas: Mazos, Tiradas y Ajustes. La pestaña usada
+         se recuerda en la sesión; el botón de volver regresa a la pantalla
+         desde la que se abrió. La transition la funde al entrar y al salir,
+         como el resto de pantallas -->
     <transition name="fade">
       <div
         class="admin-screen"
-        v-show="activeScreen === 'adminSpreads'">
-        <button class="back-button" @click="activeScreen = 'spreads'">← Tiradas</button>
+        v-show="activeScreen === 'admin'">
+        <button class="back-button" @click="closeAdmin">{{ adminBackLabel }}</button>
         <div class="admin-content">
-          <section class="admin-section">
-            <h2>Tiradas disponibles</h2>
-            <div class="admin-list">
-              <button
-                v-for="spreadDefinition in spreads"
-                :key="spreadDefinition.id"
-                type="button"
-                class="spread-row"
-                :class="{ selected: spreadDefinition.id === selectedSpreadId }"
-                @click="selectSpread(spreadDefinition.id)">
-                <span class="row-name">{{ spreadDefinition.name }}</span>
-                <span class="row-detail">{{ spreadDefinition.positions.length }} posiciones</span>
-                <span v-if="spreadDefinition.id === defaultSpreadId" class="badge">DEFAULT</span>
-              </button>
-            </div>
-            <!-- Aplica la seleccionada como default y como tirada activa
-                 (con mazo y tirada reiniciados); la default actual queda
-                 deshabilitada -->
+          <nav class="admin-tabs" role="tablist" aria-label="Secciones del administrador">
             <button
               type="button"
-              class="default-button"
-              :disabled="selectedSpreadId === defaultSpreadId"
-              @click="applyDefaultSpread">Usar como default</button>
-          </section>
-          <section class="admin-section admin-json">
-            <h2>Definición JSON</h2>
-            <!-- Definición, no la tirada activa: sin cartas colocadas y
-                 seleccionable para copiar, sin edición -->
-            <pre>{{ selectedSpreadJson }}</pre>
-          </section>
+              class="admin-tab"
+              :class="{ active: adminTab === 'decks' }"
+              role="tab"
+              :aria-selected="adminTab === 'decks'"
+              @click="switchAdminTab('decks')">Mazos</button>
+            <button
+              type="button"
+              class="admin-tab"
+              :class="{ active: adminTab === 'spreads' }"
+              role="tab"
+              :aria-selected="adminTab === 'spreads'"
+              @click="switchAdminTab('spreads')">Tiradas</button>
+            <button
+              type="button"
+              class="admin-tab"
+              :class="{ active: adminTab === 'settings' }"
+              role="tab"
+              :aria-selected="adminTab === 'settings'"
+              @click="switchAdminTab('settings')">Ajustes</button>
+          </nav>
+
+          <div class="admin-panel" role="tabpanel" v-show="adminTab === 'decks'">
+            <section class="admin-section">
+              <h2>Mazos disponibles</h2>
+              <p class="admin-placeholder">La lista de mazos se añade en el siguiente paso.</p>
+            </section>
+          </div>
+
+          <div class="admin-panel" role="tabpanel" v-show="adminTab === 'spreads'">
+            <section class="admin-section">
+              <h2>Tiradas disponibles</h2>
+              <div class="admin-list">
+                <button
+                  v-for="spreadDefinition in spreads"
+                  :key="spreadDefinition.id"
+                  type="button"
+                  class="spread-row"
+                  :class="{ selected: spreadDefinition.id === selectedSpreadId }"
+                  @click="selectSpread(spreadDefinition.id)">
+                  <span class="row-name">{{ spreadDefinition.name }}</span>
+                  <span class="row-detail">{{ spreadDefinition.positions.length }} posiciones</span>
+                  <span v-if="spreadDefinition.id === defaultSpreadId" class="badge">DEFAULT</span>
+                </button>
+              </div>
+              <!-- Aplica la seleccionada como default y como tirada activa
+                   (con mazo y tirada reiniciados); la default actual queda
+                   deshabilitada -->
+              <button
+                type="button"
+                class="default-button"
+                :disabled="selectedSpreadId === defaultSpreadId"
+                @click="applyDefaultSpread">Usar como default</button>
+            </section>
+            <section class="admin-section admin-json">
+              <h2>Definición JSON</h2>
+              <!-- Definición, no la tirada activa: sin cartas colocadas y
+                   seleccionable para copiar, sin edición -->
+              <pre>{{ selectedSpreadJson }}</pre>
+            </section>
+          </div>
+
+          <div class="admin-panel settings-panel" role="tabpanel" v-show="adminTab === 'settings'">
+            <section class="admin-section">
+              <h2>Ajustes</h2>
+              <p class="admin-placeholder">Los ajustes de visibilidad se añaden en un paso posterior.</p>
+            </section>
+          </div>
         </div>
       </div>
     </transition>
@@ -1658,7 +1749,7 @@
         // su orientación, { ...card, faceUp }) o null
         const spread = ref(copySpread(getSpreadDefinition(defaultSpreadId.value)));
 
-        // Administrador de tiradas (SPEC 08): lista de definiciones y fila
+        // Tiradas del administrador (SPEC 08/15): lista de definiciones y fila
         // seleccionada para la vista JSON. La selección no cambia la tirada
         // activa: eso lo hará «Usar como default» en su paso
         const spreads = availableSpreads;
@@ -1741,18 +1832,37 @@
           };
         };
 
-        // Pantalla activa (SPEC 06/08): cuál de las pantallas se muestra.
+        // Pantalla activa (SPEC 06/08/15): cuál de las pantallas se muestra.
         // La del mazo es la inicial y la principal (puntero, franja de la
         // tirada y zona de coordenadas); la de tiradas la cubre cuando
-        // está activa y el administrador cubre a su vez a la de tiradas
-        const activeScreen = ref('deck'); // 'deck' | 'spreads' | 'adminSpreads'
+        // está activa y el administrador general la cubre a su vez.
+        const activeScreen = ref('deck'); // 'deck' | 'spreads' | 'admin'
 
-        // Abre el administrador de tiradas con la default seleccionada
-        // (SPEC 08); la pantalla de tiradas sigue montada debajo
-        const openSpreadsAdmin = () => {
+        // Administrador general (SPEC 15): pestaña activa y pantalla de
+        // regreso. La pestaña se recuerda solo durante la sesión; el botón
+        // de volver regresa a la pantalla desde la que se abrió.
+        const adminTab = ref('decks'); // 'decks' | 'spreads' | 'settings'
+        const adminReturnScreen = ref('deck'); // 'deck' | 'spreads'
+
+        const openAdmin = (tab = null) => {
+          if (activeScreen.value !== 'admin') {
+            adminReturnScreen.value = activeScreen.value === 'spreads' ? 'spreads' : 'deck';
+          }
+          if (tab) adminTab.value = tab;
           selectedSpreadId.value = defaultSpreadId.value;
-          activeScreen.value = 'adminSpreads';
+          activeScreen.value = 'admin';
         };
+
+        const closeAdmin = () => {
+          activeScreen.value = adminReturnScreen.value;
+        };
+
+        const switchAdminTab = (tab) => {
+          adminTab.value = tab;
+        };
+
+        const adminBackLabel = computed(() =>
+          adminReturnScreen.value === 'spreads' ? '← Tiradas' : '← Mazo');
 
         // Vista de la pantalla de tiradas (SPEC 06): la escala de la vista
         // y su desplazamiento (scroll) en px; recuerdan mientras viva la
@@ -2036,7 +2146,7 @@
 
         const onPointerDown = (event) => {
           // Los botones de esquina se quedan con sus punteros y sus clics:
-          // ni captura ni gesto (← Mazo y ⚙ Tiradas, SPEC 08)
+          // ni captura ni gesto (← Mazo y ⚙ Admin, SPEC 08/15)
           if (event.target.closest('.back-button, .admin-button')) return;
           // Captura del puntero: la pantalla sigue recibiendo sus move/up
           // aunque salga de ella (el táctil ya la tiene implícita, el
@@ -2680,8 +2790,9 @@
                 // completa ningún gesto de carta
                 const gesture = direction.value;
                 const side = (gesture && gesture.kind === 'cardinal' && gesture.strength >= 1) ? gesture.side : null;
-                // Esquina con su cuadrante encendido al soltar (SPEC 06):
-                // navegación a la pantalla de tiradas; las demás esquinas
+                // Esquina con su cuadrante encendido al soltar (SPEC 06/15):
+                // superior izquierda abre la pantalla de tiradas; inferior
+                // derecha abre el administrador general; las otras dos
                 // siguen sin acción (solo iluminación)
                 const corner = (gesture && gesture.kind === 'corner' && gesture.strength >= 1) ? gesture.corner : null;
 
@@ -2711,6 +2822,8 @@
                 // centro como siempre
                 if (corner === 'top-left') {
                   activeScreen.value = 'spreads';
+                } else if (corner === 'bottom-right') {
+                  openAdmin();
                 }
                 if (side === 'top' && activePosition.value && deck.value.length > 0) {
                   // Gesto arriba: la cima se coloca en la posición activa
@@ -2809,7 +2922,11 @@
           selectedSpreadId,
           selectedSpreadJson,
           selectSpread,
-          openSpreadsAdmin,
+          adminTab,
+          adminBackLabel,
+          switchAdminTab,
+          closeAdmin,
+          openAdmin,
           applyDefaultSpread,
           activePosition,
           spreadStatus,
