@@ -715,14 +715,6 @@
       text-transform: uppercase;
     }
 
-    /* Contenido pendiente de las pestañas que llegan en pasos posteriores */
-    .admin-placeholder {
-      margin: 0;
-      color: rgba(255, 255, 255, 0.45);
-      font-size: 0.9rem;
-      line-height: 1.5;
-    }
-
     /* Lista de recursos del administrador: una fila por definición */
     .admin-list {
       display: flex;
@@ -812,6 +804,16 @@
       background: rgba(255, 225, 150, 0.3);
     }
 
+    /* Acción destructiva del administrador (restaurar preferencias) */
+    .admin-action.danger {
+      border-color: rgba(255, 150, 150, 0.65);
+      background: rgba(255, 150, 150, 0.12);
+    }
+
+    .admin-action.danger:hover:not(:disabled) {
+      background: rgba(255, 150, 150, 0.22);
+    }
+
     /* Acción no disponible: no hay nada que aplicar */
     .admin-action:disabled {
       border-color: rgba(255, 255, 255, 0.2);
@@ -830,6 +832,44 @@
 
     .admin-actions .admin-action {
       margin-top: 0;
+    }
+
+    /* Interruptores de visibilidad de Ajustes: una fila por opción */
+    .admin-toggle {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 0.92rem;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .admin-toggle + .admin-toggle {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .admin-toggle input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: #ffe196;
+      cursor: pointer;
+    }
+
+    .admin-note {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+    .admin-warning {
+      margin: 0;
+      color: rgba(255, 190, 120, 0.95);
+      font-size: 0.88rem;
+      line-height: 1.5;
     }
 
     /* Carga de un recurso por id: campo y botón compactos bajo la lista;
@@ -1008,8 +1048,9 @@
     <!-- Franja superior: vista reducida de la tirada activa, superpuesta a la
          carta (como la zona de coordenadas inferior). La ubicación de la
          tirada es absoluta (centrada en la franja) y la de cada posición
-         relativa a ella, en anchos de hueco. -->
-    <div ref="stripRef" class="spread-strip" :class="{ 'compact': isStripCompact }">
+         relativa a ella, en anchos de hueco. Se oculta desde Ajustes
+         (SPEC 15) y, al no existir, deja de bloquear gestos en esa banda. -->
+    <div v-if="showSpreadStrip" ref="stripRef" class="spread-strip" :class="{ 'compact': isStripCompact }">
       <div class="spread-view" :style="stripViewStyle">
         <!-- Cada hueco se coloca según su ubicación relativa a la tirada;
              el de la posición activa (primera sin carta) queda resaltado -->
@@ -1069,8 +1110,9 @@
     <div class="semicircle bottom" :class="{ 'lit': litSide === 'bottom' }"></div>
 
     <!-- Zona fija inferior: coordenadas del puntero, carta en la cima y
-         estado de la tirada, en tiempo real -->
-    <div class="coordinates">({{ coordinateX }}, {{ coordinateY }}) · {{ topCard?.name }} · {{ spreadStatus }}</div>
+         estado de la tirada, en tiempo real; ocultable desde Ajustes
+         (SPEC 15) -->
+    <div v-if="showCoordinates" class="coordinates">({{ coordinateX }}, {{ coordinateY }}) · {{ topCard?.name }} · {{ spreadStatus }}</div>
 
     <!-- ===== Pantalla de tiradas (SPEC 06) ===== -->
 
@@ -1314,8 +1356,35 @@
 
           <div class="admin-panel settings-panel" role="tabpanel" v-show="adminTab === 'settings'">
             <section class="admin-section">
-              <h2>Ajustes</h2>
-              <p class="admin-placeholder">Los ajustes de visibilidad se añaden en un paso posterior.</p>
+              <h2>Visibilidad</h2>
+              <label class="admin-toggle">
+                <input
+                  type="checkbox"
+                  :checked="showCoordinates"
+                  @change="setShowCoordinates($event.target.checked)" />
+                <span>Zona de coordenadas inferior</span>
+              </label>
+              <label class="admin-toggle">
+                <input
+                  type="checkbox"
+                  :checked="showSpreadStrip"
+                  @change="setShowSpreadStrip($event.target.checked)" />
+                <span>Franja superior de la tirada</span>
+              </label>
+            </section>
+            <section class="admin-section">
+              <h2>Almacenamiento</h2>
+              <p v-if="storageAvailable" class="admin-note">Las preferencias se guardan en este navegador.</p>
+              <p v-else class="admin-warning" role="alert">No se pudieron guardar las preferencias; los cambios duran solo esta sesión.</p>
+            </section>
+            <section class="admin-section">
+              <h2>Restaurar</h2>
+              <p class="admin-note">Borra las preferencias guardadas, vuelve al mazo y la tirada por defecto, muestra ambas franjas y reinicia la partida.</p>
+              <button
+                type="button"
+                class="admin-action danger"
+                :disabled="isLoadingResource"
+                @click="restoreDefaults">Restaurar valores por defecto</button>
             </section>
           </div>
         </div>
@@ -2624,6 +2693,61 @@
           }
         };
 
+        // Interruptores de Ajustes (SPEC 15): aplican el cambio al instante
+        // y persisten solo el booleano correspondiente.
+        const setShowCoordinates = (value) => {
+          showCoordinates.value = value;
+          writeSettings({ showCoordinates: value });
+        };
+
+        const setShowSpreadStrip = (value) => {
+          showSpreadStrip.value = value;
+          writeSettings({ showSpreadStrip: value });
+        };
+
+        // Restaurar valores por defecto (SPEC 15): confirma, borra la clave,
+        // vuelve al mazo y la tirada por defecto, muestra ambas franjas y
+        // reinicia mazo y tirada. Si `rws` no está disponible, usa el mazo
+        // incrustado; un fallo de carga se ignora con un aviso.
+        const restoreDefaults = async () => {
+          if (isLoadingResource.value) return;
+          if (!window.confirm('¿Restaurar los valores por defecto? Se borrarán las preferencias guardadas y se reiniciará la partida.')) {
+            return;
+          }
+          let deckDefinition = availableDecks.value.find((deck) => deck.id === DEFAULT_DECK_ID);
+          if (!deckDefinition && window.location.protocol !== 'file:') {
+            isLoadingResource.value = true;
+            try {
+              deckDefinition = await loadDeck(DEFAULT_DECK_ID);
+            } catch (err) {
+              console.warn(`No se pudo cargar el mazo por defecto "${DEFAULT_DECK_ID}" al restaurar; se usa el respaldo.`, err);
+            } finally {
+              isLoadingResource.value = false;
+            }
+          }
+          if (!deckDefinition) {
+            deckDefinition = availableDecks.value.find((deck) => deck.id === builtInDeck.id)
+              ?? availableDecks.value[0];
+          }
+          const spreadDefinition = availableSpreads.value.find((candidateSpread) => candidateSpread.id === DEFAULT_SPREAD_ID)
+            ?? availableSpreads.value[0];
+          if (!deckDefinition || !spreadDefinition) {
+            adminError.value = 'No hay recursos disponibles para restaurar los valores por defecto.';
+            return;
+          }
+          clearSettings();
+          currentDeckId.value = deckDefinition.id;
+          defaultSpreadId.value = spreadDefinition.id;
+          showCoordinates.value = true;
+          showSpreadStrip.value = true;
+          selectedDeckId.value = deckDefinition.id;
+          selectedSpreadId.value = spreadDefinition.id;
+          deckIdInput.value = '';
+          spreadIdInput.value = '';
+          adminError.value = '';
+          changeSpread(spreadDefinition.id);
+        };
+
         // Activa un mazo ya registrado solo si la partida no fue
         // manipulada: tirada vacía y sin gesto en curso (SPEC 12). Repone
         // el mazo en juego desde la definición para que las cartas vengan
@@ -3218,6 +3342,9 @@
           defaultSpreadId,
           showCoordinates,
           showSpreadStrip,
+          setShowCoordinates,
+          setShowSpreadStrip,
+          restoreDefaults,
           storageAvailable,
           spreads,
           selectedSpreadId,
