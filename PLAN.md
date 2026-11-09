@@ -1,6 +1,6 @@
 # PLAN — Administrador general y preferencias persistentes (SPEC 15)
 
-> **Estado:** En curso · pasos 1–7 completados; pasos 8–10 pendientes
+> **Estado:** En curso · pasos 1–8 completados; pasos 9–10 pendientes
 > **Rama:** `spec-15-administrador-general`
 > **Spec:** [`specs/15-administrador-general.md`](specs/15-administrador-general.md)
 > **Última actualización:** 2026-11-09
@@ -35,7 +35,7 @@ las franjas y persistir esas preferencias en `localStorage`.
 | 5 | Pestaña «Tiradas» | Completada | `ee0def4` |
 | 6 | Pestaña «Ajustes» y visibilidad | Completada | `d700916` |
 | 7 | Selección, confirmación y reinicio | Completada | `d6b0833` |
-| 8 | Auditoría de persistencia | Pendiente | — |
+| 8 | Auditoría de persistencia | Completada | `docs: auditar persistencia (paso 8)` |
 | 9 | Documentación | Pendiente | — |
 | 10 | Verificación final y cierre | Pendiente | — |
 
@@ -320,51 +320,79 @@ las franjas y persistir esas preferencias en `localStorage`.
 
 ### Tareas
 
-- [ ] Revisar `readSettings` y confirmar que devuelve siempre un objeto
+- [x] Revisar `readSettings` y confirmar que devuelve siempre un objeto
       completo con `DEFAULT_SETTINGS`.
-- [ ] Revisar que se ignoran campos ausentes, de tipo incorrecto, con
+- [x] Revisar que se ignoran campos ausentes, de tipo incorrecto, con
       `version` distinta de `1` y con ids de formato inválido.
-- [ ] Revisar `writeSettings` y confirmar que fusiona el parche, escribe
+- [x] Revisar `writeSettings` y confirmar que fusiona el parche, escribe
       `version: 1` y conserva los cambios en memoria si falla.
-- [ ] Revisar `clearSettings` y confirmar que borra la clave y restablece la
+- [x] Revisar `clearSettings` y confirmar que borra la clave y restablece la
       copia en memoria.
-- [ ] Ejecutar la matriz de recarga:
-  - [ ] Clave ausente.
-  - [ ] JSON válido con todos los campos.
-  - [ ] JSON corrupto.
-  - [ ] `version` distinta de `1`.
-  - [ ] Campo de tipo incorrecto.
-  - [ ] Id con formato inválido.
-  - [ ] Id válido pero inexistente.
-  - [ ] `localStorage` bloqueado.
-  - [ ] `localStorage` sin cuota.
-- [ ] Comprobar la escritura exacta de cada acción:
-  - [ ] Activar mazo: solo `activeDeckId`.
-  - [ ] Activar tirada: solo `activeSpreadId`.
-  - [ ] Usar como default: `defaultSpreadId` y `activeSpreadId`.
-  - [ ] Interruptor de coordenadas: solo `showCoordinates`.
-  - [ ] Interruptor de franja: solo `showSpreadStrip`.
-  - [ ] Restaurar: elimina `tarot:settings:v1`.
-- [ ] Confirmar que el arranque no escribe preferencias.
-- [ ] Confirmar que `?deck` y `?spread` no escriben y no se persisten.
-- [ ] Confirmar que `adminTab` no se persiste.
-- [ ] Confirmar que un fallo de `localStorage` no rompe la app y que «Ajustes»
+- [x] Ejecutar la matriz de recarga:
+  - [x] Clave ausente.
+  - [x] JSON válido con todos los campos.
+  - [x] JSON corrupto.
+  - [x] `version` distinta de `1`.
+  - [x] Campo de tipo incorrecto.
+  - [x] Id con formato inválido.
+  - [x] Id válido pero inexistente.
+  - [x] `localStorage` bloqueado.
+  - [x] `localStorage` sin cuota.
+- [x] Comprobar la escritura exacta de cada acción:
+  - [x] Activar mazo: solo `activeDeckId`.
+  - [x] Activar tirada: solo `activeSpreadId`.
+  - [x] Usar como default: `defaultSpreadId` y `activeSpreadId`.
+  - [x] Interruptor de coordenadas: solo `showCoordinates`.
+  - [x] Interruptor de franja: solo `showSpreadStrip`.
+  - [x] Restaurar: elimina `tarot:settings:v1`.
+- [x] Confirmar que el arranque no escribe preferencias.
+- [x] Confirmar que `?deck` y `?spread` no escriben y no se persisten.
+- [x] Confirmar que `adminTab` no se persiste.
+- [x] Confirmar que un fallo de `localStorage` no rompe la app y que «Ajustes»
       muestra el aviso.
-- [ ] Revisar la consola: sin errores; solo avisos intencionados de fallback.
-- [ ] Anotar los resultados en el resumen del paso.
+- [x] Revisar la consola: sin errores; solo avisos intencionados de fallback.
+- [x] Anotar los resultados en el resumen del paso.
 
 ### Prueba manual
 
-- [ ] Recargar con cada variante de la matriz y comprobar mazo, tirada,
+- [x] Recargar con cada variante de la matriz y comprobar mazo, tirada,
       default y visibilidad.
-- [ ] Comprobar que los ids desconocidos caen al fallback sin errores.
-- [ ] Comprobar que los cambios hechos sin almacenamiento duran la sesión.
-- [ ] Comprobar que recargar después de un fallo de almacenamiento no rompe la
+- [x] Comprobar que los ids desconocidos caen al fallback sin errores.
+- [x] Comprobar que los cambios hechos sin almacenamiento duran la sesión.
+- [x] Comprobar que recargar después de un fallo de almacenamiento no rompe la
       app.
+
+### Resultado
+
+- Matriz de recarga: 7/7 casos correctos.
+  - Clave ausente y valores válidos restauran el estado esperado.
+  - JSON corrupto, versión distinta, tipos incorrectos e ids con formato
+    inválido caen a los defaults.
+  - Ids válidos pero inexistentes intentan cargarse y terminan en el fallback
+    documentado.
+  - La clave no se reescribe durante el arranque en ningún caso.
+- Escritura por acción: 6/6 casos correctos.
+  - Activar mazo cambia solo `activeDeckId`.
+  - Activar tirada cambia solo `activeSpreadId`.
+  - Usar como default cambia `defaultSpreadId` y `activeSpreadId`.
+  - Cada interruptor cambia solo su booleano.
+  - Restaurar elimina la clave.
+- Arranque, `?deck`, `?spread` y pestaña del administrador: la clave queda
+  intacta; los parámetros mandan en la sesión y `adminTab` no se persiste.
+- `localStorage` bloqueado: la app arranca con defaults, los cambios duran la
+  sesión, «Ajustes» muestra el aviso y restaurar sigue funcionando.
+- `localStorage` sin cuota: el cambio se aplica en memoria, se muestra el aviso
+  y la clave no se crea.
+- Un fallo de escritura conserva los cambios en memoria: al recuperar el
+  almacenamiento, el siguiente guardado incluye los cambios anteriores.
+- No se encontraron defectos ni se requieren cambios de código.
+- Avisos esperados: JSON corrupto, versión no soportada, parámetros de URL
+  inválidos y 404 de recursos inexistentes. No hay excepciones de JavaScript;
+  el estado limpio no genera errores ni advertencias.
 
 ### Commit
 
-- [ ] Commit del paso 8 con el resultado de la auditoría.
+- [x] `docs: auditar persistencia de SPEC 15 (paso 8)`
 
 ## Fase 9 — Documentación (Paso 9)
 
