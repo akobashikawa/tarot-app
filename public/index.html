@@ -2534,17 +2534,19 @@
         // centro sin que se la vea regresar (ya está fuera de pantalla)
         const noTransition = ref(false);
 
-        // Activa una tirada por id (SPEC 08): repone el mazo completo, deja
-        // la tirada nueva vacía, la cima con el dorso y el puntero en el
-        // centro, y cancela barajado, toques pendientes y animaciones en
-        // curso. No cambia la tirada por default (eso lo hace el
-        // administrador); deja pendiente el ajuste de la vista a la tirada
-        // completa, que se aplica al entrar en la pantalla de tiradas (o al
-        // instante si ya está visible).
-        const changeSpread = (id) => {
-          const definition = getSpreadDefinition(id);
+        // Ruta de reinicio explícita del administrador (SPEC 15) y del
+        // arranque de tiradas (SPEC 08/13): fija el mazo activo, repone el
+        // mazo desde su definición, deja la tirada vacía, reinicia puntero,
+        // modo de caras, barajado, toques y animaciones, y deja pendiente el
+        // ajuste de la vista al volver a tiradas. No aplica la guardia de
+        // partida del arranque: el administrador la usa solo tras una acción
+        // válida (confirmada si hay cartas).
+        const restartGame = (deckId, spreadId) => {
+          currentDeckId.value = deckId;
+          const definition = getSpreadDefinition(spreadId);
           clearPendingTap();
           clearPendingDeckTap();
+          deckTapPointer = null;
           viewPointers.clear();
           pinch = null;
           clearTimeout(armTimer);
@@ -2559,6 +2561,7 @@
           deckFaceUp.value = false; // el mazo nuevo arranca con dorsos (SPEC 14)
           pointerX.value = 0;
           pointerY.value = 0;
+          dragSource.value = null;
           isDragging.value = false;
           spread.value = copySpread(definition);
           shouldFitView.value = true; // la vista se ajusta a la tirada nueva
@@ -2575,6 +2578,10 @@
           });
         };
 
+        // Cambio de tirada conservando el mazo activo (arranque y uso
+        // interno); el administrador usa restartGame con mazo y tirada.
+        const changeSpread = (id) => restartGame(currentDeckId.value, id);
+
         // ¿Hay alguna carta colocada? (SPEC 15): las acciones del
         // administrador solo piden confirmación en ese caso.
         const hasPlacedCards = () =>
@@ -2589,7 +2596,7 @@
               !window.confirm(`¿Usar la tirada «${spreadDefinition.name}»? Se reiniciarán el mazo y la tirada.`)) {
             return;
           }
-          changeSpread(spreadDefinition.id);
+          restartGame(currentDeckId.value, spreadDefinition.id);
           writeSettings({ activeSpreadId: spreadDefinition.id });
           adminError.value = '';
         };
@@ -2605,7 +2612,7 @@
             return;
           }
           defaultSpreadId.value = spreadDefinition.id;
-          changeSpread(spreadDefinition.id);
+          restartGame(currentDeckId.value, spreadDefinition.id);
           writeSettings({
             defaultSpreadId: spreadDefinition.id,
             activeSpreadId: spreadDefinition.id,
@@ -2629,8 +2636,7 @@
               !window.confirm(`¿Usar el mazo «${deckDefinition.name}»? Se reiniciarán el mazo y la tirada.`)) {
             return;
           }
-          currentDeckId.value = deckDefinition.id;
-          changeSpread(spread.value.id);
+          restartGame(deckDefinition.id, spread.value.id);
           writeSettings({ activeDeckId: deckDefinition.id });
           adminError.value = '';
         };
@@ -2745,7 +2751,7 @@
           deckIdInput.value = '';
           spreadIdInput.value = '';
           adminError.value = '';
-          changeSpread(spreadDefinition.id);
+          restartGame(deckDefinition.id, spreadDefinition.id);
         };
 
         // Activa un mazo ya registrado solo si la partida no fue
