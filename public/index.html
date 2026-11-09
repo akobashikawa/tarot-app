@@ -1434,11 +1434,17 @@
       return spread;
     };
 
-    // Elección persistida: solo el id de la definición (SPEC 08). La
-    // lectura de localStorage se conecta en el paso de persistencia; por
-    // ahora la tirada inicial es la cruz celta.
-    const DEFAULT_SPREAD_STORAGE_KEY = 'tarot:default-spread:v1';
-    const INITIAL_DEFAULT_SPREAD = DEFAULT_SPREAD_ID;
+    // Preferencias persistentes (SPEC 15): una única clave versionada con
+    // ids y booleanos. No guarda definiciones ni la partida en curso.
+    const SETTINGS_STORAGE_KEY = 'tarot:settings:v1';
+    const DEFAULT_SETTINGS = {
+      version: 1,
+      activeDeckId: DEFAULT_DECK_ID,
+      activeSpreadId: DEFAULT_SPREAD_ID,
+      defaultSpreadId: DEFAULT_SPREAD_ID,
+      showCoordinates: true,
+      showSpreadStrip: true,
+    };
 
     // Definición de una tirada por id; si el id no existe, la inicial
     const getSpreadDefinition = (id) =>
@@ -1476,6 +1482,85 @@
         // Referencia a la franja superior: el doble toque en ella abre la
         // pantalla de tiradas (SPEC 14)
         const stripRef = ref(null);
+
+        // Preferencias persistentes (SPEC 15): lectura tolerante a errores.
+        // `storageAvailable` distingue un localStorage bloqueado de un JSON
+        // corrupto; en ambos casos la app sigue con los valores por defecto.
+        const storageAvailable = ref(true);
+        let storedSettings = { ...DEFAULT_SETTINGS };
+
+        const readSettings = () => {
+          const settings = { ...DEFAULT_SETTINGS };
+          let raw;
+          try {
+            raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+          } catch (err) {
+            storageAvailable.value = false;
+            console.warn('No se pudo acceder a localStorage; se usan los valores por defecto.', err);
+            return settings;
+          }
+          if (!raw) return settings;
+          let parsed;
+          try {
+            parsed = JSON.parse(raw);
+          } catch (err) {
+            console.warn('Las preferencias guardadas no son JSON válido; se usan los valores por defecto.', err);
+            return settings;
+          }
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            console.warn('Las preferencias guardadas no tienen el formato esperado; se usan los valores por defecto.');
+            return settings;
+          }
+          if (parsed.version !== 1) {
+            console.warn(`Versión de preferencias no soportada (${parsed.version}); se usan los valores por defecto.`);
+            return settings;
+          }
+          if (typeof parsed.activeDeckId === 'string' && DECK_ID_PATTERN.test(parsed.activeDeckId)) {
+            settings.activeDeckId = parsed.activeDeckId;
+          }
+          if (typeof parsed.activeSpreadId === 'string' && SPREAD_ID_PATTERN.test(parsed.activeSpreadId)) {
+            settings.activeSpreadId = parsed.activeSpreadId;
+          }
+          if (typeof parsed.defaultSpreadId === 'string' && SPREAD_ID_PATTERN.test(parsed.defaultSpreadId)) {
+            settings.defaultSpreadId = parsed.defaultSpreadId;
+          }
+          if (typeof parsed.showCoordinates === 'boolean') {
+            settings.showCoordinates = parsed.showCoordinates;
+          }
+          if (typeof parsed.showSpreadStrip === 'boolean') {
+            settings.showSpreadStrip = parsed.showSpreadStrip;
+          }
+          return settings;
+        };
+
+        // El estado inicial se construye con las preferencias validadas.
+        const initialSettings = readSettings();
+        storedSettings = { ...initialSettings };
+
+        // Escribe solo los campos que cambian; conserva el resto de la copia
+        // leída. Un fallo de cuota o permisos no rompe la app.
+        const writeSettings = (patch) => {
+          storedSettings = { ...storedSettings, ...patch, version: 1 };
+          try {
+            window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(storedSettings));
+            storageAvailable.value = true;
+          } catch (err) {
+            storageAvailable.value = false;
+            console.warn('No se pudieron guardar las preferencias; los cambios duran solo esta sesión.', err);
+          }
+        };
+
+        // Restaurar borra la clave y vuelve a la copia por defecto en memoria.
+        const clearSettings = () => {
+          storedSettings = { ...DEFAULT_SETTINGS };
+          try {
+            window.localStorage.removeItem(SETTINGS_STORAGE_KEY);
+            storageAvailable.value = true;
+          } catch (err) {
+            storageAvailable.value = false;
+            console.warn('No se pudieron borrar las preferencias guardadas.', err);
+          }
+        };
 
         // Mazo activo (SPEC 09/12): id del mazo en uso; el estado de juego
         // y las imágenes de sus cartas y de su reverso se derivan de él
@@ -1562,9 +1647,12 @@
           }
         };
 
-        // Tirada por default (SPEC 08): id de la definición que se aplica
-        // al arrancar. La lectura de localStorage llega en su paso.
-        const defaultSpreadId = ref(INITIAL_DEFAULT_SPREAD);
+        // Tirada por default (SPEC 08/15): id restaurado de las preferencias.
+        const defaultSpreadId = ref(initialSettings.defaultSpreadId);
+        // Visibilidad de las franjas (SPEC 15): la plantilla la aplica en el
+        // paso de ajustes; aquí solo se restaura el valor persistido.
+        const showCoordinates = ref(initialSettings.showCoordinates);
+        const showSpreadStrip = ref(initialSettings.showSpreadStrip);
         // Tirada activa: copia reactiva de la definición por default; cada
         // posición guarda la carta colocada (copia completa de la carta con
         // su orientación, { ...card, faceUp }) o null
@@ -2666,6 +2754,9 @@
           stripViewStyle,
           stripSlotStyle,
           defaultSpreadId,
+          showCoordinates,
+          showSpreadStrip,
+          storageAvailable,
           spreads,
           selectedSpreadId,
           selectedSpreadJson,
