@@ -12,7 +12,7 @@ persistir la tirada por default, pero la implementación no lee ni escribe
 `localStorage`: la constante `DEFAULT_SPREAD_STORAGE_KEY` está declarada y sin
 uso. SPEC 12 y SPEC 13 convirtieron mazos y tiradas en datos que se cargan por
 id, pero no hay interfaz para elegirlos ni para cargar otros. Además, la zona
-de coordenadas inferior —útil para depurar— y la franja superior de la tirada
+de debug inferior —útil para depurar— y la franja superior de la tirada
 siempre están visibles.
 
 Este spec une esas piezas en un único administrador: una pantalla con pestañas
@@ -40,12 +40,12 @@ zoom, el scroll y las definiciones personalizadas no se persisten.
 - **Pestaña «Tiradas»:** conserva la lista, el JSON y «Usar como default» de
   SPEC 08; añade el distintivo `ACTIVA`, «Usar esta tirada» y «Cargar por id»
   (`spreads/<id>.json`, registra y selecciona sin activar).
-- **Pestaña «Ajustes»:** interruptores para mostrar u ocultar la zona de
-  coordenadas inferior y la franja superior de la tirada; aviso de
+- **Pestaña «Ajustes»:** interruptores para mostrar u ocultar la barra de
+  debug inferior y la franja superior de la tirada; aviso de
   disponibilidad de `localStorage`; botón «Restaurar valores por defecto» con
   confirmación.
 - **Persistencia:** clave única versionada `tarot:settings:v1` con
-  `activeDeckId`, `activeSpreadId`, `defaultSpreadId`, `showCoordinates` y
+  `activeDeckId`, `activeSpreadId`, `defaultSpreadId`, `showDebugBar` y
   `showSpreadStrip`. Solo se guardan ids y booleanos, nunca definiciones ni la
   partida en curso.
 - **Arranque:** el mazo y la tirada activos se restauran desde las
@@ -67,7 +67,7 @@ zoom, el scroll y las definiciones personalizadas no se persisten.
 
 **Fuera de alcance (para specs futuros):**
 
-- SPEC 16: crear, duplicar, editar, borrar, importar y exportar mazos y
+- SPEC 17: crear, duplicar, editar, borrar, importar y exportar mazos y
   tiradas; editor JSON interactivo; gestión de imágenes; definiciones
   personalizadas persistidas.
 - Tema claro/oscuro, fuentes, animaciones, sonido y aspecto del puntero.
@@ -93,7 +93,7 @@ const DEFAULT_SETTINGS = {
   activeDeckId: DEFAULT_DECK_ID,       // 'rws'
   activeSpreadId: DEFAULT_SPREAD_ID,   // 'celtic-cross'
   defaultSpreadId: DEFAULT_SPREAD_ID,  // 'celtic-cross'
-  showCoordinates: true,
+  showDebugBar: true,
   showSpreadStrip: true,
 };
 
@@ -104,7 +104,7 @@ let storedSettings = { ...DEFAULT_SETTINGS };
 // Estado vivo: refs existentes o nuevas que se escriben en las preferencias.
 const currentDeckId = ref(builtInDeck.id);
 const defaultSpreadId = ref(DEFAULT_SETTINGS.defaultSpreadId);
-const showCoordinates = ref(DEFAULT_SETTINGS.showCoordinates);
+const showDebugBar = ref(DEFAULT_SETTINGS.showDebugBar);
 const showSpreadStrip = ref(DEFAULT_SETTINGS.showSpreadStrip);
 const storageAvailable = ref(true);
 
@@ -159,7 +159,7 @@ Convenciones:
 - La pestaña del administrador (`adminTab`) se recuerda solo durante la
   sesión; no se persiste. Al abrir por la esquina se usa la última pestaña
   (inicialmente «Mazos»); el botón «⚙ Admin» fuerza «Tiradas».
-- `showCoordinates` y `showSpreadStrip` usan `v-if` en la plantilla. Ocultar
+- `showDebugBar` y `showSpreadStrip` usan `v-if` en la plantilla. Ocultar
   la franja superior elimina su doble toque de apertura y deja de bloquear el
   inicio del arrastre de carta en esa banda; la esquina superior izquierda
   sigue abriendo la pantalla de tiradas.
@@ -175,7 +175,7 @@ Convenciones:
 
 1. **Preferencias y almacenamiento.** Añadir `SETTINGS_STORAGE_KEY`,
    `DEFAULT_SETTINGS`, `readSettings`, `writeSettings`, `clearSettings` y
-   `storageAvailable`; inicializar `showCoordinates`, `showSpreadStrip` y
+   `storageAvailable`; inicializar `showDebugBar`, `showSpreadStrip` y
    `defaultSpreadId` desde las preferencias validadas. Eliminar
    `DEFAULT_SPREAD_STORAGE_KEY`. Prueba manual: escribir la clave a mano,
    recargar y ver los valores aplicados; corromper el JSON y recargar: vuelven
@@ -210,7 +210,7 @@ Convenciones:
    default, cargar una tirada por id y comprobar los distintivos y el reinicio.
 6. **Pestaña «Ajustes» y visibilidad.** Añadir los dos interruptores, el aviso
    de almacenamiento y el botón de restauración; aplicar `v-if` a
-   `.coordinates` y `.spread-strip`; persistir cada cambio. Prueba manual:
+   `.debug-bar` y `.spread-strip`; persistir cada cambio. Prueba manual:
    ocultar cada franja y recargar; con la franja superior oculta, comprobar que
    el arrastre de carta funciona en esa banda y que el doble toque ya no abre
    la tirada; restaurar y comprobar que ambas vuelven y que la partida se
@@ -248,7 +248,7 @@ Convenciones:
 - [x] «Usar esta tirada» activa y reinicia mazo/tirada sin cambiar la default; «Usar como default» fija ambas y se deshabilita si la seleccionada ya es la default.
 - [x] Con cartas colocadas, cualquiera de las dos acciones de tirada pide confirmación; cancelar no cambia nada.
 - [x] «Cargar por id» de tirada registra y selecciona un `spreads/<id>.json` válido; los errores se muestran inline y no cambian la tirada activa.
-- [x] Los interruptores de «Ajustes» muestran u ocultan la zona de coordenadas inferior y la franja superior de la tirada de inmediato.
+- [x] Los interruptores de «Ajustes» muestran u ocultan la barra de debug inferior y la franja superior de la tirada de inmediato.
 - [x] Con la franja superior oculta, el arrastre de carta funciona en esa banda y el doble toque en ella ya no abre la pantalla de tiradas; la esquina superior izquierda sigue funcionando.
 - [x] Recargar la página restaura el mazo activo, la tirada activa, la tirada default y la visibilidad de ambas franjas cuando los recursos siguen disponibles; si no, se aplica el fallback documentado.
 - [x] Un valor ausente, corrupto, de otra versión o con un id desconocido cae al valor por defecto sin errores en la consola.
@@ -265,7 +265,7 @@ Convenciones:
 
 ## Decisiones
 
-- **Sí:** dos specs. SPEC 15 cubre el administrador, los ajustes, la persistencia y la selección de mazo/tirada; SPEC 16 cubre crear, duplicar, editar, importar y exportar mazos y tiradas (decisión del usuario). **No:** mezclar el editor JSON y la gestión de imágenes en esta spec.
+- **Sí:** dos specs. SPEC 15 cubre el administrador, los ajustes, la persistencia y la selección de mazo/tirada; SPEC 17 cubre crear, duplicar, editar, importar y exportar mazos y tiradas (decisión del usuario). **No:** mezclar el editor JSON y la gestión de imágenes en esta spec.
 - **Sí:** una sola pantalla `'admin'` con pestañas, en lugar de varias pantallas o de ampliar el administrador actual con una barra lateral (decisión del usuario). Reutiliza el estilo y el JSON en solo lectura de SPEC 08.
 - **Sí:** abrir el administrador desde la esquina inferior derecha del README y desde el botón «⚙ Admin» de la pantalla de tiradas (decisión del usuario). **No:** dejar solo una de las dos entradas.
 - **Sí:** la esquina abre la última pestaña usada en la sesión y el botón abre «Tiradas» (decisión del usuario); la pestaña no se persiste entre recargas.
@@ -293,14 +293,14 @@ Convenciones:
 | Cambiar de mazo o tirada borra una partida en curso | Confirmación solo cuando hay cartas; cancelar no toca el estado; la ruta de reinicio explícita reinicia todo de forma atómica. |
 | Ocultar la franja superior elimina la única entrada visible a la tirada en móvil | La esquina superior izquierda sigue abriendo la pantalla de tiradas y el botón «⚙ Admin» permite volver a mostrarla; se avisa en «Ajustes». |
 | El botón «⚙ Admin» o la nueva esquina roban gestos de la pantalla de mazo o de tiradas | Excluir el botón de los punteros de la pantalla de tiradas, como «← Mazo»; la esquina solo actúa en el `end` del arrastre de la pantalla del mazo. |
-| Un recurso cargado por id queda solo en memoria y desaparece al recargar | Documentado: la persistencia guarda el id, no la definición. Si es el recurso activo y el archivo existe, el arranque lo vuelve a cargar; si solo estaba en la lista, desaparece. Las definiciones personalizadas son SPEC 16. |
+| Un recurso cargado por id queda solo en memoria y desaparece al recargar | Documentado: la persistencia guarda el id, no la definición. Si es el recurso activo y el archivo existe, el arranque lo vuelve a cargar; si solo estaba en la lista, desaparece. Las definiciones personalizadas son SPEC 17. |
 | El arranque actual activa las tiradas embebidas sin descargar su JSON externo | Fuera de alcance: el administrador puede cargar `celtic-cross`/`three-cards` por id para traer la versión externa en la sesión; unificar el arranque con archivos externos va en otra spec. |
 | `window.confirm` se comporta distinto en móvil o en un navegador embebido | Es una confirmación estándar y bloqueante; si el usuario cancela, no hay cambios. Un modal propio se evaluará si molesta. |
 | La lista de mazos parece incompleta porque no hay descubrimiento | Mostrar los registrados y ofrecer «Cargar por id»; el registro del mazo por defecto añade `rws` cuando es accesible. |
 
 ## Qué **no** está en este spec
 
-- Crear, duplicar, editar, borrar, importar o exportar mazos y tiradas; editor JSON interactivo; gestión de imágenes; definiciones personalizadas persistidas (SPEC 16).
+- Crear, duplicar, editar, borrar, importar o exportar mazos y tiradas; editor JSON interactivo; gestión de imágenes; definiciones personalizadas persistidas (SPEC 17).
 - Tema, fuentes, animaciones, sonido y aspecto del puntero.
 - Ventanas flotantes, onboarding, información contextual y las acciones de las esquinas superior derecha e inferior izquierda.
 - Persistir la partida en curso, las cartas colocadas, el orden del mazo, el zoom, el scroll, el puntero o la pestaña del administrador.

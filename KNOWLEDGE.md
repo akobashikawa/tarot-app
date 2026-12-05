@@ -51,14 +51,14 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 
 | `activeScreen` | Capa | z-index | Qué muestra |
 | --- | --- | --- | --- |
-| `'deck'` | Base | — | Pila de cartas, puntero, franja superior, coordenadas, indicadores. |
+| `'deck'` | Base | — | Pila de cartas, puntero, franja superior, barra de debug, indicadores. |
 | `'spreads'` | Overlay | 30 | Tirada completa con zoom/pan y botones «← Mazo» / «⚙ Tiradas». |
 | `'adminSpreads'` | Overlay | 40 | Lista de tiradas, JSON y «Usar como default». |
 
 - El cambio de pantalla usa `v-show` + transición `fade` (~200 ms); las capas
   inferiores no se desmontan, siguen vivas debajo.
-- Layering fino dentro de la pantalla del mazo: puntero `10`, franja y zona de
-  coordenadas `20`, cuadrantes/semicírculos `25`.
+- Layering fino dentro de la pantalla del mazo: puntero `10`, franja y barra
+  de debug `20`, cuadrantes/semicírculos `25`.
 - `openSpreadsAdmin` selecciona la tirada default y sube a `adminSpreads`.
 - `changeSpread` reinicia mazo, tirada, puntero, modo de caras, toques,
   temporizadores y animaciones; deja pendiente el ajuste de vista.
@@ -174,7 +174,7 @@ Hay **dos instancias de Interact.js** que comparten las mismas opciones
 - `move` acumula `event.dx/dy` en `pointerX/pointerY`. Esos valores son el
   desplazamiento del gesto, venga del puntero o de la carta.
 - El puntero solo se mueve visualmente si `dragSource === 'pointer'`; al
-  arrastrar la carta se queda en reposo, pero las coordenadas y la
+  arrastrar la carta se queda en reposo, pero la barra de debug y la
   iluminación siguen el gesto.
 - `end` resuelve la dirección y aplica el gesto; después devuelve el puntero a
   `(0, 0)`.
@@ -308,7 +308,7 @@ hay que añadir la comprobación de `dragSource` en esa rama.
 - Tras un doble toque, la posición queda seleccionada.
 - `pointercancel` no cuenta como toque.
 
-## 9. Franja, coordenadas y administrador
+## 9. Franja, barra de debug y administrador
 
 - **Franja superior:** vista reducida de la tirada.
   - Hasta 3 posiciones: maquetación normal con etiquetas.
@@ -317,7 +317,9 @@ hay que añadir la comprobación de `dragSource` en esa rama.
     (`stripBounds`) y posiciones en porcentaje.
   - La franja bloquea el arrastre de carta que empieza dentro de su banda;
     el doble toque en ella abre la tirada.
-- **Zona inferior:** `(x, y) · nombre de la cima · [1: carta, 2: —, …]`.
+- **Barra de debug inferior:** `(x, y) · nombre de la cima · [1: carta, 2: —, …]`,
+  visible según `showDebugBar`; se oculta con `v-if`, lleva `aria-hidden="true"`
+  y la cima vacía se muestra como `—`.
 - **Administrador (`adminSpreads`):**
   - Lista `availableSpreads` con número de posiciones y distintivo `DEFAULT`.
   - JSON de la **definición** seleccionada (no de la tirada en juego), en
