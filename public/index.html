@@ -1112,7 +1112,7 @@
     <!-- Barra fija inferior de debug: coordenadas del gesto, carta en la
          cima y estado de la tirada, en tiempo real; ocultable desde
          Ajustes (SPEC 15) -->
-    <div v-if="showDebugBar" class="debug-bar">({{ coordinateX }}, {{ coordinateY }}) · {{ topCard?.name }} · {{ spreadStatus }}</div>
+    <div v-if="showDebugBar" class="debug-bar" aria-hidden="true">{{ debugLine }}</div>
 
     <!-- ===== Pantalla de tiradas (SPEC 06) ===== -->
 
@@ -2011,12 +2011,18 @@
         const activePosition = computed(() =>
           spread.value.positions.find((position) => position.card === null) ?? null);
 
-        // Estado de la tirada para la zona inferior: [1: —, 2: EL LOCO, 3: —],
+        // Estado de la tirada para la barra de debug: [1: —, 2: EL LOCO, 3: —],
         // con guión largo para el hueco aún sin carta
         const spreadStatus = computed(() =>
           `[${spread.value.positions
             .map((position, index) => `${index + 1}: ${position.card ? position.card.name : '—'}`)
             .join(', ')}]`);
+
+        // Línea única de la barra de debug: desplazamiento, cima y estado de
+        // la tirada, con guión largo cuando el mazo está vacío
+        const debugLine = computed(() =>
+          `(${coordinateX.value}, ${coordinateY.value}) · ` +
+          `${topCard.value?.name ?? '—'} · ${spreadStatus.value}`);
 
         // Franja superior adaptable (SPEC 08): tres posiciones conservan la
         // franja de siempre, con etiquetas; más de tres se escalan a un
@@ -3377,6 +3383,7 @@
           applyDefaultSpread,
           activePosition,
           spreadStatus,
+          debugLine,
           activeScreen,
           canvasRef,
           zoom,
