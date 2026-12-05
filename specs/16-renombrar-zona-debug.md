@@ -24,7 +24,7 @@ La franja superior no cambia. Es una vista de producto e interactiva (su doble t
 - **Textos visibles:** el interruptor de «Ajustes» pasa a «Zona de debug inferior».
 - **Documentación viva:** actualizar `README.md`, `AGENTS.md`, `PLAN.md` y `KNOWLEDGE.md`.
 - **SPEC 15:** reescribir en línea sus referencias a la zona y al campo persistido, sin nota de compatibilidad.
-- **Renumeración:** el CRUD futuro de mazos y tiradas pasa de SPEC 16 a SPEC 17 en `README.md`, `AGENTS.md`, `PLAN.md` y `specs/15-administrador-general.md`.
+- **Renumeración:** el CRUD futuro de mazos y tiradas pasa de SPEC 16 a SPEC 19 en `README.md`, `AGENTS.md`, `PLAN.md` y `specs/15-administrador-general.md`.
 
 **Fuera de alcance (para specs futuros):**
 
@@ -34,7 +34,7 @@ La franja superior no cambia. Es una vista de producto e interactiva (su doble t
 - Hacer la barra interactiva o convertirla en panel plegable.
 - Cambiar la clave `tarot:settings:v1`, subir `version` o crear una clave nueva.
 - Reescribir las specs 01–14 y la tabla de renombrados de SPEC 10.
-- Implementar el CRUD de mazos y tiradas (SPEC 17).
+- Implementar el CRUD de mazos y tiradas (SPEC 19).
 - Tests automatizados, toolchain o bundler.
 - Cambios en `specs/.spec-config.yml`.
 
@@ -88,7 +88,7 @@ Convenciones:
 1. **Clase y estructura visual.** Renombrar `.coordinates` a `.debug-bar` en el CSS y en el template; actualizar los comentarios que describen la barra. Prueba manual: la barra conserva posición fija inferior, fondo tenue, tipografía monoespaciada y `z-index: 20`.
 2. **Estado y ajuste.** Renombrar el campo de `DEFAULT_SETTINGS`, la `ref`, el setter, la etiqueta del interruptor y las referencias del template y del `return` del `setup`; `readSettings()` lee solo `showDebugBar`. Prueba manual: el interruptor oculta y muestra la barra al instante y el cambio persiste tras recargar; con `{"version":1,"showCoordinates":false}` sembrado, la barra arranca visible y, al cambiar el interruptor, la clave guarda `showDebugBar` y ya no contiene `showCoordinates`.
 3. **Línea de debug.** Añadir el `computed` `debugLine`, usarlo en el template y marcar la barra con `aria-hidden="true"`. Prueba manual: arrastrar el puntero y la carta actualiza la línea; vaciar el mazo muestra `—` en el lugar de la cima; el resto del texto no cambia.
-4. **Documentación y numeración.** Actualizar `README.md`, `AGENTS.md`, `PLAN.md` y `KNOWLEDGE.md` al nuevo nombre y al campo `showDebugBar`. Reescribir en línea las referencias de SPEC 15 sin nota de compatibilidad. Renumerar el CRUD futuro a SPEC 17 en `README.md`, `AGENTS.md`, `PLAN.md` y SPEC 15. Prueba manual: buscar `showCoordinates`, `.coordinates`, «zona de coordenadas» y «SPEC 16» y comprobar que solo quedan las menciones históricas permitidas.
+4. **Documentación y numeración.** Actualizar `README.md`, `AGENTS.md`, `PLAN.md` y `KNOWLEDGE.md` al nuevo nombre y al campo `showDebugBar`. Reescribir en línea las referencias de SPEC 15 sin nota de compatibilidad. Renumerar el CRUD futuro a SPEC 19 en `README.md`, `AGENTS.md`, `PLAN.md` y SPEC 15. Prueba manual: buscar `showCoordinates`, `.coordinates`, «zona de coordenadas» y «SPEC 16» y comprobar que solo quedan las menciones históricas permitidas.
 
 ## Criterios de aceptación
 
@@ -105,7 +105,7 @@ Convenciones:
 - [x] No se añaden eventos, bus ni colas; el estado sigue en una `ref` y un `computed`.
 - [x] `README.md`, `AGENTS.md`, `PLAN.md` y `KNOWLEDGE.md` usan «zona/barra de debug» y `showDebugBar`.
 - [x] SPEC 15 describe el nuevo nombre y mantiene `version: 1`, sin nota de compatibilidad.
-- [x] Las referencias al CRUD futuro dicen SPEC 17 en `README.md`, `AGENTS.md`, `PLAN.md` y SPEC 15.
+- [x] Las referencias al CRUD futuro dicen SPEC 19 en `README.md`, `AGENTS.md`, `PLAN.md` y SPEC 15.
 - [x] Las specs 01–14 y la tabla de renombrados de SPEC 10 no se modifican.
 - [x] No hay errores en la consola del navegador.
 - [x] Los identificadores están en inglés; comentarios, textos de interfaz y datos visibles, en español.
@@ -122,7 +122,7 @@ Convenciones:
 - **Sí:** `—` cuando el mazo está vacío. Coherente con el marcador de hueco de `spreadStatus` y más legible que un hueco doble.
 - **No:** renombrar `coordinateX` y `coordinateY`; siguen siendo coordenadas reales.
 - **No:** renombrar la franja superior. Es interactiva y forma parte de la vista de producto.
-- **Sí:** SPEC 16 para este renombrado y SPEC 17 para el CRUD futuro del administrador (decisión del usuario). Se actualizan las referencias existentes.
+- **Sí:** SPEC 16 para este renombrado y SPEC 19 para el CRUD futuro del administrador (decisión del usuario). Se actualizan las referencias existentes.
 - **Sí:** actualizar los documentos vivos y SPEC 15 en línea; las specs 01–14 quedan como registro histórico.
 - **No:** bus de eventos, colas o un store nuevo. Una `ref` y un `computed` cubren el caso.
 
@@ -135,7 +135,7 @@ Convenciones:
 | El campo antiguo permanece en `localStorage` hasta la primera escritura | `storedSettings` se reconstruye desde la forma normalizada; verificar el JSON tras cambiar el interruptor. |
 | `debugLine` se declara antes que sus dependencias | Declararlo después de `spreadStatus`; los `computed` son perezosos, pero el orden debe leerse de arriba abajo. |
 | `aria-hidden` oculta la barra a tecnologías de asistencia | Es información de desarrollo, no interactiva; la UI de producto no depende de ella. |
-| Quedan referencias a «SPEC 16» apuntando al CRUD | Buscar `SPEC 16` y actualizar `README.md`, `AGENTS.md`, `PLAN.md` y SPEC 15 a SPEC 17. |
+| Quedan referencias a «SPEC 16» apuntando al CRUD | Buscar `SPEC 16` y actualizar `README.md`, `AGENTS.md`, `PLAN.md` y SPEC 15 a SPEC 19. |
 | El renombrado de clase deja un selector suelto | Buscar `.coordinates` en `public/index.html`; hoy solo aparece en el bloque CSS y en el template. |
 
 ## Qué **no** está en este spec
@@ -144,7 +144,7 @@ Convenciones:
 - Añadir, quitar o reordenar datos de la barra, ni hacerla interactiva.
 - Cambiar la clave, la versión o el formato de las preferencias.
 - Reescribir las specs 01–14 o la tabla de SPEC 10.
-- Implementar el CRUD de mazos y tiradas (SPEC 17).
+- Implementar el CRUD de mazos y tiradas (SPEC 19).
 - Tests automatizados, toolchain o bundler.
 - Cambios en `specs/.spec-config.yml`.
 

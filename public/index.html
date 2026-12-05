@@ -1397,68 +1397,40 @@
   <!-- Interact.js vía CDN -->
   <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
 
-  <!-- Mazo incrustado (SPEC 12): un mazo completo como dato, con la misma
-       forma que deck.json. Se parsea y valida al arrancar con parseDeck; por
-       eso funciona también por file://, sin fetch. Es la baraja francesa de
-       52 cartas sin imágenes: el palo y el rango se dibujan con Unicode. -->
-  <script type="application/json" id="built-in-deck">
+  <!-- Fixtures de onboarding (SPEC 18): únicos datos incrustados en la
+       página. Se guardan como islas JSON, no como código, y pasan por el
+       mismo parseo y validación que los recursos externos. Permiten
+       arrancar por file:// sin red. Los datos de producto viven en
+       public/decks/ y public/spreads/. -->
+  <script type="application/json" id="built-in-onboarding-deck">
 {
-  "id": "french",
-  "name": "Baraja francesa",
-  "description": "Baraja de 52 cartas sin imágenes; los palos y las figuras se dibujan con caracteres Unicode.",
+  "id": "onboarding",
+  "name": "VIRTUAL TAROT",
+  "description": "Mazo de bienvenida para aprender los gestos básicos de la aplicación.",
   "cards": [
-    { "id": "hearts_01", "name": "CORAZONES AS", "symbol": "♥ A" },
-    { "id": "hearts_02", "name": "CORAZONES 2", "symbol": "♥ 2" },
-    { "id": "hearts_03", "name": "CORAZONES 3", "symbol": "♥ 3" },
-    { "id": "hearts_04", "name": "CORAZONES 4", "symbol": "♥ 4" },
-    { "id": "hearts_05", "name": "CORAZONES 5", "symbol": "♥ 5" },
-    { "id": "hearts_06", "name": "CORAZONES 6", "symbol": "♥ 6" },
-    { "id": "hearts_07", "name": "CORAZONES 7", "symbol": "♥ 7" },
-    { "id": "hearts_08", "name": "CORAZONES 8", "symbol": "♥ 8" },
-    { "id": "hearts_09", "name": "CORAZONES 9", "symbol": "♥ 9" },
-    { "id": "hearts_10", "name": "CORAZONES 10", "symbol": "♥ 10" },
-    { "id": "hearts_11", "name": "CORAZONES JOTA", "symbol": "♥ J" },
-    { "id": "hearts_12", "name": "CORAZONES REINA", "symbol": "♥ Q" },
-    { "id": "hearts_13", "name": "CORAZONES REY", "symbol": "♥ K" },
-    { "id": "diamonds_01", "name": "DIAMANTES AS", "symbol": "♦ A" },
-    { "id": "diamonds_02", "name": "DIAMANTES 2", "symbol": "♦ 2" },
-    { "id": "diamonds_03", "name": "DIAMANTES 3", "symbol": "♦ 3" },
-    { "id": "diamonds_04", "name": "DIAMANTES 4", "symbol": "♦ 4" },
-    { "id": "diamonds_05", "name": "DIAMANTES 5", "symbol": "♦ 5" },
-    { "id": "diamonds_06", "name": "DIAMANTES 6", "symbol": "♦ 6" },
-    { "id": "diamonds_07", "name": "DIAMANTES 7", "symbol": "♦ 7" },
-    { "id": "diamonds_08", "name": "DIAMANTES 8", "symbol": "♦ 8" },
-    { "id": "diamonds_09", "name": "DIAMANTES 9", "symbol": "♦ 9" },
-    { "id": "diamonds_10", "name": "DIAMANTES 10", "symbol": "♦ 10" },
-    { "id": "diamonds_11", "name": "DIAMANTES JOTA", "symbol": "♦ J" },
-    { "id": "diamonds_12", "name": "DIAMANTES REINA", "symbol": "♦ Q" },
-    { "id": "diamonds_13", "name": "DIAMANTES REY", "symbol": "♦ K" },
-    { "id": "clubs_01", "name": "TRÉBOLES AS", "symbol": "♣ A" },
-    { "id": "clubs_02", "name": "TRÉBOLES 2", "symbol": "♣ 2" },
-    { "id": "clubs_03", "name": "TRÉBOLES 3", "symbol": "♣ 3" },
-    { "id": "clubs_04", "name": "TRÉBOLES 4", "symbol": "♣ 4" },
-    { "id": "clubs_05", "name": "TRÉBOLES 5", "symbol": "♣ 5" },
-    { "id": "clubs_06", "name": "TRÉBOLES 6", "symbol": "♣ 6" },
-    { "id": "clubs_07", "name": "TRÉBOLES 7", "symbol": "♣ 7" },
-    { "id": "clubs_08", "name": "TRÉBOLES 8", "symbol": "♣ 8" },
-    { "id": "clubs_09", "name": "TRÉBOLES 9", "symbol": "♣ 9" },
-    { "id": "clubs_10", "name": "TRÉBOLES 10", "symbol": "♣ 10" },
-    { "id": "clubs_11", "name": "TRÉBOLES JOTA", "symbol": "♣ J" },
-    { "id": "clubs_12", "name": "TRÉBOLES REINA", "symbol": "♣ Q" },
-    { "id": "clubs_13", "name": "TRÉBOLES REY", "symbol": "♣ K" },
-    { "id": "spades_01", "name": "PICAS AS", "symbol": "♠ A" },
-    { "id": "spades_02", "name": "PICAS 2", "symbol": "♠ 2" },
-    { "id": "spades_03", "name": "PICAS 3", "symbol": "♠ 3" },
-    { "id": "spades_04", "name": "PICAS 4", "symbol": "♠ 4" },
-    { "id": "spades_05", "name": "PICAS 5", "symbol": "♠ 5" },
-    { "id": "spades_06", "name": "PICAS 6", "symbol": "♠ 6" },
-    { "id": "spades_07", "name": "PICAS 7", "symbol": "♠ 7" },
-    { "id": "spades_08", "name": "PICAS 8", "symbol": "♠ 8" },
-    { "id": "spades_09", "name": "PICAS 9", "symbol": "♠ 9" },
-    { "id": "spades_10", "name": "PICAS 10", "symbol": "♠ 10" },
-    { "id": "spades_11", "name": "PICAS JOTA", "symbol": "♠ J" },
-    { "id": "spades_12", "name": "PICAS REINA", "symbol": "♠ Q" },
-    { "id": "spades_13", "name": "PICAS REY", "symbol": "♠ K" }
+    {
+      "id": "virtual-tarot",
+      "name": "VIRTUAL TAROT",
+      "symbol": "✦",
+      "description": "La carta de bienvenida. Voltea la carta, colócala en la tirada y lee su descripción para conocer cómo funciona la aplicación."
+    }
+  ]
+}
+  </script>
+
+  <script type="application/json" id="built-in-onboarding-spread">
+{
+  "id": "onboarding",
+  "name": "PRIMEROS PASOS",
+  "description": "Una sola posición para empezar: quién eres en este momento.",
+  "location": { "x": 0, "y": 0 },
+  "positions": [
+    {
+      "name": "QUIEN SOY",
+      "description": "El punto de partida. Aquí puedes colocar la carta de bienvenida y leer qué te dice en este momento.",
+      "location": { "x": 0, "y": 0 },
+      "rotation": 0
+    }
   ]
 }
   </script>
@@ -1474,10 +1446,12 @@
     // dígitos y guiones.
     const DECK_ID_PATTERN = /^[a-z0-9-]+$/;
 
-    // Mazo por default al arrancar (SPEC 12): el único id de mazo que queda
-    // en la lógica. Por HTTP se carga decks/rws/deck.json; si no se puede,
-    // se mantiene el mazo incrustado (la baraja francesa)
+    // Mazo por default al arrancar (SPEC 12/18): por HTTP se carga
+    // decks/rws/deck.json; si no se puede, se mantiene el onboarding
+    // incrustado como respaldo offline.
     const DEFAULT_DECK_ID = 'rws';
+    // Mazo de respaldo embebido (SPEC 18): permite arrancar por file://.
+    const ONBOARDING_DECK_ID = 'onboarding';
 
     const isNonEmptyString = (value) => typeof value === 'string' && value.trim() !== '';
 
@@ -1562,20 +1536,21 @@
       return deck;
     };
 
-    // Mazo incrustado (SPEC 12): se lee del bloque JSON de la propia página
-    // y pasa por el mismo parseo y validación que un deck.json externo. Un
-    // bloque inválido es un error de desarrollo y detiene el arranque.
+    // Mazo de onboarding (SPEC 18): único mazo incrustado. Se lee de una
+    // isla JSON de la propia página y pasa por el mismo parseo y validación
+    // que un deck.json externo. Un bloque inválido es un error de desarrollo
+    // y detiene el arranque.
     const builtInDeck = (() => {
-      const raw = document.getElementById('built-in-deck')?.textContent ?? '';
+      const raw = document.getElementById('built-in-onboarding-deck')?.textContent ?? '';
       try {
         return parseDeck(raw);
       } catch (err) {
-        throw new Error(`Mazo incrustado inválido: ${err.message}`);
+        throw new Error(`Mazo de onboarding inválido: ${err.message}`);
       }
     })();
 
-    // Mazos conocidos por la app (SPEC 09/12), como lista reactiva
-    // compartida por el cargador y la vista; el incrustado es el respaldo
+    // Mazos conocidos por la app (SPEC 09/12/18), como lista reactiva
+    // compartida por el cargador y la vista; el onboarding es el respaldo
     // y queda activo hasta que el arranque active otro mazo
     const availableDecks = ref([builtInDeck]);
 
@@ -1613,10 +1588,12 @@
     // dígitos y guiones.
     const SPREAD_ID_PATTERN = /^[a-z0-9-]+$/;
 
-    // Tirada por default al arrancar (SPEC 13): el único id de tirada que
-    // queda en la lógica. Por HTTP se carga spreads/celtic-cross.json; si no
-    // se puede, se mantiene la tirada incrustada.
+    // Tirada por default al arrancar (SPEC 13/18): por HTTP se carga
+    // spreads/celtic-cross.json; si no se puede, se mantiene la tirada de
+    // onboarding incrustada como respaldo offline.
     const DEFAULT_SPREAD_ID = 'celtic-cross';
+    // Tirada de respaldo embebida (SPEC 18): permite arrancar por file://.
+    const ONBOARDING_SPREAD_ID = 'onboarding';
 
     // Valida el contrato de tirada y devuelve la lista de errores (vacía si
     // es válida). `expectedId` exige que el id coincida con el archivo del
@@ -1697,50 +1674,22 @@
       return spread;
     };
 
-    // Definiciones embebidas (respaldo offline, paralelo a built-in-deck).
-    // Las mismas que antes vivían en el array estático SPREADS; ahora también
-    // existen como JSON en public/spreads/[id].json.
-    const embeddedSpreads = [
-      {
-        id: 'three-cards',
-        name: 'TRES CARTAS',
-        location: { x: 0, y: 0 },
-        // El orden del array es el de colocación (1: PRESENTE, 2: PASADO,
-        // 3: FUTURO); las ubicaciones los reparten en la fila: PRESENTE al
-        // centro, PASADO a la izquierda y FUTURO a la derecha
-        positions: [
-          { name: 'PRESENTE', location: { x: 0.0, y: 0 }, rotation: 0 },
-          { name: 'PASADO',   location: { x: -1.1, y: 0 }, rotation: 0 },
-          { name: 'FUTURO',   location: { x: 1.1, y: 0 }, rotation: 0 },
-        ],
-      },
-      {
-        id: 'celtic-cross',
-        name: 'CRUZ CELTA',
-        location: { x: 0, y: 0 },
-        // Cruz clásica: CORAZON al centro, CRUZ girada 90° encima, BASE
-        // abajo, PASADO a la izquierda, CORONA arriba y FUTURO a la
-        // derecha; CONSULTANTE, AMBIENTE, DESEO y RESULTADO en columna a
-        // la derecha, de abajo arriba
-        positions: [
-          { name: 'CORAZON',     location: { x:  0.0, y:  0.0 }, rotation: 0 },
-          { name: 'CRUZ',        location: { x:  0.0, y:  0.0 }, rotation: 90 },
-          { name: 'BASE',        location: { x:  0.0, y:  2.0 }, rotation: 0 },
-          { name: 'PASADO',      location: { x: -1.4, y:  0.0 }, rotation: 0 },
-          { name: 'CORONA',      location: { x:  0.0, y: -2.0 }, rotation: 0 },
-          { name: 'FUTURO',      location: { x:  1.4, y:  0.0 }, rotation: 0 },
-          { name: 'CONSULTANTE', location: { x:  3.3, y:  3.0 }, rotation: 0 },
-          { name: 'AMBIENTE',    location: { x:  3.3, y:  1.0 }, rotation: 0 },
-          { name: 'DESEO',       location: { x:  3.3, y: -1.0 }, rotation: 0 },
-          { name: 'RESULTADO',   location: { x:  3.3, y: -3.0 }, rotation: 0 },
-        ],
-      },
-    ];
+    // Tirada de onboarding (SPEC 18): única tirada incrustada. Se lee de
+    // una isla JSON y pasa por el mismo parseo y validación que un
+    // spreads/<id>.json externo. Un bloque inválido detiene el arranque.
+    const builtInSpread = (() => {
+      const raw = document.getElementById('built-in-onboarding-spread')?.textContent ?? '';
+      try {
+        return parseSpread(raw);
+      } catch (err) {
+        throw new Error(`Tirada de onboarding inválida: ${err.message}`);
+      }
+    })();
 
-    // Tiradas conocidas por la app (SPEC 08/13), como lista reactiva
-    // compartida por el cargador y la vista. El respaldo embebido queda
-    // activo hasta que el arranque active otra tirada.
-    const availableSpreads = ref(embeddedSpreads.map((spread) => parseSpread(spread)));
+    // Tiradas conocidas por la app (SPEC 08/13/18), como lista reactiva
+    // compartida por el cargador y la vista. El onboarding es el respaldo
+    // y queda activo hasta que el arranque active otra tirada.
+    const availableSpreads = ref([builtInSpread]);
 
     // Registra una tirada ya validada: reemplaza la de su id o la inserta
     const registerSpread = (spread) => {
@@ -2837,16 +2786,18 @@
           return activateSpread(loadedSpread);
         };
 
-        // Arranque del mazo (SPEC 12/15): prueba, en orden, el id de la URL,
-        // el mazo activo persistido y el default. Un id registrado se activa
-        // sin fetch; uno externo se carga, se valida y se registra. Si la
-        // guardia impide activar (la partida ya se manipuló), se detiene la
-        // cadena; si la carga falla, se prueba el siguiente id.
+        // Arranque del mazo (SPEC 12/15/18): prueba, en orden, el id de la
+        // URL, el mazo activo persistido, el default y el onboarding. Un id
+        // registrado se activa sin fetch; uno externo se carga, se valida y
+        // se registra. Si la guardia impide activar (la partida ya se
+        // manipuló), se detiene la cadena; si la carga falla, se prueba el
+        // siguiente id.
         const bootDeck = async () => {
           const deckIds = uniqueIds([
             getRequestedDeckId(),
             initialSettings.activeDeckId,
             DEFAULT_DECK_ID,
+            ONBOARDING_DECK_ID,
           ]);
           for (const id of deckIds) {
             try {
@@ -2859,14 +2810,15 @@
           console.warn(`No se pudo activar ningún mazo de respaldo; se mantiene "${currentDeckId.value}".`);
         };
 
-        // Arranque de la tirada (SPEC 13/15): misma cadena que el mazo, con
-        // la tirada default y `DEFAULT_SPREAD_ID` como respaldos embebidos.
+        // Arranque de la tirada (SPEC 13/15/18): misma cadena que el mazo,
+        // con la tirada default y el onboarding como último respaldo.
         const bootSpread = async () => {
           const spreadIds = uniqueIds([
             getRequestedSpreadId(),
             initialSettings.activeSpreadId,
             initialSettings.defaultSpreadId,
             DEFAULT_SPREAD_ID,
+            ONBOARDING_SPREAD_ID,
           ]);
           for (const id of spreadIds) {
             try {

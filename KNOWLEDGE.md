@@ -35,15 +35,17 @@
 | `public/index.html` | Toda la app: estilos, plantilla Vue y lógica. |
 | `public/decks/rws/deck.json` | Mazo Rider-Waite-Smith: 78 cartas + `back-03.png`. |
 | `public/decks/rws/img/` | 78 imágenes (`major_00…21`, `cups`, `pents`, `swords`, `wands` 01–14) y el dorso. |
-| `public/spreads/celtic-cross.json` | Cruz celta de 10 posiciones. |
-| `public/spreads/three-cards.json` | Tirada de tres cartas. |
-| `specs/` | 14 specs del producto, en español. |
+| `public/decks/french/deck.json` | Baraja francesa: 52 cartas sin imágenes, con símbolos Unicode. |
+| `public/spreads/` | Tiradas de producto: `celtic-cross.json` y variantes de tres cartas. |
+| `specs/` | 18 specs del producto, en español. |
 | `README.md` | Spec de producto (ventanas flotantes, onboarding, administrador general). Describe el horizonte, no solo lo implementado. |
 | `AGENTS.md` | Resumen operativo para agentes. |
 | `.agents/skills/spec`, `spec-impl` | Flujo para redactar e implementar specs. |
 
-No hay carpeta `public/decks/[id]/` para la baraja francesa: su definición
-vive incrustada en `index.html` (`<script type="application/json" id="built-in-deck">`).
+La baraja francesa vive en `public/decks/french/deck.json`. Los únicos datos
+incrustados son las islas JSON de onboarding de `index.html`
+(`built-in-onboarding-deck` y `built-in-onboarding-spread`); el resto de mazos
+y tiradas son recursos externos.
 
 ## 3. Arquitectura de pantallas
 
@@ -115,14 +117,15 @@ normaliza: solo se comprueba la forma.
   todos los errores juntos.
 - `availableDecks` y `availableSpreads` son listas reactivas a nivel de
   módulo. `register*` reemplaza por `id` o inserta.
-- **Respaldo embebido:** la baraja francesa se lee del bloque JSON y pasa por
-  `parseDeck`; `three-cards` y `celtic-cross` viven como objetos embebidos y
-  pasan por `parseSpread`. Un bloque incrustado inválido impide el arranque
-  (error de desarrollo).
+- **Respaldo embebido:** solo el onboarding. El mazo `onboarding` y la tirada
+  `onboarding` se leen de islas JSON y pasan por `parseDeck` / `parseSpread`.
+  Un bloque incrustado inválido impide el arranque (error de desarrollo).
 - **Defaults:** `DEFAULT_DECK_ID = 'rws'`, `DEFAULT_SPREAD_ID = 'celtic-cross'`.
 - **Arranque por HTTP:** `onMounted` pide `?deck=<id>` (o `rws`) y
   `?spread=<id>` (o `celtic-cross`). Si el id ya está registrado (p. ej.
-  `french`, `three-cards`), se activa sin `fetch`; si no, se carga el JSON.
+  `onboarding`), se activa sin `fetch`; si no, se carga el JSON.
+- **Arranque por `file://`:** los `fetch` externos fallan y la cadena termina
+  en `onboarding` (una carta `VIRTUAL TAROT` y una posición `QUIEN SOY`).
 - **Ante error** (404, JSON roto, contrato inválido, `id` que no coincide):
   `console.warn` y se mantiene el mazo/tirada activo anterior.
 - **Guardia de activación:** solo se activa si la tirada está vacía y no hay
@@ -131,8 +134,9 @@ normaliza: solo se comprueba la forma.
   activa.
 - **Sin descubrimiento ni manifiesto:** un mazo/tirada existe porque se pide
   por id y el archivo está en su ruta.
-- **Trampa:** por HTTP se ve un instante la baraja francesa/tirada embebida
-  antes de que resuelva el `fetch`. Es aceptado; no hay estado de carga.
+- **Trampa:** por HTTP se ve un instante el onboarding embebido antes de que
+  resuelva el `fetch` de `rws` / `celtic-cross`. Es aceptado; no hay estado de
+  carga.
 - **Trampa:** si el `fetch` resuelve después de una interacción, la guardia
   evita borrar la partida, pero el `?deck`/`?spread` pedido puede no llegar a
   activarse en esa sesión.
@@ -380,8 +384,8 @@ hay que añadir la comprobación de `dragSource` en esa rama.
 12. **El z-index resuelve el solapamiento de la cruz celta** (CORAZON/CRUZ),
     no un caso especial de datos: gana la última posición del DOM.
 13. **`isCrossedPosition` usa `rotation % 180 !== 0`**, no igualdad con 90.
-14. **`DEFAULT_SPREAD_STORAGE_KEY` existe pero no se usa.** No hay
-    persistencia todavía; la tirada inicial siempre es `celtic-cross`.
+14. **La persistencia usa `tarot:settings:v1`** desde SPEC 15; la tirada
+    inicial es `celtic-cross` por HTTP y `onboarding` por `file://`.
 15. **El gesto abajo está en el manejador compartido** y no comprueba
     `dragSource`; si se quiere limitar al puntero, hay que añadirlo.
 16. **Al cambiar de mazo o de tirada se reinicia el modo a dorsos** y se
@@ -401,10 +405,12 @@ hay que añadir la comprobación de `dragSource` en esa rama.
   usa pantallas superpuestas a pantalla completa, no ventanas.
 - **Onboarding y estados del puntero:** el README describe guía inicial,
   iluminación progresiva, ondas y globo informativo; no están implementados.
+  Solo existe el fixture `onboarding` (una carta y una posición) como respaldo
+  offline y recurso de aprendizaje.
 - **Acciones de las otras esquinas:** solo la superior izquierda navega a la
   tirada; el resto solo se ilumina.
-- **Información contextual por carta/mazo:** el README la describe; no hay
-  panel de información.
+- **Información contextual por carta/mazo:** el README la describe; SPEC 17
+  añade los paneles, todavía no implementados.
 - **Estados de spec desincronizados:** 06 y 08 están implementadas en el
   código pero su cabecera sigue en «Aprobado».
 - **Sin tests automatizados:** la verificación es manual. Para comprobar

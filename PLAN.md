@@ -3,7 +3,7 @@
 > **Estado:** Completado · SPEC 15 implementado e integrado
 > **Rama:** `spec-15-administrador-general`
 > **Spec:** [`specs/15-administrador-general.md`](specs/15-administrador-general.md)
-> **Última actualización:** 2026-11-09
+> **Última actualización:** 2026-12-05
 
 Las tareas completadas se marcan con `- [x]`; las pendientes, con `- [x]`.
 
@@ -53,14 +53,14 @@ las franjas y persistir esas preferencias en `localStorage`.
   en español.
 - No modificar `specs/.spec-config.yml`.
 - No implementar en SPEC 15 la creación, edición, duplicación, borrado,
-  importación o exportación de mazos/tiradas; eso pertenece a SPEC 17.
+  importación o exportación de mazos/tiradas; eso pertenece a SPEC 19.
 
 ## Fase 0 — Preparación y decisiones
 
 ### Tareas
 
 - [x] Revisar y aprobar SPEC 15.
-- [x] Separar SPEC 15 (selección, administración y persistencia) de SPEC 17
+- [x] Separar SPEC 15 (selección, administración y persistencia) de SPEC 19
       (creación, edición, duplicación, importación y exportación).
 - [x] Confirmar las decisiones de diseño:
   - [x] Una sola pantalla `'admin'` con pestañas.
@@ -406,9 +406,9 @@ las franjas y persistir esas preferencias en `localStorage`.
 - [x] Actualizar `AGENTS.md`:
   - [x] Comportamiento actual del administrador.
   - [x] Clave `tarot:settings:v1` y qué se persiste.
-  - [x] Alcance de SPEC 15 y límites frente a SPEC 17.
+  - [x] Alcance de SPEC 15 y límites frente a SPEC 19.
 - [x] Verificar que la documentación describe lo implementado y no promete
-      funciones de SPEC 17.
+      funciones de SPEC 19.
 - [x] Revisar que se mantienen las convenciones de identificadores y textos.
 - [x] Probar el recorrido completo por HTTP y por `file://`.
 
@@ -421,19 +421,19 @@ las franjas y persistir esas preferencias en `localStorage`.
 ### Resultado
 
 - `README.md` describe el administrador actual, sus tres pestañas, la
-  persistencia y la restauración, y deja SPEC 17 y posteriores como pendientes.
+  persistencia y la restauración, y deja SPEC 19 y posteriores como pendientes.
 - `AGENTS.md` describe el comportamiento actual de SPEC 01–15, la carga de
   mazos/tiradas, el administrador, `tarot:settings:v1`, la ruta de reinicio y
-  los límites frente a SPEC 17.
+  los límites frente a SPEC 19.
 - Se eliminaron las afirmaciones obsoletas de que la app no usaba
   `localStorage` y del fallback en memoria de SPEC 08.
-- HTTP: se recorrieron Mazos (`french` + `rws`), Tiradas (`three-cards` +
-  `celtic-cross`) y Ajustes.
-- `file://`: arranca con la baraja francesa incrustada y las tiradas
-  incrustadas; «Cargar por id» muestra el error inline de `fetch` y no cambia
-  el recurso activo; restaurar vuelve a la baraja francesa y a `celtic-cross`.
-  En el navegador de prueba `localStorage` funcionó por `file://`; si el
-  navegador lo bloquea, la app muestra el aviso de Ajustes.
+- HTTP: se recorrieron Mazos (`french` + `rws`), Tiradas (`celtic-cross` y las
+  variantes de tres cartas) y Ajustes.
+- `file://`: arranca con el onboarding incrustado (una carta `VIRTUAL TAROT` y
+  una posición `QUIEN SOY`); «Cargar por id» muestra el error inline de `fetch`
+  y no cambia el recurso activo; restaurar vuelve al onboarding. En el
+  navegador de prueba `localStorage` funcionó por `file://`; si el navegador lo
+  bloquea, la app muestra el aviso de Ajustes.
 - Sin errores de JavaScript. En `file://` los únicos avisos son los `fetch`
   bloqueados por CORS al intentar cargar recursos externos, esperados en ese
   protocolo.
@@ -559,3 +559,37 @@ python3 -m http.server 8765 --directory public
 git status --short
 git diff --check
 ```
+
+
+## SPEC 18 — Datos de arranque y onboarding
+
+> **Estado:** Implementado · SPEC 18 integrado
+> **Rama:** `spec-18-onboarding-datos-arranque`
+> **Spec:** [`specs/18-onboarding-datos-arranque.md`](specs/18-onboarding-datos-arranque.md)
+
+### Objetivo
+
+Sacar los datos de producto de `public/index.html` y dejar como único fixture
+embebido un onboarding mínimo, guardado como islas JSON, para que la app
+arranque por `file://` sin red.
+
+### Cambios
+
+- [x] Exportar la baraja francesa a `public/decks/french/deck.json`.
+- [x] Sustituir el bloque de la baraja francesa por `built-in-onboarding-deck`.
+- [x] Sustituir `embeddedSpreads` por `built-in-onboarding-spread`.
+- [x] Inicializar `availableDecks` y `availableSpreads` con el onboarding.
+- [x] Añadir `ONBOARDING_DECK_ID` y `ONBOARDING_SPREAD_ID` al final de las
+      cadenas de arranque.
+- [x] Mantener `rws` y `celtic-cross` como defaults por HTTP.
+- [x] Actualizar `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y este PLAN.
+- [x] Renumerar el CRUD futuro a SPEC 19.
+
+### Prueba manual
+
+- [x] HTTP: arranca con `rws` y `celtic-cross`.
+- [x] HTTP con `?deck=onboarding&spread=onboarding`: mazo `VIRTUAL TAROT` y
+      posición `QUIEN SOY`.
+- [x] `file://`: el onboarding es el respaldo; los recursos externos requieren
+      HTTP.
+- [x] Sin errores de JavaScript; solo el 404 esperado de `favicon.ico`.
