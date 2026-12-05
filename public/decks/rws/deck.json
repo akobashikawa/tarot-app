@@ -7,469 +7,625 @@
     {
       "id": "major_00",
       "name": "0: EL LOCO",
-      "description": "Carta de Arcano Mayor: 0: EL LOCO",
+      "description": "Joven al borde de un precipicio, con la mirada en el cielo, un hatillo al hombro y un perro a sus pies. Simboliza el inicio de un camino, la inocencia, la fe en lo desconocido y el salto sin garantías. El sol y la rosa blancos hablan de pureza de intención.",
+      "description-inverted": "Imprudencia, ingenuidad mal enfocada, miedo a dar el paso o decisiones tomadas sin mirar el terreno. También un comienzo bloqueado o un riesgo innecesario.",
+      "description-extra": "Elemento: Aire. Astro: Urano (en la tradición Golden Dawn, el Aire). Zodiaco: sin signo fijo; es la carta que no pertenece a ninguno.",
       "image": "major_00.png"
     },
     {
       "id": "major_01",
       "name": "I: EL MAGO",
-      "description": "Carta de Arcano Mayor: I: EL MAGO",
+      "description": "Una mano apunta al cielo y otra a la tierra («como es arriba, es abajo»); sobre la mesa están los cuatro palos, herramientas de los cuatro elementos. Representa voluntad, concentración y la capacidad de convertir una idea en acción. El infinito sobre su cabeza indica potencial ilimitado.",
+      "description-inverted": "Manipulación, engaño, talento desperdiciado o falta de recursos y enfoque. Ideas que no llegan a concretarse.",
+      "description-extra": "Elemento: Aire. Astro: Mercurio (regente de Géminis y Virgo). Zodiaco: Géminis / Virgo por afinidad con Mercurio.",
       "image": "major_01.png"
     },
     {
       "id": "major_02",
       "name": "II: LA SACERDOTISA",
-      "description": "Carta de Arcano Mayor: II: LA SACERDOTISA",
+      "description": "Sentada entre las columnas B y J del templo, con el rollo de la Torá a medio ocultar y la luna a sus pies. Simboliza intuición, conocimiento oculto, silencio y lo que se sabe sin haberlo aprendido. El velo de granadas marca el umbral entre lo consciente y lo inconsciente.",
+      "description-inverted": "Secretos que pesan, intuición ignorada, superficialidad o desconexión de la voz interior. Información retenida o mal interpretada.",
+      "description-extra": "Elemento: Agua. Astro: Luna (regente de Cáncer). Zodiaco: Cáncer por afinidad con la Luna.",
       "image": "major_02.png"
     },
     {
       "id": "major_03",
       "name": "III: LA EMPERATRIZ",
-      "description": "Carta de Arcano Mayor: III: LA EMPERATRIZ",
+      "description": "Mujer cómoda en un campo de trigo, con corona de doce estrellas y un cetro. Es fertilidad, abundancia, creatividad, cuerpo y naturaleza que nutre. El escudo con el símbolo de Venus subraya el amor y el placer.",
+      "description-inverted": "Dependencia, sobreprotección, bloqueo creativo, descuido de sí o de lo propio. Abundancia estancada.",
+      "description-extra": "Elemento: Tierra. Astro: Venus (regente de Tauro y Libra). Zodiaco: Tauro / Libra por afinidad con Venus.",
       "image": "major_03.png"
     },
     {
       "id": "major_04",
       "name": "IV: EL EMPERADOR",
-      "description": "Carta de Arcano Mayor: IV: EL EMPERADOR",
+      "description": "Gobernante en un trono de piedra adornado con cabezas de carnero, con orbe y cetro, ante montañas áridas. Representa estructura, autoridad, orden y protección mediante reglas claras. Es la voluntad que construye un marco estable.",
+      "description-inverted": "Rigidez, autoritarismo, abuso de poder, falta de disciplina o control excesivo.",
+      "description-extra": "Elemento: Fuego. Zodiaco: Aries (signo cardinal de Fuego, regido por Marte; el carnero lo delata en el trono).",
       "image": "major_04.png"
     },
     {
       "id": "major_05",
       "name": "V: EL SUMO SACERDOTE",
-      "description": "Carta de Arcano Mayor: V: EL SUMO SACERDOTE",
+      "description": "Figura religiosa con triple corona entre dos columnas, bendice a dos fieles arrodillados; dos llaves cruzadas a sus pies. Simboliza tradición, enseñanza, instituciones, creencias compartidas y la mediación entre lo divino y lo humano.",
+      "description-inverted": "Dogmatismo, rebeldía contra la norma, conformismo o, al contrario, el cuestionamiento necesario de creencias heredadas.",
+      "description-extra": "Elemento: Tierra. Zodiaco: Tauro (signo fijo de Tierra, regido por Venus; apego a lo estable y a la tradición).",
       "image": "major_05.png"
     },
     {
       "id": "major_06",
       "name": "VI: LOS ENAMORADOS",
-      "description": "Carta de Arcano Mayor: VI: LOS ENAMORADOS",
+      "description": "Un hombre y una mujer desnudos bajo un ángel (Rafael), con el Árbol de la Ciencia y el Árbol de la Vida detrás. Habla de amor y unión, pero sobre todo de elecciones que comprometen los valores. La desnudez indica verdad sin máscaras.",
+      "description-inverted": "Desarmonía, indecisión, valores en conflicto, relación desequilibrada o una elección evitada.",
+      "description-extra": "Elemento: Aire. Zodiaco: Géminis (signo mutable de Aire, regido por Mercurio; la dualidad y la elección).",
       "image": "major_06.png"
     },
     {
       "id": "major_07",
       "name": "VII: EL CARRO",
-      "description": "Carta de Arcano Mayor: VII: EL CARRO",
+      "description": "Un guerrero coronado avanza en un carro tirado por dos esfinges, una clara y otra oscura, sin riendas visibles. Representa victoria por voluntad, dominio de fuerzas opuestas y avance con dirección. El dosel estrellado lo vincula con lo cósmico.",
+      "description-inverted": "Falta de rumbo, agresividad, pérdida de control o avance bloqueado. Fuerzas que tiran en direcciones contrarias.",
+      "description-extra": "Elemento: Agua. Zodiaco: Cáncer (signo cardinal de Agua, regido por la Luna; la coraza, el cangrejo, la defensa del hogar).",
       "image": "major_07.png"
     },
     {
       "id": "major_08",
       "name": "VIII: LA JUSTICIA",
-      "description": "Carta de Arcano Mayor: VIII: LA JUSTICIA",
+      "description": "Figura sentada entre columnas con espada alzada y balanza. Simboliza equidad, causa y efecto, verdad y responsabilidad por los propios actos. La espada corta con claridad; la balanza pesa con ecuanimidad.",
+      "description-inverted": "Injusticia, deshonestidad, evasión de consecuencias o un juicio sesgado.",
+      "description-extra": "Elemento: Aire. Zodiaco: Libra (signo cardinal de Aire, regido por Venus; la balanza).",
       "image": "major_08.png"
     },
     {
       "id": "major_09",
       "name": "IX: EL ERMITAÑO",
-      "description": "Carta de Arcano Mayor: IX: EL ERMITAÑO",
+      "description": "Anciano en una cima nevada con una linterna que contiene una estrella de seis puntas y un bastón. Representa introspección, soledad buscada, sabiduría y guía interior. Alumbra solo el siguiente paso.",
+      "description-inverted": "Aislamiento excesivo, rechazo del consejo, soledad impuesta o negarse a mirar hacia adentro.",
+      "description-extra": "Elemento: Tierra. Zodiaco: Virgo (signo mutable de Tierra, regido por Mercurio; discernimiento, análisis, retiro).",
       "image": "major_09.png"
     },
     {
       "id": "major_10",
       "name": "X: LA RUEDA DE LA FORTUNA",
-      "description": "Carta de Arcano Mayor: X: LA RUEDA DE LA FORTUNA",
+      "description": "Rueda con símbolos alquímicos y las letras TARO/ROTA, rodeada por los cuatro vivientes (toro, león, águila, ángel). Una serpiente desciende, Anubis asciende y la esfinge permanece arriba. Habla de ciclos, destino, cambio y oportunidad: todo gira.",
+      "description-inverted": "Mala racha, resistencia al cambio, sensación de falta de control o un ciclo que se repite.",
+      "description-extra": "Elemento: Fuego. Astro: Júpiter (regente de Sagitario y Piscis; expansión y fortuna). Zodiaco: Sagitario por afinidad con Júpiter.",
       "image": "major_10.png"
     },
     {
       "id": "major_11",
       "name": "XI: LA FUERZA",
-      "description": "Carta de Arcano Mayor: XI: LA FUERZA",
+      "description": "Mujer que cierra con suavidad las fauces de un león, bajo el símbolo del infinito. Es la fortaleza serena: valor, compasión y dominio de los instintos sin violencia.",
+      "description-inverted": "Inseguridad, duda de sí, instintos desbordados o fuerza mal empleada.",
+      "description-extra": "Elemento: Fuego. Zodiaco: Leo (signo fijo de Fuego, regido por el Sol; el león). En algunos mazos esta carta es la VIII, intercambiada con la Justicia.",
       "image": "major_11.png"
     },
     {
       "id": "major_12",
       "name": "XII: EL COLGADO",
-      "description": "Carta de Arcano Mayor: XII: EL COLGADO",
+      "description": "Hombre colgado de un pie en un árbol en forma de T, con expresión serena y un halo. Representa entrega, pausa, sacrificio voluntario y un cambio de perspectiva que revela algo nuevo.",
+      "description-inverted": "Resistencia, sacrificio inútil, estancamiento o postergar lo inevitable.",
+      "description-extra": "Elemento: Agua. Astro: Neptuno (en la tradición clásica, el Agua en sí). Zodiaco: Piscis por afinidad con Neptuno.",
       "image": "major_12.png"
     },
     {
       "id": "major_13",
       "name": "XIII: LA MUERTE",
-      "description": "Carta de Arcano Mayor: XIII: LA MUERTE",
+      "description": "Esqueleto armado sobre caballo blanco con estandarte de rosa blanca; un rey caído, un niño y un obispo ante él, y el sol naciendo entre dos torres. Es transformación y final necesario, no muerte literal. Todo cierre abre algo.",
+      "description-inverted": "Resistencia al cambio, apego a lo que terminó, transformación lenta o estancada.",
+      "description-extra": "Elemento: Agua. Zodiaco: Escorpio (signo fijo de Agua, regido por Marte y Plutón; muerte y regeneración).",
       "image": "major_13.png"
     },
     {
       "id": "major_14",
       "name": "XIV: LA TEMPLANZA",
-      "description": "Carta de Arcano Mayor: XIV: LA TEMPLANZA",
+      "description": "Un ángel con un pie en el agua y otro en la tierra vierte líquido entre dos copas; iris al fondo y un camino hacia el sol. Es equilibrio, moderación, mezcla de opuestos y paciencia.",
+      "description-inverted": "Desequilibrio, exceso, impaciencia o falta de visión a largo plazo.",
+      "description-extra": "Elemento: Fuego. Zodiaco: Sagitario (signo mutable de Fuego, regido por Júpiter; la flecha apunta a lo lejano).",
       "image": "major_14.png"
     },
     {
       "id": "major_15",
       "name": "XV: EL DIABLO",
-      "description": "Carta de Arcano Mayor: XV: EL DIABLO",
+      "description": "Figura cornuda sobre un pedestal con dos personas desnudas encadenadas por cadenas flojas. Muestra adicciones, apegos materiales, sombra y ataduras que parecen inevitables pero son voluntarias.",
+      "description-inverted": "Liberación, ruptura de cadenas, toma de conciencia de una dependencia. A veces, negación de la propia sombra.",
+      "description-extra": "Elemento: Tierra. Zodiaco: Capricornio (signo cardinal de Tierra, regido por Saturno; materia, ambición, límites).",
       "image": "major_15.png"
     },
     {
       "id": "major_16",
       "name": "XVI: LA TORRE",
-      "description": "Carta de Arcano Mayor: XVI: LA TORRE",
+      "description": "Torre golpeada por un rayo que arranca su corona; de ella caen dos figuras entre llamas. Es el derrumbe repentino de estructuras falsas, la revelación brusca y la liberación a través de la crisis.",
+      "description-inverted": "Evitar o posponer un derrumbe, miedo al cambio, crisis contenida o consecuencias de menor escala.",
+      "description-extra": "Elemento: Fuego. Astro: Marte (planeta de la ruptura violenta). Zodiaco: Aries / Escorpio por regencia de Marte.",
       "image": "major_16.png"
     },
     {
       "id": "major_17",
       "name": "XVII: LA ESTRELLA",
-      "description": "Carta de Arcano Mayor: XVII: LA ESTRELLA",
+      "description": "Mujer desnuda arrodillada junto a un estanque, vierte agua de dos jarras sobre el agua y la tierra, bajo ocho estrellas. Esperanza, renovación, serenidad e inspiración tras la tormenta.",
+      "description-inverted": "Desesperanza, desconexión, falta de fe o agotamiento.",
+      "description-extra": "Elemento: Aire. Zodiaco: Acuario (signo fijo de Aire, regido por Saturno y Urano; el aguador, el futuro).",
       "image": "major_17.png"
     },
     {
       "id": "major_18",
       "name": "XVIII: LA LUNA",
-      "description": "Carta de Arcano Mayor: XVIII: LA LUNA",
+      "description": "Luna entre dos torres; un perro y un lobo aúllan, un cangrejo sale del agua y un sendero conduce a lo lejano. Simboliza el inconsciente, el miedo, la ilusión y lo que no es lo que parece.",
+      "description-inverted": "Confusión que se disipa, miedos reprimidos, engaño revelado o ansiedad.",
+      "description-extra": "Elemento: Agua. Zodiaco: Piscis (signo mutable de Agua, regido por Júpiter y Neptuno; sueños e ilusión).",
       "image": "major_18.png"
     },
     {
       "id": "major_19",
       "name": "XIX: EL SOL",
-      "description": "Carta de Arcano Mayor: XIX: EL SOL",
+      "description": "Un niño desnudo sobre un caballo blanco bajo un sol radiante, con girasoles tras un muro. Alegría, vitalidad, claridad, éxito y autenticidad.",
+      "description-inverted": "Optimismo excesivo, éxito demorado, ego inflado o alegría atenuada.",
+      "description-extra": "Elemento: Fuego. Astro: Sol (regente de Leo).",
       "image": "major_19.png"
     },
     {
       "id": "major_20",
       "name": "XX: EL JUICIO",
-      "description": "Carta de Arcano Mayor: XX: EL JUICIO",
+      "description": "Un ángel (Gabriel) toca la trompeta y las personas resucitan desde ataúdes con los brazos alzados. Habla de llamado, despertar, evaluación y perdón; renacimiento tras una revisión honesta.",
+      "description-inverted": "Autocrítica dura, ignorar el llamado, culpa o no aprender de la experiencia.",
+      "description-extra": "Elemento: Fuego (en la tradición Golden Dawn, el Fuego primordial). Astro: Plutón en lecturas modernas.",
       "image": "major_20.png"
     },
     {
       "id": "major_21",
       "name": "XXI: EL MUNDO",
-      "description": "Carta de Arcano Mayor: XXI: EL MUNDO",
+      "description": "Figura danzante dentro de una corona de laurel, con dos varas, y los cuatro vivientes en las esquinas. Plenitud, integración, cierre de ciclo y logro completo.",
+      "description-inverted": "Ciclo inconcluso, falta de cierre, estancamiento a un paso de la meta.",
+      "description-extra": "Elemento: Tierra. Astro: Saturno (regente de Capricornio y Acuario; completitud y límite).",
       "image": "major_21.png"
     },
     {
       "id": "swords_01",
       "name": "ESPADAS 1",
-      "description": "Carta de Arcano Menor: ESPADAS 1",
+      "description": "Una mano surge de una nube sosteniendo una espada coronada de laurel y olivo. Claridad, verdad, decisión y un nuevo pensamiento que corta la confusión.",
+      "description-inverted": "Confusión, juicio nublado, palabras hirientes o una verdad mal utilizada.",
+      "description-extra": "Elemento: Aire en su forma pura (raíz del elemento). Zodiaco: los tres signos de Aire: Libra, Acuario y Géminis.",
       "image": "swords_01.png"
     },
     {
       "id": "swords_02",
       "name": "ESPADAS 2",
-      "description": "Carta de Arcano Menor: ESPADAS 2",
+      "description": "Mujer con los ojos vendados sostiene dos espadas cruzadas ante un mar en calma bajo la luna. Indecisión, equilibrio tenso, bloqueo y negarse a ver.",
+      "description-inverted": "Decisión forzada, información que sale a la luz, ansiedad o salida del bloqueo.",
+      "description-extra": "Elemento: Aire. Decanato: Luna en Libra.",
       "image": "swords_02.png"
     },
     {
       "id": "swords_03",
       "name": "ESPADAS 3",
-      "description": "Carta de Arcano Menor: ESPADAS 3",
+      "description": "Un corazón atravesado por tres espadas bajo la lluvia. Dolor, pérdida y desengaño; el sufrimiento reconocido sin adornos.",
+      "description-inverted": "Recuperación, aferrarse al dolor, perdón o dolor reprimido.",
+      "description-extra": "Elemento: Aire. Decanato: Saturno en Libra.",
       "image": "swords_03.png"
     },
     {
       "id": "swords_04",
       "name": "ESPADAS 4",
-      "description": "Carta de Arcano Menor: ESPADAS 4",
+      "description": "Un caballero yace sobre una tumba; tres espadas cuelgan en la pared y una está bajo él, junto a un vitral. Descanso, retiro y recuperación.",
+      "description-inverted": "Agotamiento, inquietud, retorno a la actividad o descanso negado.",
+      "description-extra": "Elemento: Aire. Decanato: Júpiter en Libra.",
       "image": "swords_04.png"
     },
     {
       "id": "swords_05",
       "name": "ESPADAS 5",
-      "description": "Carta de Arcano Menor: ESPADAS 5",
+      "description": "Un hombre recoge espadas mientras otros se alejan derrotados. Conflicto, victoria vacía, egoísmo y humillación.",
+      "description-inverted": "Reconciliación, remordimiento, conflicto prolongado o dejar atrás una disputa.",
+      "description-extra": "Elemento: Aire. Decanato: Venus en Acuario.",
       "image": "swords_05.png"
     },
     {
       "id": "swords_06",
       "name": "ESPADAS 6",
-      "description": "Carta de Arcano Menor: ESPADAS 6",
+      "description": "Una barquera lleva a una mujer y un niño por aguas que pasan de turbias a calmas; seis espadas clavadas en la barca. Transición, alejarse del dolor, viaje hacia la calma.",
+      "description-inverted": "Resistencia a partir, problemas no resueltos que viajan con uno, transición estancada.",
+      "description-extra": "Elemento: Aire. Decanato: Mercurio en Acuario.",
       "image": "swords_06.png"
     },
     {
       "id": "swords_07",
       "name": "ESPADAS 7",
-      "description": "Carta de Arcano Menor: ESPADAS 7",
+      "description": "Un hombre se aleja furtivamente de un campamento con cinco espadas, dejando dos. Astucia, estrategia, engaño o evasión.",
+      "description-inverted": "Confesión, ser descubierto, conciencia o una mejor planificación.",
+      "description-extra": "Elemento: Aire. Decanato: Luna en Acuario.",
       "image": "swords_07.png"
     },
     {
       "id": "swords_08",
       "name": "ESPADAS 8",
-      "description": "Carta de Arcano Menor: ESPADAS 8",
+      "description": "Mujer vendada y atada, rodeada de espadas, con agua a sus pies. Limitación autoimpuesta, sensación de atrapamiento; la salida existe.",
+      "description-inverted": "Liberación, ver nuevas opciones, romper la autolimitación.",
+      "description-extra": "Elemento: Aire. Decanato: Júpiter en Géminis.",
       "image": "swords_08.png"
     },
     {
       "id": "swords_09",
       "name": "ESPADAS 9",
-      "description": "Carta de Arcano Menor: ESPADAS 9",
+      "description": "Persona sentada en la cama con las manos en la cara y nueve espadas colgando. Ansiedad, insomnio, culpa y miedo.",
+      "description-inverted": "Pedir ayuda, recuperación, o ansiedad exagerada por la mente.",
+      "description-extra": "Elemento: Aire. Decanato: Marte en Géminis.",
       "image": "swords_09.png"
     },
     {
       "id": "swords_10",
       "name": "ESPADAS 10",
-      "description": "Carta de Arcano Menor: ESPADAS 10",
+      "description": "Hombre boca abajo con diez espadas en la espalda ante un amanecer. Final doloroso, traición, tocar fondo; el alba promete renovación.",
+      "description-inverted": "Recuperación, resistirse al final, dramatización o lo peor ya pasó.",
+      "description-extra": "Elemento: Aire. Decanato: Sol en Géminis.",
       "image": "swords_10.png"
     },
     {
       "id": "swords_11",
       "name": "ESPADAS PAJE",
-      "description": "Carta de Arcano Menor: ESPADAS PAJE",
+      "description": "Joven con la espada en alto en una colina ventosa. Curiosidad, vigilancia, mente inquieta y ganas de aprender.",
+      "description-inverted": "Chismes, impulsividad verbal, ingenuidad o hablar sin pensar.",
+      "description-extra": "Elemento: Tierra de Aire (rango + palo). Zodiaco afín: los signos de Aire: Libra, Acuario y Géminis.",
       "image": "swords_11.png"
     },
     {
       "id": "swords_12",
       "name": "ESPADAS CABALLO",
-      "description": "Carta de Arcano Menor: ESPADAS CABALLO",
+      "description": "Caballero que carga a galope con la espada alzada. Acción rápida, ambición intelectual y determinación.",
+      "description-inverted": "Impulsividad, agresividad verbal, falta de tacto o dispersión.",
+      "description-extra": "Elemento: Fuego de Aire (rango + palo). Zodiaco afín: los signos de Aire: Libra, Acuario y Géminis.",
       "image": "swords_12.png"
     },
     {
       "id": "swords_13",
       "name": "ESPADAS REINA",
-      "description": "Carta de Arcano Menor: ESPADAS REINA",
+      "description": "Mujer en trono con la espada alzada y una mano extendida, ante nubes. Claridad, honestidad, independencia y juicio agudo.",
+      "description-inverted": "Frialdad, amargura, crueldad verbal o juicio severo.",
+      "description-extra": "Elemento: Agua de Aire (rango + palo). Zodiaco afín: los signos de Aire: Libra, Acuario y Géminis.",
       "image": "swords_13.png"
     },
     {
       "id": "swords_14",
       "name": "ESPADAS REY",
-      "description": "Carta de Arcano Menor: ESPADAS REY",
+      "description": "Rey en trono con la espada vertical. Autoridad intelectual, lógica, verdad y justicia.",
+      "description-inverted": "Abuso de poder, manipulación, frialdad o tiranía de la razón.",
+      "description-extra": "Elemento: Aire de Aire (rango + palo). Zodiaco afín: los signos de Aire: Libra, Acuario y Géminis.",
       "image": "swords_14.png"
     },
     {
       "id": "wands_01",
       "name": "BASTOS 1",
-      "description": "Carta de Arcano Menor: BASTOS 1",
+      "description": "Una mano surge de una nube con un bastón en flor sobre un paisaje con castillo. Chispa creativa, inicio, energía y entusiasmo.",
+      "description-inverted": "Falta de motivación, retrasos o creatividad bloqueada.",
+      "description-extra": "Elemento: Fuego en su forma pura (raíz del elemento). Zodiaco: los tres signos de Fuego: Aries, Leo y Sagitario.",
       "image": "wands_01.png"
     },
     {
       "id": "wands_02",
       "name": "BASTOS 2",
-      "description": "Carta de Arcano Menor: BASTOS 2",
+      "description": "Hombre en la muralla con un globo en la mano y otro bastón a su lado, mira el mar. Planificación, decisión, visión de futuro y ampliar horizontes.",
+      "description-inverted": "Miedo a salir de la zona de confort, mala planificación o indecisión.",
+      "description-extra": "Elemento: Fuego. Decanato: Marte en Aries.",
       "image": "wands_02.png"
     },
     {
       "id": "wands_03",
       "name": "BASTOS 3",
-      "description": "Carta de Arcano Menor: BASTOS 3",
+      "description": "Hombre de espaldas contempla barcos en el mar desde un acantilado. Expansión, espera de resultados y perspectiva.",
+      "description-inverted": "Retrasos, obstáculos, falta de visión o resultados que no llegan.",
+      "description-extra": "Elemento: Fuego. Decanato: Sol en Aries.",
       "image": "wands_03.png"
     },
     {
       "id": "wands_04",
       "name": "BASTOS 4",
-      "description": "Carta de Arcano Menor: BASTOS 4",
+      "description": "Cuatro bastones con guirnaldas y una pareja celebrando ante un castillo. Celebración, hogar, estabilidad y logro compartido.",
+      "description-inverted": "Inestabilidad doméstica, celebración aplazada o tensión en la comunidad.",
+      "description-extra": "Elemento: Fuego. Decanato: Venus en Aries.",
       "image": "wands_04.png"
     },
     {
       "id": "wands_05",
       "name": "BASTOS 5",
-      "description": "Carta de Arcano Menor: BASTOS 5",
+      "description": "Cinco jóvenes luchan con bastones. Competencia, conflicto menor, caos creativo y tensión.",
+      "description-inverted": "Evitar el conflicto, resolver diferencias o desacuerdos que se arrastran.",
+      "description-extra": "Elemento: Fuego. Decanato: Saturno en Leo.",
       "image": "wands_05.png"
     },
     {
       "id": "wands_06",
       "name": "BASTOS 6",
-      "description": "Carta de Arcano Menor: BASTOS 6",
+      "description": "Jinete coronado de laurel a caballo, entre una multitud. Victoria, reconocimiento y éxito público.",
+      "description-inverted": "Caída del orgullo, falta de reconocimiento o ego inflado.",
+      "description-extra": "Elemento: Fuego. Decanato: Júpiter en Leo.",
       "image": "wands_06.png"
     },
     {
       "id": "wands_07",
       "name": "BASTOS 7",
-      "description": "Carta de Arcano Menor: BASTOS 7",
+      "description": "Un hombre en una colina defiende su posición frente a bastones que lo atacan desde abajo. Defensa, perseverancia y mantener la postura.",
+      "description-inverted": "Agotamiento, rendirse o sentirse abrumado.",
+      "description-extra": "Elemento: Fuego. Decanato: Marte en Leo.",
       "image": "wands_07.png"
     },
     {
       "id": "wands_08",
       "name": "BASTOS 8",
-      "description": "Carta de Arcano Menor: BASTOS 8",
+      "description": "Ocho bastones cruzan el cielo hacia la tierra. Rapidez, movimiento, noticias y avance.",
+      "description-inverted": "Retrasos, frustración o prisa descontrolada.",
+      "description-extra": "Elemento: Fuego. Decanato: Mercurio en Sagitario.",
       "image": "wands_08.png"
     },
     {
       "id": "wands_09",
       "name": "BASTOS 9",
-      "description": "Carta de Arcano Menor: BASTOS 9",
+      "description": "Hombre vendado y herido, apoyado en un bastón ante otros ocho en pie. Resiliencia, cansancio, último esfuerzo y prudencia.",
+      "description-inverted": "Agotamiento, actitud defensiva, rendirse o paranoia.",
+      "description-extra": "Elemento: Fuego. Decanato: Luna en Sagitario.",
       "image": "wands_09.png"
     },
     {
       "id": "wands_10",
       "name": "BASTOS 10",
-      "description": "Carta de Arcano Menor: BASTOS 10",
+      "description": "Un hombre carga diez bastones hacia un pueblo. Carga, responsabilidad y esfuerzo excesivo.",
+      "description-inverted": "Soltar la carga, delegar o colapso por sobrecarga.",
+      "description-extra": "Elemento: Fuego. Decanato: Saturno en Sagitario.",
       "image": "wands_10.png"
     },
     {
       "id": "wands_11",
       "name": "BASTOS PAJE",
-      "description": "Carta de Arcano Menor: BASTOS PAJE",
+      "description": "Joven con un bastón que brota, en un paisaje desértico, con túnica de salamandras. Entusiasmo, exploración, noticias y descubrimiento.",
+      "description-inverted": "Impaciencia, ideas sin ejecutar o falta de dirección.",
+      "description-extra": "Elemento: Tierra de Fuego (rango + palo). Zodiaco afín: los signos de Fuego: Aries, Leo y Sagitario.",
       "image": "wands_11.png"
     },
     {
       "id": "wands_12",
       "name": "BASTOS CABALLO",
-      "description": "Carta de Arcano Menor: BASTOS CABALLO",
+      "description": "Caballero que galopa con un bastón. Pasión, aventura, energía e impulsividad.",
+      "description-inverted": "Imprudencia, frustración o dispersión.",
+      "description-extra": "Elemento: Fuego de Fuego (rango + palo). Zodiaco afín: los signos de Fuego: Aries, Leo y Sagitario.",
       "image": "wands_12.png"
     },
     {
       "id": "wands_13",
       "name": "BASTOS REINA",
-      "description": "Carta de Arcano Menor: BASTOS REINA",
+      "description": "Mujer en trono con un girasol y un gato negro. Carisma, confianza, calidez e independencia.",
+      "description-inverted": "Celos, egocentrismo, mal humor o dominación.",
+      "description-extra": "Elemento: Agua de Fuego (rango + palo). Zodiaco afín: los signos de Fuego: Aries, Leo y Sagitario.",
       "image": "wands_13.png"
     },
     {
       "id": "wands_14",
       "name": "BASTOS REY",
-      "description": "Carta de Arcano Menor: BASTOS REY",
+      "description": "Rey en trono con bastón y salamandras en la capa. Liderazgo, visión, carisma y emprendimiento.",
+      "description-inverted": "Arrogancia, impulsividad o tiranía.",
+      "description-extra": "Elemento: Aire de Fuego (rango + palo). Zodiaco afín: los signos de Fuego: Aries, Leo y Sagitario.",
       "image": "wands_14.png"
     },
     {
       "id": "cups_01",
       "name": "COPAS 1",
-      "description": "Carta de Arcano Menor: COPAS 1",
+      "description": "Una mano sostiene una copa de la que brotan cinco chorros; una paloma lleva una hostia sobre lirios. Amor naciente, emoción y don espiritual.",
+      "description-inverted": "Emociones bloqueadas, vacío o amor no correspondido.",
+      "description-extra": "Elemento: Agua en su forma pura (raíz del elemento). Zodiaco: los tres signos de Agua: Cáncer, Escorpio y Piscis.",
       "image": "cups_01.png"
     },
     {
       "id": "cups_02",
       "name": "COPAS 2",
-      "description": "Carta de Arcano Menor: COPAS 2",
+      "description": "Una pareja intercambia copas bajo un caduceo con cabeza de león. Unión, reciprocidad, atracción mutua y pacto.",
+      "description-inverted": "Desequilibrio en la relación, ruptura o desconfianza.",
+      "description-extra": "Elemento: Agua. Decanato: Venus en Cáncer.",
       "image": "cups_02.png"
     },
     {
       "id": "cups_03",
       "name": "COPAS 3",
-      "description": "Carta de Arcano Menor: COPAS 3",
+      "description": "Tres mujeres alzan copas entre frutos. Amistad, celebración y comunidad.",
+      "description-inverted": "Exceso, chisme, tercero en discordia o soledad.",
+      "description-extra": "Elemento: Agua. Decanato: Mercurio en Cáncer.",
       "image": "cups_03.png"
     },
     {
       "id": "cups_04",
       "name": "COPAS 4",
-      "description": "Carta de Arcano Menor: COPAS 4",
+      "description": "Hombre sentado bajo un árbol con los brazos cruzados; tres copas ante él y una mano le ofrece la cuarta. Apatía, contemplación y ofertas ignoradas.",
+      "description-inverted": "Nuevas ofertas, salir de la apatía o recuperar la motivación.",
+      "description-extra": "Elemento: Agua. Decanato: Luna en Cáncer.",
       "image": "cups_04.png"
     },
     {
       "id": "cups_05",
       "name": "COPAS 5",
-      "description": "Carta de Arcano Menor: COPAS 5",
+      "description": "Figura encapuchada ante tres copas derramadas, con dos en pie detrás, un río y un puente. Pérdida, duelo y mirar solo lo perdido.",
+      "description-inverted": "Aceptación, esperanza o superación del duelo.",
+      "description-extra": "Elemento: Agua. Decanato: Marte en Escorpio.",
       "image": "cups_05.png"
     },
     {
       "id": "cups_06",
       "name": "COPAS 6",
-      "description": "Carta de Arcano Menor: COPAS 6",
+      "description": "Niños en un patio con copas llenas de flores. Nostalgia, infancia, generosidad y recuerdos.",
+      "description-inverted": "Quedarse en el pasado, idealización o inmadurez.",
+      "description-extra": "Elemento: Agua. Decanato: Sol en Escorpio.",
       "image": "cups_06.png"
     },
     {
       "id": "cups_07",
       "name": "COPAS 7",
-      "description": "Carta de Arcano Menor: COPAS 7",
+      "description": "Figura frente a siete copas en las nubes con objetos: joya, serpiente, castillo, dragón. Fantasía, opciones, ilusión y dispersión.",
+      "description-inverted": "Claridad, decisión o desilusión.",
+      "description-extra": "Elemento: Agua. Decanato: Venus en Escorpio.",
       "image": "cups_07.png"
     },
     {
       "id": "cups_08",
       "name": "COPAS 8",
-      "description": "Carta de Arcano Menor: COPAS 8",
+      "description": "Hombre se aleja de ocho copas apiladas, rumbo a las montañas, bajo la luna. Abandono y búsqueda de algo más profundo.",
+      "description-inverted": "Miedo a irse, quedarse por inercia o regreso.",
+      "description-extra": "Elemento: Agua. Decanato: Saturno en Piscis.",
       "image": "cups_08.png"
     },
     {
       "id": "cups_09",
       "name": "COPAS 9",
-      "description": "Carta de Arcano Menor: COPAS 9",
+      "description": "Hombre satisfecho sentado ante nueve copas en un arco. Satisfacción, deseo cumplido y bienestar.",
+      "description-inverted": "Insatisfacción, vanidad o exceso.",
+      "description-extra": "Elemento: Agua. Decanato: Júpiter en Piscis.",
       "image": "cups_09.png"
     },
     {
       "id": "cups_10",
       "name": "COPAS 10",
-      "description": "Carta de Arcano Menor: COPAS 10",
+      "description": "Pareja con dos niños bajo un arcoíris de diez copas. Plenitud emocional, familia y armonía.",
+      "description-inverted": "Desarmonía familiar o valores rotos.",
+      "description-extra": "Elemento: Agua. Decanato: Marte en Piscis.",
       "image": "cups_10.png"
     },
     {
       "id": "cups_11",
       "name": "COPAS PAJE",
-      "description": "Carta de Arcano Menor: COPAS PAJE",
+      "description": "Joven con una copa de la que asoma un pez. Sensibilidad, intuición, mensajes emocionales y creatividad.",
+      "description-inverted": "Inmadurez emocional, bloqueo creativo o hipersensibilidad.",
+      "description-extra": "Elemento: Tierra de Agua (rango + palo). Zodiaco afín: los signos de Agua: Cáncer, Escorpio y Piscis.",
       "image": "cups_11.png"
     },
     {
       "id": "cups_12",
       "name": "COPAS CABALLO",
-      "description": "Carta de Arcano Menor: COPAS CABALLO",
+      "description": "Caballero que avanza con calma ofreciendo una copa. Romance, encanto, propuesta e idealismo.",
+      "description-inverted": "Promesas vacías, celos, manipulación o irrealismo.",
+      "description-extra": "Elemento: Fuego de Agua (rango + palo). Zodiaco afín: los signos de Agua: Cáncer, Escorpio y Piscis.",
       "image": "cups_12.png"
     },
     {
       "id": "cups_13",
       "name": "COPAS REINA",
-      "description": "Carta de Arcano Menor: COPAS REINA",
+      "description": "Mujer en trono junto al mar, con un cáliz cerrado y ornamentado. Compasión, intuición, empatía y vida interior.",
+      "description-inverted": "Dependencia emocional, martirio o inestabilidad.",
+      "description-extra": "Elemento: Agua de Agua (rango + palo). Zodiaco afín: los signos de Agua: Cáncer, Escorpio y Piscis.",
       "image": "cups_13.png"
     },
     {
       "id": "cups_14",
       "name": "COPAS REY",
-      "description": "Carta de Arcano Menor: COPAS REY",
+      "description": "Rey en un trono flotante sobre el mar, con una copa. Equilibrio emocional, diplomacia y madurez.",
+      "description-inverted": "Manipulación emocional, frialdad o volatilidad.",
+      "description-extra": "Elemento: Aire de Agua (rango + palo). Zodiaco afín: los signos de Agua: Cáncer, Escorpio y Piscis.",
       "image": "cups_14.png"
     },
     {
       "id": "pents_01",
       "name": "OROS 1",
-      "description": "Carta de Arcano Menor: OROS 1",
+      "description": "Una mano ofrece un pentáculo sobre un jardín con un arco de flores. Oportunidad material, prosperidad y semilla.",
+      "description-inverted": "Oportunidad perdida, mala inversión o escasez.",
+      "description-extra": "Elemento: Tierra en su forma pura (raíz del elemento). Zodiaco: los tres signos de Tierra: Capricornio, Tauro y Virgo.",
       "image": "pents_01.png"
     },
     {
       "id": "pents_02",
       "name": "OROS 2",
-      "description": "Carta de Arcano Menor: OROS 2",
+      "description": "Un hombre hace malabares con dos pentáculos unidos por un infinito, mientras barcos suben y bajan en las olas. Equilibrio, adaptación y gestión de prioridades.",
+      "description-inverted": "Desorganización, sobrecarga o desequilibrio financiero.",
+      "description-extra": "Elemento: Tierra. Decanato: Júpiter en Capricornio.",
       "image": "pents_02.png"
     },
     {
       "id": "pents_03",
       "name": "OROS 3",
-      "description": "Carta de Arcano Menor: OROS 3",
+      "description": "Un artesano trabaja en una catedral, con dos figuras que consultan planos. Trabajo en equipo, maestría y colaboración.",
+      "description-inverted": "Falta de cooperación o trabajo mediocre.",
+      "description-extra": "Elemento: Tierra. Decanato: Marte en Capricornio.",
       "image": "pents_03.png"
     },
     {
       "id": "pents_04",
       "name": "OROS 4",
-      "description": "Carta de Arcano Menor: OROS 4",
+      "description": "Hombre sentado con un pentáculo en la cabeza, otro en el pecho y dos bajo los pies. Seguridad, control y apego.",
+      "description-inverted": "Generosidad, soltar el control o avaricia.",
+      "description-extra": "Elemento: Tierra. Decanato: Sol en Capricornio.",
       "image": "pents_04.png"
     },
     {
       "id": "pents_05",
       "name": "OROS 5",
-      "description": "Carta de Arcano Menor: OROS 5",
+      "description": "Dos mendigos pasan bajo una vidriera iluminada, en la nieve. Escasez, exclusión y ayuda cercana ignorada.",
+      "description-inverted": "Recuperación, ayuda o mejora.",
+      "description-extra": "Elemento: Tierra. Decanato: Mercurio en Tauro.",
       "image": "pents_05.png"
     },
     {
       "id": "pents_06",
       "name": "OROS 6",
-      "description": "Carta de Arcano Menor: OROS 6",
+      "description": "Un mercader da monedas a dos mendigos, con una balanza en la mano. Generosidad, dar y recibir, equidad.",
+      "description-inverted": "Deuda, ayuda condicionada o desigualdad.",
+      "description-extra": "Elemento: Tierra. Decanato: Luna en Tauro.",
       "image": "pents_06.png"
     },
     {
       "id": "pents_07",
       "name": "OROS 7",
-      "description": "Carta de Arcano Menor: OROS 7",
+      "description": "Un hombre se apoya en el azadón ante un arbusto con siete pentáculos. Paciencia, evaluación e inversión a largo plazo.",
+      "description-inverted": "Impaciencia, esfuerzo sin resultados o inversión desperdiciada.",
+      "description-extra": "Elemento: Tierra. Decanato: Saturno en Tauro.",
       "image": "pents_07.png"
     },
     {
       "id": "pents_08",
       "name": "OROS 8",
-      "description": "Carta de Arcano Menor: OROS 8",
+      "description": "Un artesano labra pentáculos a mano. Dedicación, aprendizaje y perfeccionamiento.",
+      "description-inverted": "Perfeccionismo, rutina vacía o falta de enfoque.",
+      "description-extra": "Elemento: Tierra. Decanato: Sol en Virgo.",
       "image": "pents_08.png"
     },
     {
       "id": "pents_09",
       "name": "OROS 9",
-      "description": "Carta de Arcano Menor: OROS 9",
+      "description": "Mujer con un halcón en un viñedo. Independencia, refinamiento y abundancia ganada.",
+      "description-inverted": "Dependencia, ostentación o inseguridad económica.",
+      "description-extra": "Elemento: Tierra. Decanato: Venus en Virgo.",
       "image": "pents_09.png"
     },
     {
       "id": "pents_10",
       "name": "OROS 10",
-      "description": "Carta de Arcano Menor: OROS 10",
+      "description": "Anciano con perros bajo un arco, con familia. Herencia, legado y estabilidad duradera.",
+      "description-inverted": "Conflictos de herencia, inestabilidad familiar o pérdida del legado.",
+      "description-extra": "Elemento: Tierra. Decanato: Mercurio en Virgo.",
       "image": "pents_10.png"
     },
     {
       "id": "pents_11",
       "name": "OROS PAJE",
-      "description": "Carta de Arcano Menor: OROS PAJE",
+      "description": "Joven contempla un pentáculo en un campo. Estudio, curiosidad práctica y nuevo proyecto.",
+      "description-inverted": "Pereza, falta de enfoque o ideas que no se materializan.",
+      "description-extra": "Elemento: Tierra de Tierra (rango + palo). Zodiaco afín: los signos de Tierra: Capricornio, Tauro y Virgo.",
       "image": "pents_11.png"
     },
     {
       "id": "pents_12",
       "name": "OROS CABALLO",
-      "description": "Carta de Arcano Menor: OROS CABALLO",
+      "description": "Caballero inmóvil sobre un caballo en un campo arado. Constancia, fiabilidad y método.",
+      "description-inverted": "Estancamiento, terquedad o aburrimiento.",
+      "description-extra": "Elemento: Fuego de Tierra (rango + palo). Zodiaco afín: los signos de Tierra: Capricornio, Tauro y Virgo.",
       "image": "pents_12.png"
     },
     {
       "id": "pents_13",
       "name": "OROS REINA",
-      "description": "Carta de Arcano Menor: OROS REINA",
+      "description": "Mujer en trono con un pentáculo, rodeada de flores y un conejo. Cuidado, abundancia y practicidad.",
+      "description-inverted": "Descuido, materialismo o dependencia.",
+      "description-extra": "Elemento: Agua de Tierra (rango + palo). Zodiaco afín: los signos de Tierra: Capricornio, Tauro y Virgo.",
       "image": "pents_13.png"
     },
     {
       "id": "pents_14",
       "name": "OROS REY",
-      "description": "Carta de Arcano Menor: OROS REY",
+      "description": "Rey en trono con uvas y toros; un castillo al fondo. Éxito material, seguridad y liderazgo sólido.",
+      "description-inverted": "Avaricia, rigidez u obsesión por el dinero.",
+      "description-extra": "Elemento: Aire de Tierra (rango + palo). Zodiaco afín: los signos de Tierra: Capricornio, Tauro y Virgo.",
       "image": "pents_14.png"
     }
   ]
