@@ -1,0 +1,12 @@
+{
+  "id": "three-cards-mind-body-spirit",
+  "name": "TRES CARTAS: MENTE, CUERPO Y ESPIRITU",
+  "description": "Tirada de tres cartas para mirar a la persona de forma integral: su mundo mental (pensamientos y creencias), su cuerpo y vida práctica (energía, hábitos, entorno material) y su dimensión más profunda (sentido, valores, intuición). Es adecuada para chequeos de bienestar, autoconocimiento y momentos de balance. No sustituye la atención médica ni psicológica.",
+  "description-alt": "Variantes: pensamiento, emoción y acción; o mente, corazón y cuerpo. Algunos lectores ponen el espíritu al centro como eje que une a los otros dos.",
+  "location": { "x": 0, "y": 0 },
+  "positions": [
+    { "name": "MENTE",    "description": "Posición izquierda. Pensamientos, creencias y preocupaciones, y la claridad o confusión mental del momento.", "description-alt": "Se lee también como el modo en que la persona se cuenta la situación, su narrativa interna.", "location": { "x": -1.1, "y": 0 }, "rotation": 0 },
+    { "name": "CUERPO",   "description": "Posición central. Energía, vitalidad, hábitos y vida práctica: cómo se encarna lo que se piensa y se siente. Se lee como estado de energía y rutina, no como diagnóstico.", "description-alt": "Si se usa el esquema mente, corazón y cuerpo, puede leerse como las acciones concretas de la persona.", "location": { "x":  0.0, "y": 0 }, "rotation": 0 },
+    { "name": "ESPIRITU", "description": "Posición derecha. La dimensión más profunda: sentido, valores, fe, intuición y aquello que da dirección a la vida.", "description-alt": "También se lee como el propósito o el llamado interior, o como el consejo de fondo que integra a las otras dos cartas.", "location": { "x":  1.1, "y": 0 }, "rotation": 0 }
+  ]
+}
