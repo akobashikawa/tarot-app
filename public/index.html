@@ -1112,7 +1112,7 @@
     <!-- Barra fija inferior de debug: coordenadas del gesto, carta en la
          cima y estado de la tirada, en tiempo real; ocultable desde
          Ajustes (SPEC 15) -->
-    <div v-if="showCoordinates" class="debug-bar">({{ coordinateX }}, {{ coordinateY }}) · {{ topCard?.name }} · {{ spreadStatus }}</div>
+    <div v-if="showDebugBar" class="debug-bar">({{ coordinateX }}, {{ coordinateY }}) · {{ topCard?.name }} · {{ spreadStatus }}</div>
 
     <!-- ===== Pantalla de tiradas (SPEC 06) ===== -->
 
@@ -1360,9 +1360,9 @@
               <label class="admin-toggle">
                 <input
                   type="checkbox"
-                  :checked="showCoordinates"
-                  @change="setShowCoordinates($event.target.checked)" />
-                <span>Zona de coordenadas inferior</span>
+                  :checked="showDebugBar"
+                  @change="setShowDebugBar($event.target.checked)" />
+                <span>Zona de debug inferior</span>
               </label>
               <label class="admin-toggle">
                 <input
@@ -1776,7 +1776,7 @@
       activeDeckId: DEFAULT_DECK_ID,
       activeSpreadId: DEFAULT_SPREAD_ID,
       defaultSpreadId: DEFAULT_SPREAD_ID,
-      showCoordinates: true,
+      showDebugBar: true,
       showSpreadStrip: true,
     };
 
@@ -1858,8 +1858,8 @@
           if (typeof parsed.defaultSpreadId === 'string' && SPREAD_ID_PATTERN.test(parsed.defaultSpreadId)) {
             settings.defaultSpreadId = parsed.defaultSpreadId;
           }
-          if (typeof parsed.showCoordinates === 'boolean') {
-            settings.showCoordinates = parsed.showCoordinates;
+          if (typeof parsed.showDebugBar === 'boolean') {
+            settings.showDebugBar = parsed.showDebugBar;
           }
           if (typeof parsed.showSpreadStrip === 'boolean') {
             settings.showSpreadStrip = parsed.showSpreadStrip;
@@ -1985,7 +1985,7 @@
         const defaultSpreadId = ref(initialSettings.defaultSpreadId);
         // Visibilidad de las franjas (SPEC 15): la plantilla la aplica en el
         // paso de ajustes; aquí solo se restaura el valor persistido.
-        const showCoordinates = ref(initialSettings.showCoordinates);
+        const showDebugBar = ref(initialSettings.showDebugBar);
         const showSpreadStrip = ref(initialSettings.showSpreadStrip);
         // Tirada activa: copia reactiva de la definición por default; cada
         // posición guarda la carta colocada (copia completa de la carta con
@@ -2701,9 +2701,9 @@
 
         // Interruptores de Ajustes (SPEC 15): aplican el cambio al instante
         // y persisten solo el booleano correspondiente.
-        const setShowCoordinates = (value) => {
-          showCoordinates.value = value;
-          writeSettings({ showCoordinates: value });
+        const setShowDebugBar = (value) => {
+          showDebugBar.value = value;
+          writeSettings({ showDebugBar: value });
         };
 
         const setShowSpreadStrip = (value) => {
@@ -2744,7 +2744,7 @@
           clearSettings();
           currentDeckId.value = deckDefinition.id;
           defaultSpreadId.value = spreadDefinition.id;
-          showCoordinates.value = true;
+          showDebugBar.value = true;
           showSpreadStrip.value = true;
           selectedDeckId.value = deckDefinition.id;
           selectedSpreadId.value = spreadDefinition.id;
@@ -3346,9 +3346,9 @@
           stripViewStyle,
           stripSlotStyle,
           defaultSpreadId,
-          showCoordinates,
+          showDebugBar,
           showSpreadStrip,
-          setShowCoordinates,
+          setShowDebugBar,
           setShowSpreadStrip,
           restoreDefaults,
           storageAvailable,
