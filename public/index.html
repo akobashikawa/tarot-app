@@ -169,8 +169,8 @@
       background: rgba(255, 255, 255, 0.25); /* Se ilumina un poco al agarrarlo */
     }
 
-    /* Zona fija inferior: coordenadas del puntero en tiempo real */
-    .coordinates {
+    /* Barra fija inferior de debug: estado interno en tiempo real */
+    .debug-bar {
       position: fixed;
       bottom: 0;
       left: 0;
@@ -186,7 +186,7 @@
     }
 
     /* Franja superior: vista reducida de la tirada activa, superpuesta a la
-       carta (como la zona de coordenadas inferior). El doble toque en la
+       carta (como la barra de debug inferior). El doble toque en la
        franja abre la pantalla de tiradas (SPEC 14); a cambio, la banda
        bloquea el inicio del arrastre de carta que quede debajo. */
     .spread-strip {
@@ -201,7 +201,7 @@
       display: flex;
       justify-content: center; /* ubicación absoluta de la tirada: centrada en la franja */
       padding: 8px 0;
-      background: rgba(26, 26, 36, 0.5); /* mismo fondo tenue que la zona inferior */
+      background: rgba(26, 26, 36, 0.5); /* mismo fondo tenue que la barra de debug */
       user-select: none;
       z-index: 20;
       /* Doble toque sin zoom ni retardo del navegador en móvil (SPEC 14) */
@@ -491,8 +491,8 @@
 
     /* Pantalla de tiradas: cubre toda la vista encima de la pantalla del
        mazo cuando es la pantalla activa (la del mazo sigue montada e
-       intacta debajo: puntero, franja de la tirada y zona de
-       coordenadas) */
+       intacta debajo: puntero, franja de la tirada y barra de
+       debug) */
     .spreads-screen {
       position: fixed;
       inset: 0;
@@ -1046,7 +1046,7 @@
     </div>
 
     <!-- Franja superior: vista reducida de la tirada activa, superpuesta a la
-         carta (como la zona de coordenadas inferior). La ubicación de la
+         carta (como la barra de debug inferior). La ubicación de la
          tirada es absoluta (centrada en la franja) y la de cada posición
          relativa a ella, en anchos de hueco. Se oculta desde Ajustes
          (SPEC 15) y, al no existir, deja de bloquear gestos en esa banda. -->
@@ -1109,10 +1109,10 @@
     <div class="semicircle top" :class="{ 'lit': litSide === 'top' }"></div>
     <div class="semicircle bottom" :class="{ 'lit': litSide === 'bottom' }"></div>
 
-    <!-- Zona fija inferior: coordenadas del puntero, carta en la cima y
-         estado de la tirada, en tiempo real; ocultable desde Ajustes
-         (SPEC 15) -->
-    <div v-if="showCoordinates" class="coordinates">({{ coordinateX }}, {{ coordinateY }}) · {{ topCard?.name }} · {{ spreadStatus }}</div>
+    <!-- Barra fija inferior de debug: coordenadas del gesto, carta en la
+         cima y estado de la tirada, en tiempo real; ocultable desde
+         Ajustes (SPEC 15) -->
+    <div v-if="showDebugBar" class="debug-bar" aria-hidden="true">{{ debugLine }}</div>
 
     <!-- ===== Pantalla de tiradas (SPEC 06) ===== -->
 
@@ -1360,9 +1360,9 @@
               <label class="admin-toggle">
                 <input
                   type="checkbox"
-                  :checked="showCoordinates"
-                  @change="setShowCoordinates($event.target.checked)" />
-                <span>Zona de coordenadas inferior</span>
+                  :checked="showDebugBar"
+                  @change="setShowDebugBar($event.target.checked)" />
+                <span>Zona de debug inferior</span>
               </label>
               <label class="admin-toggle">
                 <input
@@ -1776,7 +1776,7 @@
       activeDeckId: DEFAULT_DECK_ID,
       activeSpreadId: DEFAULT_SPREAD_ID,
       defaultSpreadId: DEFAULT_SPREAD_ID,
-      showCoordinates: true,
+      showDebugBar: true,
       showSpreadStrip: true,
     };
 
@@ -1858,8 +1858,8 @@
           if (typeof parsed.defaultSpreadId === 'string' && SPREAD_ID_PATTERN.test(parsed.defaultSpreadId)) {
             settings.defaultSpreadId = parsed.defaultSpreadId;
           }
-          if (typeof parsed.showCoordinates === 'boolean') {
-            settings.showCoordinates = parsed.showCoordinates;
+          if (typeof parsed.showDebugBar === 'boolean') {
+            settings.showDebugBar = parsed.showDebugBar;
           }
           if (typeof parsed.showSpreadStrip === 'boolean') {
             settings.showSpreadStrip = parsed.showSpreadStrip;
@@ -1932,13 +1932,13 @@
         // El puntero solo se desplaza cuando el origen es el puntero
         const dragSource = ref(null);
 
-        // Coordenadas para la zona inferior, en píxeles y sin decimales
+        // Coordenadas para la barra de debug, en píxeles y sin decimales
         const coordinateX = computed(() => Math.round(pointerX.value));
         const coordinateY = computed(() => Math.round(pointerY.value));
 
         // Desplazamiento visible del puntero (SPEC 14): solo se mueve cuando
         // el gesto nace en el puntero; al arrastrar la carta se queda en
-        // reposo, mientras la zona de coordenadas sigue mostrando el gesto
+        // reposo, mientras la barra de debug sigue mostrando el gesto
         const pointerOffsetX = computed(() => dragSource.value === 'pointer' ? pointerX.value : 0);
         const pointerOffsetY = computed(() => dragSource.value === 'pointer' ? pointerY.value : 0);
 
@@ -1985,7 +1985,7 @@
         const defaultSpreadId = ref(initialSettings.defaultSpreadId);
         // Visibilidad de las franjas (SPEC 15): la plantilla la aplica en el
         // paso de ajustes; aquí solo se restaura el valor persistido.
-        const showCoordinates = ref(initialSettings.showCoordinates);
+        const showDebugBar = ref(initialSettings.showDebugBar);
         const showSpreadStrip = ref(initialSettings.showSpreadStrip);
         // Tirada activa: copia reactiva de la definición por default; cada
         // posición guarda la carta colocada (copia completa de la carta con
@@ -2011,12 +2011,18 @@
         const activePosition = computed(() =>
           spread.value.positions.find((position) => position.card === null) ?? null);
 
-        // Estado de la tirada para la zona inferior: [1: —, 2: EL LOCO, 3: —],
+        // Estado de la tirada para la barra de debug: [1: —, 2: EL LOCO, 3: —],
         // con guión largo para el hueco aún sin carta
         const spreadStatus = computed(() =>
           `[${spread.value.positions
             .map((position, index) => `${index + 1}: ${position.card ? position.card.name : '—'}`)
             .join(', ')}]`);
+
+        // Línea única de la barra de debug: desplazamiento, cima y estado de
+        // la tirada, con guión largo cuando el mazo está vacío
+        const debugLine = computed(() =>
+          `(${coordinateX.value}, ${coordinateY.value}) · ` +
+          `${topCard.value?.name ?? '—'} · ${spreadStatus.value}`);
 
         // Franja superior adaptable (SPEC 08): tres posiciones conservan la
         // franja de siempre, con etiquetas; más de tres se escalan a un
@@ -2079,7 +2085,7 @@
 
         // Pantalla activa (SPEC 06/08/15): cuál de las pantallas se muestra.
         // La del mazo es la inicial y la principal (puntero, franja de la
-        // tirada y zona de coordenadas); la de tiradas la cubre cuando
+        // tirada y barra de debug); la de tiradas la cubre cuando
         // está activa y el administrador general la cubre a su vez.
         const activeScreen = ref('deck'); // 'deck' | 'spreads' | 'admin'
 
@@ -2701,9 +2707,9 @@
 
         // Interruptores de Ajustes (SPEC 15): aplican el cambio al instante
         // y persisten solo el booleano correspondiente.
-        const setShowCoordinates = (value) => {
-          showCoordinates.value = value;
-          writeSettings({ showCoordinates: value });
+        const setShowDebugBar = (value) => {
+          showDebugBar.value = value;
+          writeSettings({ showDebugBar: value });
         };
 
         const setShowSpreadStrip = (value) => {
@@ -2744,7 +2750,7 @@
           clearSettings();
           currentDeckId.value = deckDefinition.id;
           defaultSpreadId.value = spreadDefinition.id;
-          showCoordinates.value = true;
+          showDebugBar.value = true;
           showSpreadStrip.value = true;
           selectedDeckId.value = deckDefinition.id;
           selectedSpreadId.value = spreadDefinition.id;
@@ -3314,7 +3320,7 @@
           pointerInteract.draggable(dragOptions);
           // La cima de la carta también se arrastra directamente (SPEC 14):
           // izquierda, derecha y arriba; el puntero se queda en reposo y la
-          // zona de coordenadas y la iluminación siguen el gesto
+          // barra de debug y la iluminación siguen el gesto
           interact(cardRef.value).draggable(dragOptions);
         });
 
@@ -3346,9 +3352,9 @@
           stripViewStyle,
           stripSlotStyle,
           defaultSpreadId,
-          showCoordinates,
+          showDebugBar,
           showSpreadStrip,
-          setShowCoordinates,
+          setShowDebugBar,
           setShowSpreadStrip,
           restoreDefaults,
           storageAvailable,
@@ -3377,6 +3383,7 @@
           applyDefaultSpread,
           activePosition,
           spreadStatus,
+          debugLine,
           activeScreen,
           canvasRef,
           zoom,

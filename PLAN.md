@@ -18,7 +18,7 @@ las franjas y persistir esas preferencias en `localStorage`.
 - Una pantalla de administrador con pestañas «Mazos», «Tiradas» y «Ajustes».
 - Mazo y tirada activos restaurados al recargar, con fallback documentado.
 - Tirada por defecto independiente de la activa.
-- Visibilidad persistente de la zona de coordenadas y de la franja superior.
+- Visibilidad persistente de la barra de debug y de la franja superior.
 - Confirmación antes de reiniciar la partida desde el administrador.
 - Sin persistir la partida, el zoom, el scroll, el puntero ni la pestaña abierta.
 - Documentación de producto y de comportamiento actual actualizada.
@@ -53,14 +53,14 @@ las franjas y persistir esas preferencias en `localStorage`.
   en español.
 - No modificar `specs/.spec-config.yml`.
 - No implementar en SPEC 15 la creación, edición, duplicación, borrado,
-  importación o exportación de mazos/tiradas; eso pertenece a SPEC 16.
+  importación o exportación de mazos/tiradas; eso pertenece a SPEC 17.
 
 ## Fase 0 — Preparación y decisiones
 
 ### Tareas
 
 - [x] Revisar y aprobar SPEC 15.
-- [x] Separar SPEC 15 (selección, administración y persistencia) de SPEC 16
+- [x] Separar SPEC 15 (selección, administración y persistencia) de SPEC 17
       (creación, edición, duplicación, importación y exportación).
 - [x] Confirmar las decisiones de diseño:
   - [x] Una sola pantalla `'admin'` con pestañas.
@@ -86,7 +86,7 @@ las franjas y persistir esas preferencias en `localStorage`.
 
 - [x] Añadir `SETTINGS_STORAGE_KEY = 'tarot:settings:v1'`.
 - [x] Añadir `DEFAULT_SETTINGS` con `version`, `activeDeckId`,
-      `activeSpreadId`, `defaultSpreadId`, `showCoordinates` y
+      `activeSpreadId`, `defaultSpreadId`, `showDebugBar` y
       `showSpreadStrip`.
 - [x] Implementar `readSettings()`:
   - [x] Validar JSON y forma del objeto.
@@ -103,7 +103,7 @@ las franjas y persistir esas preferencias en `localStorage`.
   - [x] Eliminar la clave.
   - [x] Restablecer la copia en memoria a los defaults.
   - [x] Gestionar el fallo de `localStorage`.
-- [x] Inicializar `defaultSpreadId`, `showCoordinates` y `showSpreadStrip`
+- [x] Inicializar `defaultSpreadId`, `showDebugBar` y `showSpreadStrip`
       desde las preferencias.
 - [x] Eliminar la constante muerta `DEFAULT_SPREAD_STORAGE_KEY`.
 - [x] Exponer `storageAvailable` para la pestaña «Ajustes».
@@ -248,8 +248,8 @@ las franjas y persistir esas preferencias en `localStorage`.
 
 ### Tareas
 
-- [x] Añadir los interruptores de `showCoordinates` y `showSpreadStrip`.
-- [x] Aplicar `v-if` a `.coordinates` y `.spread-strip`.
+- [x] Añadir los interruptores de `showDebugBar` y `showSpreadStrip`.
+- [x] Aplicar `v-if` a `.debug-bar` y `.spread-strip`.
 - [x] Persistir cada cambio en su booleano.
 - [x] Mostrar nota de almacenamiento y aviso cuando falla `localStorage`.
 - [x] Implementar «Restaurar valores por defecto»:
@@ -342,7 +342,7 @@ las franjas y persistir esas preferencias en `localStorage`.
   - [x] Activar mazo: solo `activeDeckId`.
   - [x] Activar tirada: solo `activeSpreadId`.
   - [x] Usar como default: `defaultSpreadId` y `activeSpreadId`.
-  - [x] Interruptor de coordenadas: solo `showCoordinates`.
+  - [x] Interruptor de la barra de debug: solo `showDebugBar`.
   - [x] Interruptor de franja: solo `showSpreadStrip`.
   - [x] Restaurar: elimina `tarot:settings:v1`.
 - [x] Confirmar que el arranque no escribe preferencias.
@@ -406,9 +406,9 @@ las franjas y persistir esas preferencias en `localStorage`.
 - [x] Actualizar `AGENTS.md`:
   - [x] Comportamiento actual del administrador.
   - [x] Clave `tarot:settings:v1` y qué se persiste.
-  - [x] Alcance de SPEC 15 y límites frente a SPEC 16.
+  - [x] Alcance de SPEC 15 y límites frente a SPEC 17.
 - [x] Verificar que la documentación describe lo implementado y no promete
-      funciones de SPEC 16.
+      funciones de SPEC 17.
 - [x] Revisar que se mantienen las convenciones de identificadores y textos.
 - [x] Probar el recorrido completo por HTTP y por `file://`.
 
@@ -421,10 +421,10 @@ las franjas y persistir esas preferencias en `localStorage`.
 ### Resultado
 
 - `README.md` describe el administrador actual, sus tres pestañas, la
-  persistencia y la restauración, y deja SPEC 16 y posteriores como pendientes.
+  persistencia y la restauración, y deja SPEC 17 y posteriores como pendientes.
 - `AGENTS.md` describe el comportamiento actual de SPEC 01–15, la carga de
   mazos/tiradas, el administrador, `tarot:settings:v1`, la ruta de reinicio y
-  los límites frente a SPEC 16.
+  los límites frente a SPEC 17.
 - Se eliminaron las afirmaciones obsoletas de que la app no usaba
   `localStorage` y del fallback en memoria de SPEC 08.
 - HTTP: se recorrieron Mazos (`french` + `rws`), Tiradas (`three-cards` +

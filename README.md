@@ -60,11 +60,11 @@ Baraja de tarot virtual.
 - Una sola pantalla con tres pestañas:
 	- **Mazos:** lista los mazos disponibles con nombre, id, número de cartas y distintivo `ACTIVO`; muestra la definición JSON del seleccionado; «Usar este mazo» lo activa y reinicia mazo y tirada; «Cargar por id» carga `decks/<id>/deck.json`, lo registra y lo selecciona sin activarlo.
 	- **Tiradas:** lista las tiradas con número de posiciones y distintivos `ACTIVA` y `DEFAULT`; muestra su JSON; «Usar esta tirada» la activa sin cambiar la default; «Usar como default» fija ambas; «Cargar por id» carga `spreads/<id>.json`, la registra y la selecciona sin activarla.
-	- **Ajustes:** muestra u oculta la zona de coordenadas inferior y la franja superior de la tirada; informa si `localStorage` no está disponible; permite restaurar los valores por defecto con confirmación (mazo `rws` por HTTP o respaldo, tirada `celtic-cross`, ambas franjas visibles y partida reiniciada).
+	- **Ajustes:** muestra u oculta la barra de debug inferior y la franja superior de la tirada; informa si `localStorage` no está disponible; permite restaurar los valores por defecto con confirmación (mazo `rws` por HTTP o respaldo, tirada `celtic-cross`, ambas franjas visibles y partida reiniciada).
 - Cambiar de mazo o de tirada pide confirmación solo si hay cartas colocadas; cancelar no modifica nada.
 - Las preferencias se guardan en `localStorage` con la clave `tarot:settings:v1`: mazo activo, tirada activa, tirada por defecto y visibilidad de las franjas. No se persisten las cartas colocadas, el orden del mazo, el zoom, el scroll, la posición del puntero ni la pestaña del administrador.
 - El botón de volver regresa a la pantalla desde la que se abrió el administrador y muestra «← Mazo» o «← Tiradas».
-- Pendiente para SPEC 16 y posteriores: crear, copiar, editar, borrar, importar y exportar mazos y tiradas; editor JSON; gestión de imágenes; mazo por defecto configurable; tema, animaciones, sonido, aspecto y liberación del puntero; disposición inicial de las ventanas flotantes.
+- Pendiente para SPEC 17 y posteriores: crear, copiar, editar, borrar, importar y exportar mazos y tiradas; editor JSON; gestión de imágenes; mazo por defecto configurable; tema, animaciones, sonido, aspecto y liberación del puntero; disposición inicial de las ventanas flotantes.
 
 ## Arquitectura
 - El objetivo de esta maqueta es ir descubriendo las mecánicas de uso y cómo implementarlas.
