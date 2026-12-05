@@ -1,6 +1,6 @@
 # SPEC 16 — Renombrar la zona de coordenadas como zona de debug
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 03, SPEC 15
 > **Fecha:** 2026-12-05
 > **Objetivo:** Renombrar la zona inferior de coordenadas como zona de debug —clase, estado, ajuste persistido, textos y documentación— sin perder las preferencias guardadas.
@@ -92,23 +92,23 @@ Convenciones:
 
 ## Criterios de aceptación
 
-- [ ] El interruptor de «Ajustes» dice «Zona de debug inferior»; no queda «Zona de coordenadas» en la interfaz.
-- [ ] `public/index.html` no contiene `.coordinates`, `showCoordinates` ni `setShowCoordinates`; usa `.debug-bar`, `showDebugBar` y `setShowDebugBar`.
-- [ ] `DEFAULT_SETTINGS` guarda `showDebugBar: true` y conserva `version: 1`.
-- [ ] Con `tarot:settings:v1` que solo contiene `"showCoordinates": false`, la barra arranca visible porque el campo antiguo se ignora.
-- [ ] Al cambiar el interruptor, la clave guarda `showDebugBar` y deja de contener `showCoordinates`.
-- [ ] «Restaurar valores por defecto» vuelve a mostrar la barra y borra la clave.
-- [ ] La barra muestra `(X, Y) · <cima> · [1: …]`; con el mazo vacío muestra `—` en el lugar de la cima.
-- [ ] La barra conserva `position: fixed`, `bottom: 0` y `z-index: 20`.
-- [ ] La barra lleva `aria-hidden="true"` y no contiene elementos interactivos.
-- [ ] `coordinateX` y `coordinateY` siguen existiendo con su cálculo actual.
-- [ ] No se añaden eventos, bus ni colas; el estado sigue en una `ref` y un `computed`.
-- [ ] `README.md`, `AGENTS.md`, `PLAN.md` y `KNOWLEDGE.md` usan «zona/barra de debug» y `showDebugBar`.
-- [ ] SPEC 15 describe el nuevo nombre y mantiene `version: 1`, sin nota de compatibilidad.
-- [ ] Las referencias al CRUD futuro dicen SPEC 17 en `README.md`, `AGENTS.md`, `PLAN.md` y SPEC 15.
-- [ ] Las specs 01–14 y la tabla de renombrados de SPEC 10 no se modifican.
-- [ ] No hay errores en la consola del navegador.
-- [ ] Los identificadores están en inglés; comentarios, textos de interfaz y datos visibles, en español.
+- [x] El interruptor de «Ajustes» dice «Zona de debug inferior»; no queda «Zona de coordenadas» en la interfaz.
+- [x] `public/index.html` no contiene `.coordinates`, `showCoordinates` ni `setShowCoordinates`; usa `.debug-bar`, `showDebugBar` y `setShowDebugBar`.
+- [x] `DEFAULT_SETTINGS` guarda `showDebugBar: true` y conserva `version: 1`.
+- [x] Con `tarot:settings:v1` que solo contiene `"showCoordinates": false`, la barra arranca visible porque el campo antiguo se ignora.
+- [x] Al cambiar el interruptor, la clave guarda `showDebugBar` y deja de contener `showCoordinates`.
+- [x] «Restaurar valores por defecto» vuelve a mostrar la barra y borra la clave.
+- [x] La barra muestra `(X, Y) · <cima> · [1: …]`; con el mazo vacío muestra `—` en el lugar de la cima.
+- [x] La barra conserva `position: fixed`, `bottom: 0` y `z-index: 20`.
+- [x] La barra lleva `aria-hidden="true"` y no contiene elementos interactivos.
+- [x] `coordinateX` y `coordinateY` siguen existiendo con su cálculo actual.
+- [x] No se añaden eventos, bus ni colas; el estado sigue en una `ref` y un `computed`.
+- [x] `README.md`, `AGENTS.md`, `PLAN.md` y `KNOWLEDGE.md` usan «zona/barra de debug» y `showDebugBar`.
+- [x] SPEC 15 describe el nuevo nombre y mantiene `version: 1`, sin nota de compatibilidad.
+- [x] Las referencias al CRUD futuro dicen SPEC 17 en `README.md`, `AGENTS.md`, `PLAN.md` y SPEC 15.
+- [x] Las specs 01–14 y la tabla de renombrados de SPEC 10 no se modifican.
+- [x] No hay errores en la consola del navegador.
+- [x] Los identificadores están en inglés; comentarios, textos de interfaz y datos visibles, en español.
 
 ## Decisiones
 
