@@ -1,0 +1,267 @@
+{
+  "id": "french",
+  "name": "Baraja francesa",
+  "description": "Baraja de 52 cartas sin imágenes; los palos y las figuras se dibujan con caracteres Unicode.",
+  "cards": [
+    {
+      "id": "hearts_01",
+      "name": "CORAZONES AS",
+      "symbol": "♥ A"
+    },
+    {
+      "id": "hearts_02",
+      "name": "CORAZONES 2",
+      "symbol": "♥ 2"
+    },
+    {
+      "id": "hearts_03",
+      "name": "CORAZONES 3",
+      "symbol": "♥ 3"
+    },
+    {
+      "id": "hearts_04",
+      "name": "CORAZONES 4",
+      "symbol": "♥ 4"
+    },
+    {
+      "id": "hearts_05",
+      "name": "CORAZONES 5",
+      "symbol": "♥ 5"
+    },
+    {
+      "id": "hearts_06",
+      "name": "CORAZONES 6",
+      "symbol": "♥ 6"
+    },
+    {
+      "id": "hearts_07",
+      "name": "CORAZONES 7",
+      "symbol": "♥ 7"
+    },
+    {
+      "id": "hearts_08",
+      "name": "CORAZONES 8",
+      "symbol": "♥ 8"
+    },
+    {
+      "id": "hearts_09",
+      "name": "CORAZONES 9",
+      "symbol": "♥ 9"
+    },
+    {
+      "id": "hearts_10",
+      "name": "CORAZONES 10",
+      "symbol": "♥ 10"
+    },
+    {
+      "id": "hearts_11",
+      "name": "CORAZONES JOTA",
+      "symbol": "♥ J"
+    },
+    {
+      "id": "hearts_12",
+      "name": "CORAZONES REINA",
+      "symbol": "♥ Q"
+    },
+    {
+      "id": "hearts_13",
+      "name": "CORAZONES REY",
+      "symbol": "♥ K"
+    },
+    {
+      "id": "diamonds_01",
+      "name": "DIAMANTES AS",
+      "symbol": "♦ A"
+    },
+    {
+      "id": "diamonds_02",
+      "name": "DIAMANTES 2",
+      "symbol": "♦ 2"
+    },
+    {
+      "id": "diamonds_03",
+      "name": "DIAMANTES 3",
+      "symbol": "♦ 3"
+    },
+    {
+      "id": "diamonds_04",
+      "name": "DIAMANTES 4",
+      "symbol": "♦ 4"
+    },
+    {
+      "id": "diamonds_05",
+      "name": "DIAMANTES 5",
+      "symbol": "♦ 5"
+    },
+    {
+      "id": "diamonds_06",
+      "name": "DIAMANTES 6",
+      "symbol": "♦ 6"
+    },
+    {
+      "id": "diamonds_07",
+      "name": "DIAMANTES 7",
+      "symbol": "♦ 7"
+    },
+    {
+      "id": "diamonds_08",
+      "name": "DIAMANTES 8",
+      "symbol": "♦ 8"
+    },
+    {
+      "id": "diamonds_09",
+      "name": "DIAMANTES 9",
+      "symbol": "♦ 9"
+    },
+    {
+      "id": "diamonds_10",
+      "name": "DIAMANTES 10",
+      "symbol": "♦ 10"
+    },
+    {
+      "id": "diamonds_11",
+      "name": "DIAMANTES JOTA",
+      "symbol": "♦ J"
+    },
+    {
+      "id": "diamonds_12",
+      "name": "DIAMANTES REINA",
+      "symbol": "♦ Q"
+    },
+    {
+      "id": "diamonds_13",
+      "name": "DIAMANTES REY",
+      "symbol": "♦ K"
+    },
+    {
+      "id": "clubs_01",
+      "name": "TRÉBOLES AS",
+      "symbol": "♣ A"
+    },
+    {
+      "id": "clubs_02",
+      "name": "TRÉBOLES 2",
+      "symbol": "♣ 2"
+    },
+    {
+      "id": "clubs_03",
+      "name": "TRÉBOLES 3",
+      "symbol": "♣ 3"
+    },
+    {
+      "id": "clubs_04",
+      "name": "TRÉBOLES 4",
+      "symbol": "♣ 4"
+    },
+    {
+      "id": "clubs_05",
+      "name": "TRÉBOLES 5",
+      "symbol": "♣ 5"
+    },
+    {
+      "id": "clubs_06",
+      "name": "TRÉBOLES 6",
+      "symbol": "♣ 6"
+    },
+    {
+      "id": "clubs_07",
+      "name": "TRÉBOLES 7",
+      "symbol": "♣ 7"
+    },
+    {
+      "id": "clubs_08",
+      "name": "TRÉBOLES 8",
+      "symbol": "♣ 8"
+    },
+    {
+      "id": "clubs_09",
+      "name": "TRÉBOLES 9",
+      "symbol": "♣ 9"
+    },
+    {
+      "id": "clubs_10",
+      "name": "TRÉBOLES 10",
+      "symbol": "♣ 10"
+    },
+    {
+      "id": "clubs_11",
+      "name": "TRÉBOLES JOTA",
+      "symbol": "♣ J"
+    },
+    {
+      "id": "clubs_12",
+      "name": "TRÉBOLES REINA",
+      "symbol": "♣ Q"
+    },
+    {
+      "id": "clubs_13",
+      "name": "TRÉBOLES REY",
+      "symbol": "♣ K"
+    },
+    {
+      "id": "spades_01",
+      "name": "PICAS AS",
+      "symbol": "♠ A"
+    },
+    {
+      "id": "spades_02",
+      "name": "PICAS 2",
+      "symbol": "♠ 2"
+    },
+    {
+      "id": "spades_03",
+      "name": "PICAS 3",
+      "symbol": "♠ 3"
+    },
+    {
+      "id": "spades_04",
+      "name": "PICAS 4",
+      "symbol": "♠ 4"
+    },
+    {
+      "id": "spades_05",
+      "name": "PICAS 5",
+      "symbol": "♠ 5"
+    },
+    {
+      "id": "spades_06",
+      "name": "PICAS 6",
+      "symbol": "♠ 6"
+    },
+    {
+      "id": "spades_07",
+      "name": "PICAS 7",
+      "symbol": "♠ 7"
+    },
+    {
+      "id": "spades_08",
+      "name": "PICAS 8",
+      "symbol": "♠ 8"
+    },
+    {
+      "id": "spades_09",
+      "name": "PICAS 9",
+      "symbol": "♠ 9"
+    },
+    {
+      "id": "spades_10",
+      "name": "PICAS 10",
+      "symbol": "♠ 10"
+    },
+    {
+      "id": "spades_11",
+      "name": "PICAS JOTA",
+      "symbol": "♠ J"
+    },
+    {
+      "id": "spades_12",
+      "name": "PICAS REINA",
+      "symbol": "♠ Q"
+    },
+    {
+      "id": "spades_13",
+      "name": "PICAS REY",
+      "symbol": "♠ K"
+    }
+  ]
+}

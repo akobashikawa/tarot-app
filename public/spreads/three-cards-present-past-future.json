@@ -1,0 +1,12 @@
+{
+  "id": "three-cards-present-past-future",
+  "name": "TRES CARTAS",
+  "description": "Tirada breve y versátil de tres cartas que se leen de izquierda a derecha como una línea de tiempo: de dónde viene la situación (pasado), dónde está ahora (presente) y hacia dónde apunta (futuro). Es ideal para preguntas concretas o para una lectura rápida del día, y se presta a leer la historia que forman las tres cartas juntas, no solo cada una por separado.",
+  "description-alt": "La misma disposición admite otras tríadas según la pregunta: situación, acción y resultado; mente, cuerpo y espíritu; o tú, la otra persona y la relación. Las posiciones se leen igual, de izquierda a derecha, pero cambia el sentido de cada lugar.",
+  "location": { "x": 0, "y": 0 },
+  "positions": [
+    { "name": "PRESENTE", "description": "Posición central. Lo que está ocurriendo ahora: el estado actual de la situación y la energía que domina en este momento.", "description-alt": "Puede leerse también como el punto de decisión, o como la situación tal como la vive la persona, que no siempre coincide con cómo es en realidad.", "location": { "x":  0.0, "y": 0 }, "rotation": 0 },
+    { "name": "PASADO",   "description": "Posición izquierda. Las raíces de la situación: hechos, hábitos o influencias que la trajeron hasta aquí y que todavía pesan.", "description-alt": "Algunos lectores lo toman como lo que se debe soltar o como el aprendizaje que se arrastra, más que como una cronología exacta.", "location": { "x": -1.1, "y": 0 }, "rotation": 0 },
+    { "name": "FUTURO",   "description": "Posición derecha. Hacia dónde tiende la situación si todo sigue su curso; una tendencia probable, no un destino fijo.", "description-alt": "También se lee como el consejo o el siguiente paso recomendado, o como lo que está por llegar en el futuro cercano.", "location": { "x":  1.1, "y": 0 }, "rotation": 0 }
+  ]
+}

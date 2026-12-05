@@ -1,17 +1,18 @@
 {
   "id": "celtic-cross",
   "name": "CRUZ CELTA",
+  "description": "Tirada de diez cartas, la más conocida del tarot, popularizada por A. E. Waite en 1910. Se lee en dos partes: la cruz (posiciones 1 a 6) retrata la situación y las influencias que actúan sobre ella, y el bastón (posiciones 7 a 10) sube desde la actitud de la persona, pasando por su entorno y sus esperanzas y temores, hasta el resultado probable. Es adecuada para preguntas abiertas sobre una situación compleja.",
   "location": { "x": 0, "y": 0 },
   "positions": [
-    { "name": "CORAZON",     "location": { "x":  0.0, "y":  0.0 }, "rotation": 0 },
-    { "name": "CRUZ",        "location": { "x":  0.0, "y":  0.0 }, "rotation": 90 },
-    { "name": "BASE",        "location": { "x":  0.0, "y":  2.0 }, "rotation": 0 },
-    { "name": "PASADO",      "location": { "x": -1.4, "y":  0.0 }, "rotation": 0 },
-    { "name": "CORONA",      "location": { "x":  0.0, "y": -2.0 }, "rotation": 0 },
-    { "name": "FUTURO",      "location": { "x":  1.4, "y":  0.0 }, "rotation": 0 },
-    { "name": "CONSULTANTE", "location": { "x":  3.3, "y":  3.0 }, "rotation": 0 },
-    { "name": "AMBIENTE",    "location": { "x":  3.3, "y":  1.0 }, "rotation": 0 },
-    { "name": "DESEO",       "location": { "x":  3.3, "y": -1.0 }, "rotation": 0 },
-    { "name": "RESULTADO",   "location": { "x":  3.3, "y": -3.0 }, "rotation": 0 }
+    { "name": "CORAZON", "description": "Posición 1. El núcleo de la situación: lo que rodea a la persona en este momento y el tema central de la consulta.", "location": { "x": 0.0, "y": 0.0 }, "rotation": 0 },
+    { "name": "CRUZ", "description": "Posición 2. Lo que se cruza: el obstáculo, desafío o fuerza que complica o modifica la situación. No siempre es adversa; a veces es una influencia que cambia el curso. Se coloca atravesada sobre el corazón.", "description-alt": "Variantes de lectura: el obstáculo principal, el desafío a superar o una influencia que modifica o complementa al corazón, y que puede ser favorable. Algunos la leen como lo que ayuda o estorba.", "location": { "x": 0.0, "y": 0.0 }, "rotation": 90 },
+    { "name": "BASE", "description": "Posición 3. El fundamento: la raíz o causa profunda de la situación, lo que la sostiene desde abajo y suele ser inconsciente o ya asentado.", "description-alt": "Lectura moderna: el subconsciente, lo que la persona no ve o no admite y que mueve la situación desde abajo.", "location": { "x": 0.0, "y": 2.0 }, "rotation": 0 },
+    { "name": "PASADO", "description": "Posición 4. Lo que queda atrás: influencias y hechos recientes que ya actuaron o se están alejando.", "description-alt": "Pasado reciente: lo que acaba de ocurrir o se está yendo, sin un tiempo fijo. También se lee como lo que la persona deja o debe soltar.", "location": { "x": -1.4, "y": 0.0 }, "rotation": 0 },
+    { "name": "CORONA", "description": "Posición 5. Lo que corona: la meta consciente, el ideal o lo mejor que se puede lograr; lo que la persona piensa o aspira en este momento.", "description-alt": "Lectura moderna: el consciente, lo que la persona piensa del tema y lo que busca, o el mejor resultado posible si todo sale bien.", "location": { "x": 0.0, "y": -2.0 }, "rotation": 0 },
+    { "name": "FUTURO", "description": "Posición 6. Lo que viene: la influencia cercana que está por entrar en juego.", "description-alt": "Futuro cercano: lo que llegará en las próximas semanas o el siguiente paso, sin un tiempo fijo.", "location": { "x": 1.4, "y": 0.0 }, "rotation": 0 },
+    { "name": "CONSULTANTE", "description": "Posición 7. La persona misma: su actitud, su posición y cómo se ve ante la situación.", "location": { "x": 3.3, "y": 3.0 }, "rotation": 0 },
+    { "name": "AMBIENTE", "description": "Posición 8. El entorno: personas, circunstancias e influencias externas que afectan la situación.", "location": { "x": 3.3, "y": 1.0 }, "rotation": 0 },
+    { "name": "DESEO", "description": "Posición 9. Esperanzas y temores: lo que se desea y, a menudo, lo que se teme; con frecuencia son dos caras de lo mismo.", "description-alt": "Se lee solo como esperanza (lo que se anhela) o solo como temor. Muchos lectores usan esta carta para ver cuál de los dos domina.", "location": { "x": 3.3, "y": -1.0 }, "rotation": 0 },
+    { "name": "RESULTADO", "description": "Posición 10. El desenlace probable si el rumbo continúa; síntesis de todo lo anterior.", "description-alt": "Más que un desenlace fijo, una tendencia: hacia dónde apunta el camino o lo que se aprende de él, no una sentencia.", "location": { "x": 3.3, "y": -3.0 }, "rotation": 0 }
   ]
 }

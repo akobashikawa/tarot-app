@@ -67,7 +67,7 @@ zoom, el scroll y las definiciones personalizadas no se persisten.
 
 **Fuera de alcance (para specs futuros):**
 
-- SPEC 17: crear, duplicar, editar, borrar, importar y exportar mazos y
+- SPEC 19: crear, duplicar, editar, borrar, importar y exportar mazos y
   tiradas; editor JSON interactivo; gestión de imágenes; definiciones
   personalizadas persistidas.
 - Tema claro/oscuro, fuentes, animaciones, sonido y aspecto del puntero.
@@ -265,7 +265,7 @@ Convenciones:
 
 ## Decisiones
 
-- **Sí:** dos specs. SPEC 15 cubre el administrador, los ajustes, la persistencia y la selección de mazo/tirada; SPEC 17 cubre crear, duplicar, editar, importar y exportar mazos y tiradas (decisión del usuario). **No:** mezclar el editor JSON y la gestión de imágenes en esta spec.
+- **Sí:** dos specs. SPEC 15 cubre el administrador, los ajustes, la persistencia y la selección de mazo/tirada; SPEC 19 cubre crear, duplicar, editar, importar y exportar mazos y tiradas (decisión del usuario). **No:** mezclar el editor JSON y la gestión de imágenes en esta spec.
 - **Sí:** una sola pantalla `'admin'` con pestañas, en lugar de varias pantallas o de ampliar el administrador actual con una barra lateral (decisión del usuario). Reutiliza el estilo y el JSON en solo lectura de SPEC 08.
 - **Sí:** abrir el administrador desde la esquina inferior derecha del README y desde el botón «⚙ Admin» de la pantalla de tiradas (decisión del usuario). **No:** dejar solo una de las dos entradas.
 - **Sí:** la esquina abre la última pestaña usada en la sesión y el botón abre «Tiradas» (decisión del usuario); la pestaña no se persiste entre recargas.
@@ -293,14 +293,14 @@ Convenciones:
 | Cambiar de mazo o tirada borra una partida en curso | Confirmación solo cuando hay cartas; cancelar no toca el estado; la ruta de reinicio explícita reinicia todo de forma atómica. |
 | Ocultar la franja superior elimina la única entrada visible a la tirada en móvil | La esquina superior izquierda sigue abriendo la pantalla de tiradas y el botón «⚙ Admin» permite volver a mostrarla; se avisa en «Ajustes». |
 | El botón «⚙ Admin» o la nueva esquina roban gestos de la pantalla de mazo o de tiradas | Excluir el botón de los punteros de la pantalla de tiradas, como «← Mazo»; la esquina solo actúa en el `end` del arrastre de la pantalla del mazo. |
-| Un recurso cargado por id queda solo en memoria y desaparece al recargar | Documentado: la persistencia guarda el id, no la definición. Si es el recurso activo y el archivo existe, el arranque lo vuelve a cargar; si solo estaba en la lista, desaparece. Las definiciones personalizadas son SPEC 17. |
+| Un recurso cargado por id queda solo en memoria y desaparece al recargar | Documentado: la persistencia guarda el id, no la definición. Si es el recurso activo y el archivo existe, el arranque lo vuelve a cargar; si solo estaba en la lista, desaparece. Las definiciones personalizadas son SPEC 19. |
 | El arranque actual activa las tiradas embebidas sin descargar su JSON externo | Fuera de alcance: el administrador puede cargar `celtic-cross`/`three-cards` por id para traer la versión externa en la sesión; unificar el arranque con archivos externos va en otra spec. |
 | `window.confirm` se comporta distinto en móvil o en un navegador embebido | Es una confirmación estándar y bloqueante; si el usuario cancela, no hay cambios. Un modal propio se evaluará si molesta. |
 | La lista de mazos parece incompleta porque no hay descubrimiento | Mostrar los registrados y ofrecer «Cargar por id»; el registro del mazo por defecto añade `rws` cuando es accesible. |
 
 ## Qué **no** está en este spec
 
-- Crear, duplicar, editar, borrar, importar o exportar mazos y tiradas; editor JSON interactivo; gestión de imágenes; definiciones personalizadas persistidas (SPEC 17).
+- Crear, duplicar, editar, borrar, importar o exportar mazos y tiradas; editor JSON interactivo; gestión de imágenes; definiciones personalizadas persistidas (SPEC 19).
 - Tema, fuentes, animaciones, sonido y aspecto del puntero.
 - Ventanas flotantes, onboarding, información contextual y las acciones de las esquinas superior derecha e inferior izquierda.
 - Persistir la partida en curso, las cartas colocadas, el orden del mazo, el zoom, el scroll, el puntero o la pestaña del administrador.

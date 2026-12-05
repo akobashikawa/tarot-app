@@ -1,0 +1,12 @@
+{
+  "id": "three-cards-you-them-relationship",
+  "name": "TRES CARTAS: TU, LA OTRA PERSONA Y LA RELACION",
+  "description": "Tirada de tres cartas para explorar un vínculo (pareja, amistad, familia, trabajo): cómo vive la relación quien consulta, cómo la vive la otra persona y qué es la relación en sí, considerada algo distinto de sus dos integrantes. La carta central se lee como la síntesis de las dos laterales.",
+  "description-alt": "Variantes: lo que tú aportas, lo que la otra persona aporta y hacia dónde va la relación; o fortalezas, desafíos y consejo. Si se pregunta por alguien que no está en la consulta, su carta refleja la percepción de quien consulta, no su verdad.",
+  "location": { "x": 0, "y": 0 },
+  "positions": [
+    { "name": "TU",              "description": "Posición izquierda. La persona que consulta: cómo se siente, qué aporta y qué espera en la relación.", "description-alt": "Se lee también como lo que la persona necesita o debe revisar en sí misma dentro del vínculo.", "location": { "x": -1.1, "y": 0 }, "rotation": 0 },
+    { "name": "LA RELACION",     "description": "Posición central. El vínculo como entidad propia: su energía, su dinámica y el espacio que ambas partes construyen entre sí.", "description-alt": "También se lee como hacia dónde se encamina la relación, o como el consejo para cuidarla.", "location": { "x":  0.0, "y": 0 }, "rotation": 0 },
+    { "name": "LA OTRA PERSONA", "description": "Posición derecha. La otra persona del vínculo: cómo vive la relación, qué aporta y qué espera, según lo percibe quien consulta. Es una lectura de la dinámica, no de lo que esa persona piensa o hará realmente.", "description-alt": "Puede leerse como la influencia que esa persona ejerce sobre la situación, o como lo que quien consulta proyecta sobre ella.", "location": { "x":  1.1, "y": 0 }, "rotation": 0 }
+  ]
+}

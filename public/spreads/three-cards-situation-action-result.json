@@ -1,0 +1,12 @@
+{
+  "id": "three-cards-situation-action-result",
+  "name": "TRES CARTAS: SITUACION, ACCION Y RESULTADO",
+  "description": "Tirada de tres cartas orientada a decidir. Muestra el estado actual del asunto, el curso de acción que se sugiere y lo que probablemente resulte de seguirlo. Se lee de izquierda a derecha como un camino de causa y efecto, y es útil para preguntas del tipo «¿qué hago con esto?».",
+  "description-alt": "Variantes: desafío, acción y resultado; o problema, consejo y desenlace. En otras versiones la carta central no indica qué hacer, sino con qué actitud abordar el asunto.",
+  "location": { "x": 0, "y": 0 },
+  "positions": [
+    { "name": "SITUACION", "description": "Posición izquierda. El panorama actual: qué está en juego, cómo es el asunto en este momento y qué factores lo definen.", "description-alt": "Se lee también como la raíz o causa del asunto, o como el desafío central que hay que resolver.", "location": { "x": -1.1, "y": 0 }, "rotation": 0 },
+    { "name": "ACCION",    "description": "Posición central. El camino sugerido: qué conviene hacer, cambiar o evitar para encaminar la situación.", "description-alt": "Puede leerse como la actitud o la energía con que abordar el asunto más que como una acción concreta. Una carta difícil puede indicar qué evitar.", "location": { "x":  0.0, "y": 0 }, "rotation": 0 },
+    { "name": "RESULTADO", "description": "Posición derecha. Lo que probablemente ocurra si se actúa como sugiere la carta central; una tendencia, no una garantía.", "description-alt": "Se lee también como lo que se aprende o se gana tras actuar. Si el resultado no gusta, conviene releer la carta de acción.", "location": { "x":  1.1, "y": 0 }, "rotation": 0 }
+  ]
+}
