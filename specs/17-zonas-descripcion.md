@@ -298,7 +298,13 @@ Las dos zonas viven en una capa global, fuera de `.spreads-screen`, para no inte
 | Franja superior del mazo / barra de debug | 20 |
 | Pantalla de tiradas | 30 |
 | Capa de descripciones | 35 |
+| Feedback de gesto | 36 |
 | Administrador | 40 |
+
+> **Nota (SPEC 24):** el feedback de gesto (cuadrantes, semicírculos y
+> puntero arrastrado) ocupa la capa 36, por encima de las descripciones y por
+> debajo del administrador; la escala vigente vive en `:root` como tokens
+> `--z-*`.
 
 ### Accesibilidad
 

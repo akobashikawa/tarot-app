@@ -790,3 +790,46 @@ tap contextual y la tecla `F`, sin tocar las preferencias.
 - [x] El estado no se guarda en `localStorage`.
 - [x] `node --check`, `git diff --check` y `specs/.spec-config.yml` sin cambios.
 - [x] Por `file://` funcionan el tap del puntero y la tecla `F`.
+
+## SPEC 24 — Capas de UI y feedback de gesto
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-24-capas-feedback-gesto`
+> **Spec:** [`specs/24-capas-feedback-gesto.md`](specs/24-capas-feedback-gesto.md)
+> **Última actualización:** 2026-12-05
+
+### Objetivo
+
+Declarar una escala única de capas y situar el feedback de gesto (cuadrantes,
+semicírculos y puntero arrastrado) por encima de las descripciones, sin cambiar
+la detección ni las acciones de los gestos.
+
+### Cambios
+
+- [x] Añadir los tokens `--z-*` en `:root`.
+- [x] Sustituir los `z-index` literales de las capas globales.
+- [x] Quitar los `35` duplicados de `.card-description` y `.position-description`.
+- [x] Agrupar cuadrantes y semicírculos en `.gesture-feedback-layer`.
+- [x] Subir el puntero a la capa de feedback mientras se arrastra.
+- [x] Actualizar comentarios, SPEC 17, `AGENTS.md`, `KNOWLEDGE.md` y este PLAN.
+
+### Prueba manual
+
+- [x] Cuadrantes inferior izquierdo y derecho visibles sobre la descripción.
+- [x] Semicírculo inferior visible sobre la descripción.
+- [x] Puntero visible durante el arrastre sobre la franja inferior.
+- [x] Flechas, scroll y selección del panel funcionan tras soltar.
+- [x] `top-left` abre tiradas y `bottom-right` abre el administrador.
+- [x] Focus mode, «Ajustes» y pantalla de tiradas sin cambios.
+- [x] Sin errores de JavaScript; por `file://` los fetch externos caen al
+      fallback de onboarding.
+
+### Verificación
+
+- Automatizada con Playwright sobre HTTP y `file://`: esquinas inferior
+  izquierda/derecha y semicírculo inferior visibles sobre la descripción,
+  puntero en la capa 36 durante el arrastre y de vuelta en la 10 al soltar,
+  flechas de descripción operativas, `top-left`/`bottom-right` con sus
+  acciones, focus mode, «Ajustes» y zoom de tiradas.
+- Capas observadas: puntero `10`, franjas `20`, tiradas `30`, descripciones
+  `35`, feedback `36`, administrador `40`.

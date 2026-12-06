@@ -57,11 +57,15 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 | `'spreads'` | Overlay | 30 | Tirada completa con zoom/pan y botones «← Mazo» / «⚙ Admin». |
 | `'admin'` | Overlay | 40 | Pestañas «Mazos», «Tiradas» y «Ajustes». |
 | Descripciones | Capa global (SPEC 17) | 35 | Zona inferior de carta y zona superior de posición. |
+| Feedback de gesto | Capa global (SPEC 24) | 36 | Cuadrantes, semicírculos y puntero arrastrado. |
 
 - El cambio de pantalla usa `v-show` + transición `fade` (~200 ms); las capas
   inferiores no se desmontan, siguen vivas debajo.
 - Layering fino dentro de la pantalla del mazo: puntero `10`, franja y barra
-  de debug `20`, cuadrantes/semicírculos `25`.
+  de debug `20`; cuadrantes, semicírculos y puntero arrastrado `36` (capa de
+  feedback, SPEC 24).
+- La escala global vive en `:root` como tokens `--z-*`; los `z-index` locales
+  (`5`) dentro de `.spreads-screen` no llevan token.
 - `.description-layer` vive fuera de `.spreads-screen`, tiene
   `pointer-events: none` y solo sus paneles capturan punteros: no hay que
   excluirlos de `onWheel`, `onPointerDown`, `onPointerMove` ni `onPointerUp`.
