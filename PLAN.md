@@ -753,3 +753,40 @@ flechas anterior/siguiente con etiqueta, sin cambiar el contrato JSON.
 - [x] El título de la carta queda centrado entre las flechas.
 - [x] El texto sigue siendo seleccionable.
 - [x] El administrador sigue ocultando las zonas.
+
+
+## SPEC 23 — Modo enfoque para ocultar las franjas
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-23-modo-enfoque`
+> **Spec:** [`specs/23-modo-enfoque.md`](specs/23-modo-enfoque.md)
+> **Última actualización:** 2026-12-05
+
+### Objetivo
+
+Ocultar y mostrar de golpe la franja de tirada y las dos descripciones con un
+tap contextual y la tecla `F`, sin tocar las preferencias.
+
+### Cambios
+
+- [x] Añadir `overlaysHidden` y `overlayStatus`.
+- [x] Ocultar con `v-if` franja de tirada, descripción de carta y de posición.
+- [x] Detectar el puntero como objetivo de tap en el mazo.
+- [x] Alternar con tap en el fondo vacío de la tirada.
+- [x] Añadir la tecla `F`, ignorando inputs y administrador.
+- [x] Añadir anuncio `aria-live` con `.sr-only`.
+- [x] Actualizar `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y este PLAN.
+- [x] Verificación final por HTTP y por `file://`, móvil y escritorio.
+
+### Prueba manual
+
+- [x] Tap simple en el puntero oculta y muestra franja y descripciones.
+- [x] Doble tap en el puntero sigue volteando la carta.
+- [x] Tap en el fondo vacío de la tirada oculta y muestra.
+- [x] Tap en un hueco selecciona y no alterna el modo enfoque.
+- [x] La tecla `F` alterna fuera de inputs.
+- [x] Escribir `f` en un input no alterna.
+- [x] Al mostrar de nuevo se respetan las preferencias individuales.
+- [x] El estado no se guarda en `localStorage`.
+- [x] `node --check`, `git diff --check` y `specs/.spec-config.yml` sin cambios.
+- [x] Por `file://` funcionan el tap del puntero y la tecla `F`.

@@ -42,6 +42,7 @@ Baraja de tarot virtual.
 - Puntero
 	- El puntero flota en el centro de la pantalla.
 - Información contextual
+	- Un tap simple sobre el puntero oculta o muestra de golpe la franja de tirada y las descripciones. La tecla `F` hace lo mismo.
 	- Cuando se muestra la carta boca arriba, una zona inferior muestra su nombre y su significado.
 	- Si la carta tiene varias lecturas, la cabecera muestra una flecha `‹` y otra `›` con la etiqueta de la lectura anterior y siguiente; el título de la carta queda centrado.
 	- Durante el barajado la zona inferior se oculta para no cambiar con cada carta.
@@ -55,6 +56,7 @@ Baraja de tarot virtual.
   - Un doble toque sobre una posición vacía trae la carta de la cima del mazo tal como se estaba viendo, y la siguiente pasa a ocupar la cima. Un doble toque sobre una carta colocada la voltea, alternando dorso y cara.
   - Un botón permite pasar a la pantalla del mazo.
 - Información contextual
+  - Un tap simple sobre el fondo vacío oculta o muestra de golpe la franja de tirada y las descripciones. La tecla `F` hace lo mismo.
   - Al seleccionar una posición, una zona superior muestra su número, nombre y descripción, aunque el hueco esté vacío o la carta esté boca abajo.
   - Si hay lectura alternativa, la cabecera muestra flechas `‹` y `›` con las etiquetas de las lecturas anterior y siguiente.
   - Si la posición seleccionada tiene una carta boca arriba, una zona inferior muestra su nombre y su significado; si la carta tiene varias lecturas, se recorren con el mismo control.

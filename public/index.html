@@ -10,6 +10,19 @@
       box-sizing: border-box; /* Los bordes cuentan dentro del ancho/alto declarado */
     }
 
+    /* Texto solo para lectores de pantalla (anuncios de estado) */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
     body, html {
       margin: 0;
       padding: 0;
@@ -1206,7 +1219,7 @@
          relativa a ella, en anchos de hueco. Se oculta desde Ajustes
          (SPEC 15) y, al no existir, deja de bloquear gestos en esa banda. -->
     <div
-      v-if="showSpreadStrip"
+      v-if="showSpreadStrip && !overlaysHidden"
       ref="stripRef"
       class="spread-strip"
       :class="{ 'compact': isStripCompact, 'fit-contain': currentDeck.imageFit === 'contain' }">
@@ -1558,13 +1571,16 @@
       </div>
     </transition>
 
+    <!-- Anuncio accesible del modo enfoque (SPEC 23) -->
+    <p class="sr-only" role="status" aria-live="polite">{{ overlayStatus }}</p>
+
     <!-- Capa de descripciones contextuales (SPEC 17): fuera de la pantalla
          de tiradas para no interferir con sus gestos de zoom y pan. La zona
          inferior muestra la carta visible; la superior, la posición
          seleccionada. -->
     <div class="description-layer">
       <aside
-        v-if="positionDescriptionText"
+        v-if="positionDescriptionText && !overlaysHidden"
         class="position-description"
         role="status"
         aria-live="polite">
@@ -1591,7 +1607,7 @@
       </aside>
 
       <aside
-        v-if="cardDescriptionText"
+        v-if="cardDescriptionText && !overlaysHidden"
         class="card-description"
         :class="{ 'above-debug': activeScreen === 'deck' && showDebugBar }"
         role="status"
@@ -2223,6 +2239,14 @@
         const showSpreadStrip = ref(initialSettings.showSpreadStrip);
         const showCardDescription = ref(initialSettings.showCardDescription);
         const showPositionDescription = ref(initialSettings.showPositionDescription);
+        // Modo enfoque (SPEC 23): oculta de golpe la franja de tirada y las
+        // descripciones sin tocar las preferencias. Efímero, no se persiste.
+        const overlaysHidden = ref(false);
+        const overlayStatus = ref('');
+        const toggleOverlays = () => {
+          overlaysHidden.value = !overlaysHidden.value;
+          overlayStatus.value = overlaysHidden.value ? 'Franjas ocultas' : 'Franjas visibles';
+        };
         // Tirada activa (SPEC 08/15/20): el arranque la reemplaza por la
         // persistida o por el respaldo; antes de arrancar se parte de la
         // tirada por defecto del producto.
@@ -2721,9 +2745,10 @@
           // el botón de volver), sin superar la tolerancia y sin haber
           // habido más punteros (pellizco); el pointercancel no es una
           // soltada normal
-          if (event.type === 'pointerup' && pointerInfo && pointerInfo.slot && !pointerInfo.isCanceled &&
+          if (event.type === 'pointerup' && pointerInfo && !pointerInfo.isCanceled &&
               viewPointers.size === 0) {
-            registerTap(pointerInfo.slot);
+            if (pointerInfo.slot) registerTap(pointerInfo.slot);
+            else toggleOverlays();
           }
         };
 
@@ -3397,6 +3422,7 @@
         const findDeckTapTarget = (x, y) => {
           const isInside = (rect) => x >= rect.left && x <= rect.right &&
                                   y >= rect.top && y <= rect.bottom;
+          if (pointerRef.value && isInside(pointerRef.value.getBoundingClientRect())) return 'pointer';
           if (stripRef.value && isInside(stripRef.value.getBoundingClientRect())) return 'strip';
           if (cardRef.value && isInside(cardRef.value.getBoundingClientRect())) return 'card';
           return null;
@@ -3421,6 +3447,26 @@
         const registerDeckTap = (target) => {
           if (!target) {
             clearPendingDeckTap();
+            return;
+          }
+          // El puntero alterna el modo enfoque (SPEC 23). Se espera la
+          // ventana de doble toque para no romper el volteo de la carta:
+          // un doble toque sobre el puntero sigue volteando; un toque
+          // simple alterna las franjas tras ~300 ms.
+          if (target === 'pointer') {
+            if (isExiting.value || isShuffling.value) return;
+            if (pendingDeckTap.value === 'pointer') {
+              clearPendingDeckTap();
+              applyDeckDoubleTap('card');
+              return;
+            }
+            pendingDeckTap.value = 'pointer';
+            clearTimeout(deckTapTimer);
+            deckTapTimer = setTimeout(() => {
+              pendingDeckTap.value = null;
+              deckTapTimer = null;
+              toggleOverlays();
+            }, 300);
             return;
           }
           if (pendingDeckTap.value === target) {
@@ -3480,6 +3526,18 @@
         // Cambiar de pantalla descarta el doble toque a medias
         watch(activeScreen, () => clearPendingDeckTap());
 
+        // Tecla F (SPEC 23): alternativa sin puntero al modo enfoque. No
+        // actúa al escribir en campos ni en el administrador.
+        const onKeyDown = (event) => {
+          if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+          if (event.key.toLowerCase() !== 'f') return;
+          if (activeScreen.value === 'admin') return;
+          const target = event.target;
+          if (target && (target.isContentEditable ||
+              ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+          toggleOverlays();
+        };
+
         onMounted(() => {
           // Medimos el ancho real de la carta para calcular el umbral del gesto;
           // lo repetimos al redimensionar la ventana (la carta escala con ella)
@@ -3497,6 +3555,7 @@
             setPan(pan.value);
           };
           window.addEventListener('resize', onResize);
+          window.addEventListener('keydown', onKeyDown);
 
           // Prevenir el menú contextual sobre el puntero: en móvil, la
           // pulsación larga del barajado no debe abrirlo
@@ -3718,6 +3777,8 @@
           showSpreadStrip,
           showCardDescription,
           showPositionDescription,
+          overlaysHidden,
+          overlayStatus,
           setShowDebugBar,
           setShowSpreadStrip,
           setShowCardDescription,

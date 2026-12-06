@@ -362,6 +362,10 @@ hay que añadir la comprobación de `dragSource` en esa rama.
     El índice se reinicia al cambiar de carta o posición y no se persiste.
   - El título superior es `N. NOMBRE`; el texto se interpola como plano y
     ambas zonas hacen scroll con `max-height` y `overflow-y: auto`.
+  - **Modo enfoque (SPEC 23):** `overlaysHidden` es efímero y oculta con
+    `v-if` la franja de tirada y las dos descripciones. Se alterna con tap en
+    el puntero del mazo, tap en el fondo vacío de la tirada o la tecla `F`.
+    No cambia las preferencias ni se persiste.
 
 ## 10. Imágenes y estilos
 
