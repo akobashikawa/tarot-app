@@ -18,8 +18,9 @@ importación. No se añade ninguna clave en `localStorage`, ningún formato nuev
 de partida y ninguna pantalla de historial.
 
 La copia refleja lo que está visible en la tirada: la variante principal de cada
-descripción, el nombre de las cartas boca arriba y una marca explícita para las
-cartas que siguen boca abajo.
+descripción, la lectura alternativa de la posición como referencia, el nombre
+de las cartas boca arriba y una marca explícita para las cartas que siguen boca
+abajo.
 
 ## Alcance
 
@@ -39,6 +40,8 @@ cartas que siguen boca abajo.
   principal (`Al derecho`) y su descripción.
 - Copiar los datos extra de la carta (`description-extra`) en una línea aparte
   entre corchetes, con el prefijo `[Datos: ...]`.
+- Copiar la lectura alternativa de la posición (`description-alt`) en una línea
+  aparte entre corchetes, con el prefijo `[Alternativa: ...]`.
 - Copiar las cartas boca abajo como `(boca abajo, sin revelar)`, sin nombre ni
   descripción.
 - Copiar las posiciones vacías como `**Carta:** —`.
@@ -58,8 +61,7 @@ cartas que siguen boca abajo.
 - Importar lecturas desde un archivo o desde texto pegado.
 - Un visor o historial de lecturas guardadas.
 - Un campo de pregunta o nota para la lectura.
-- Copiar la variante invertida (`description-inverted`) o la lectura
-  alternativa de la posición (`description-alt`).
+- Copiar la variante invertida de la carta (`description-inverted`).
 - Copiar la descripción general de la tirada.
 - Restaurar cartas o estado de partida desde una lectura.
 - Recordar por carta la variante que el usuario estaba viendo.
@@ -118,6 +120,8 @@ Joven al borde de un precipicio, con la mirada en el cielo, un hatillo al hombro
 
 **Posición:** Lo que se cruza: el obstáculo, desafío o fuerza que complica la situación...
 
+[Alternativa: Variantes de lectura: el obstáculo principal, el desafío a superar o una influencia que modifica o complementa al corazón.]
+
 **Carta:** (boca abajo, sin revelar)
 
 ## 3. BASE
@@ -134,6 +138,9 @@ Reglas del contrato:
 - Los metadatos son dos viñetas: `**Mazo:**` y `**Tirada:**`, con nombre e id.
 - Cada posición empieza por `## N. NOMBRE`, en el orden de la tirada.
 - `**Posición:**` usa `description`; si está vacía, `—`.
+- La lectura alternativa de la posición (`description-alt`) va en una línea
+  aparte, tal cual, entre corchetes y con el prefijo `[Alternativa: `. Si el
+  campo no existe o está vacío, la línea no aparece.
 - Una carta boca arriba usa `**Carta:** NOMBRE · ETIQUETA`, donde `ETIQUETA` es
   la etiqueta de la variante principal (`Al derecho`). Debajo va su texto, si
   existe.
@@ -142,7 +149,7 @@ Reglas del contrato:
 - Una carta boca abajo usa `**Carta:** (boca abajo, sin revelar)`. No se copia
   el nombre, la descripción ni los datos extra.
 - Una posición vacía usa `**Carta:** —`.
-- No se copian `description-inverted` ni `description-alt`.
+- No se copia `description-inverted`.
 - El texto termina con un salto de línea y sin espacios al final.
 - No se añade ningún marcador HTML ni frontmatter YAML.
 
@@ -172,8 +179,9 @@ Reglas del contrato:
    `formatReadingMarkdown` en la zona de utilidades, junto a
    `buildDescriptionVariants`. Prueba manual: invocar la función desde la
    consola con el mazo y la tirada actuales y comprobar el Markdown de una
-   tirada completa, una a medias, una vacía y una con carta boca abajo. La app
-   sigue funcionando sin cambios visibles.
+   tirada completa, una a medias, una vacía, una con carta boca abajo y una con
+   lectura alternativa de posición. La app sigue funcionando sin cambios
+   visibles.
 2. **Adaptador de portapapeles.** Añadir `copyTextToClipboard` con la API
    moderna y `fallbackCopyToClipboard` con `textarea` y `execCommand`. Prueba
    manual: copiar una cadena desde la consola por HTTP y por `file://`, y
@@ -204,7 +212,9 @@ Reglas del contrato:
       ni descripción.
 - [ ] Los datos extra aparecen en una línea `[Datos: ...]` cuando existen y se
       omiten cuando no.
-- [ ] El Markdown no contiene `description-inverted` ni `description-alt`.
+- [ ] La lectura alternativa de la posición aparece como `[Alternativa: ...]`
+      cuando existe y se omite cuando no.
+- [ ] El Markdown no contiene `description-inverted`.
 - [ ] El texto pegado conserva los saltos de línea y termina con un salto de
       línea.
 - [ ] La API moderna del portapapeles funciona; si se deniega, el fallback
@@ -245,8 +255,10 @@ Reglas del contrato:
   falta un toast ni una capa nueva.
 - **No:** `localStorage`, exportación a archivo, importación, visor o campo de
   pregunta. Cada uno merece su propio paso.
-- **No:** copiar las variantes invertida o alternativa. No son la lectura que se
-  está mostrando.
+- **Sí:** copiar `description-alt` de la posición en `[Alternativa: ...]`. Es
+  contexto útil y el corchete lo separa de la lectura principal.
+- **No:** copiar `description-inverted` de la carta. La app todavía no usa la
+  orientación invertida como estado de lectura.
 - **No:** recordar por carta la variante elegida. Se pospone hasta que la app
   use la invertida como estado real.
 - **No:** eventos, bus, store o colas. Es una función pura más un adaptador.
@@ -263,6 +275,7 @@ Reglas del contrato:
 | El clic del botón inicia un gesto de la tirada | Excluir `.copy-button` en `onPointerDown` y usar `touch-action: manipulation`. |
 | Los botones de la esquina se pisan en pantallas estrechas | Contenedor flex con `gap`; probar en móvil y ajustar el texto si hace falta. |
 | Una descripción contiene corchetes o markdown | El texto se copia tal cual; no se interpreta en la app y el formato no depende de escaparlo. |
+| La alternativa de la posición se confunde con la lectura principal | Va en una línea aparte entre corchetes con el prefijo `[Alternativa: `. |
 | El usuario espera que la copia se guarde | Documentar que no hay persistencia; el portapapeles es el único destino. |
 | La fecha de copia no coincide con el inicio de la lectura | Es la fecha de la instantánea; se documenta en el formato. |
 
@@ -273,7 +286,7 @@ Reglas del contrato:
 - Importar lecturas.
 - Ver o gestionar un historial de lecturas.
 - Añadir una pregunta o nota a la lectura.
-- Copiar las variantes invertida o alternativa.
+- Copiar la variante invertida de las cartas.
 - Restaurar la tirada desde una lectura.
 - Cambiar el administrador o la persistencia de preferencias.
 - Añadir una ventana flotante o una capa global nueva.
