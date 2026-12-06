@@ -716,3 +716,40 @@ interruptores de «Ajustes».
 - [x] «Ajustes» muestra «Franja de debug» y «Franja de tirada».
 - [x] No quedan los nombres antiguos en la interfaz.
 - [x] `node --check`, `git diff --check` y `specs/.spec-config.yml` sin cambios.
+
+
+## SPEC 22 — Variantes de descripción con control explícito
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-22-variantes-descripcion`
+> **Spec:** [`specs/22-variantes-descripcion.md`](specs/22-variantes-descripcion.md)
+> **Última actualización:** 2026-12-05
+
+### Objetivo
+
+Mostrar las descripciones asociadas de cartas y posiciones y recorrerlas con
+flechas anterior/siguiente con etiqueta, sin cambiar el contrato JSON.
+
+### Cambios
+
+- [x] Añadir `CARD_DESCRIPTION_VARIANTS` y `POSITION_DESCRIPTION_VARIANTS`.
+- [x] Añadir `buildDescriptionVariants`.
+- [x] Validar `description-inverted`, `description-extra` y `description-alt`.
+- [x] Copiar `description-alt` en `copySpread`.
+- [x] Añadir índices, variantes y flechas anterior/siguiente para carta y posición.
+- [x] Reiniciar el índice al cambiar de carta o posición.
+- [x] Añadir estilos de cabecera, etiquetas, flechas y título centrado.
+- [x] Actualizar `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, SPEC 17 y este PLAN.
+- [x] Verificación final por HTTP y por `file://`, móvil y escritorio.
+
+### Prueba manual
+
+- [x] Una carta con tres descripciones muestra etiquetas y flechas y recorre las tres.
+- [x] Una posición con dos descripciones muestra etiquetas y flechas y recorre las dos.
+- [x] El ciclo vuelve a la primera variante.
+- [x] El índice se reinicia al cambiar de carta o posición.
+- [x] Sin variantes extra no aparece control.
+- [x] Las flechas avanzan y retroceden con clic real.
+- [x] El título de la carta queda centrado entre las flechas.
+- [x] El texto sigue siendo seleccionable.
+- [x] El administrador sigue ocultando las zonas.

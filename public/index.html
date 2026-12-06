@@ -259,13 +259,78 @@
       border-radius: 10px;
     }
 
-    .description-title {
+    .description-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
       margin-bottom: 4px;
+    }
+
+    .description-head .description-title {
+      grid-column: 2;
+      min-width: 0;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .description-title {
       font-size: 0.78rem;
       font-weight: 700;
       letter-spacing: 0.12em;
       text-transform: uppercase;
       color: rgba(255, 255, 255, 0.82);
+    }
+
+    .description-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      user-select: none;
+    }
+
+    .description-nav-prev {
+      grid-column: 1;
+      justify-self: start;
+    }
+
+    .description-nav-next {
+      grid-column: 3;
+      justify-self: end;
+    }
+
+    .description-variant-label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.68rem;
+      color: rgba(255, 255, 255, 0.58);
+    }
+
+    .description-arrow {
+      flex: none;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 1.05rem;
+      line-height: 1;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .description-arrow:hover,
+    .description-arrow:focus-visible {
+      background: rgba(255, 225, 150, 0.22);
+      border-color: rgba(255, 225, 150, 0.65);
+      outline: none;
     }
 
     .description-text {
@@ -1503,7 +1568,25 @@
         class="position-description"
         role="status"
         aria-live="polite">
-        <div class="description-title">{{ positionDescriptionTitle }}</div>
+        <div class="description-head">
+          <div v-if="positionDescriptionCanCycle" class="description-nav description-nav-prev">
+            <button
+              type="button"
+              class="description-arrow"
+              :aria-label="`Descripción anterior de la posición: ${positionDescriptionPreviousLabel}`"
+              @click="previousPositionDescription">‹</button>
+            <span class="description-variant-label">{{ positionDescriptionPreviousLabel }}</span>
+          </div>
+          <div class="description-title">{{ positionDescriptionTitle }}</div>
+          <div v-if="positionDescriptionCanCycle" class="description-nav description-nav-next">
+            <span class="description-variant-label">{{ positionDescriptionNextLabel }}</span>
+            <button
+              type="button"
+              class="description-arrow"
+              :aria-label="`Descripción siguiente de la posición: ${positionDescriptionNextLabel}`"
+              @click="nextPositionDescription">›</button>
+          </div>
+        </div>
         <p class="description-text">{{ positionDescriptionText }}</p>
       </aside>
 
@@ -1513,7 +1596,25 @@
         :class="{ 'above-debug': activeScreen === 'deck' && showDebugBar }"
         role="status"
         aria-live="polite">
-        <div class="description-title">{{ cardDescriptionCard.name }}</div>
+        <div class="description-head">
+          <div v-if="cardDescriptionCanCycle" class="description-nav description-nav-prev">
+            <button
+              type="button"
+              class="description-arrow"
+              :aria-label="`Descripción anterior de la carta: ${cardDescriptionPreviousLabel}`"
+              @click="previousCardDescription">‹</button>
+            <span class="description-variant-label">{{ cardDescriptionPreviousLabel }}</span>
+          </div>
+          <div class="description-title">{{ cardDescriptionCard.name }}</div>
+          <div v-if="cardDescriptionCanCycle" class="description-nav description-nav-next">
+            <span class="description-variant-label">{{ cardDescriptionNextLabel }}</span>
+            <button
+              type="button"
+              class="description-arrow"
+              :aria-label="`Descripción siguiente de la carta: ${cardDescriptionNextLabel}`"
+              @click="nextCardDescription">›</button>
+          </div>
+        </div>
         <p class="description-text">{{ cardDescriptionText }}</p>
       </aside>
     </div>
@@ -1602,6 +1703,11 @@
     // y deja bandas laterales. Es una propiedad del mazo, no de cada carta.
     const DECK_IMAGE_FIT_VALUES = ['cover', 'contain'];
 
+    // Campos de descripción admitidos por el contrato (SPEC 22). Son
+    // opcionales, pero si existen deben ser strings.
+    const CARD_DESCRIPTION_FIELDS = ['description', 'description-inverted', 'description-extra'];
+    const POSITION_DESCRIPTION_FIELDS = ['description', 'description-alt'];
+
     // Valida el contrato de mazo y devuelve la lista de errores (vacía si
     // es válido). `expectedId` exige que el id coincida con la carpeta de
     // la que se cargó el mazo. No normaliza ni completa datos: solo
@@ -1649,9 +1755,11 @@
         if (!isNonEmptyString(card.name)) {
           errors.push(`${label}.name ausente o vacío`);
         }
-        if (card.description !== undefined && typeof card.description !== 'string') {
-          errors.push(`${label}.description debe ser un string`);
-        }
+        CARD_DESCRIPTION_FIELDS.forEach((field) => {
+          if (card[field] !== undefined && typeof card[field] !== 'string') {
+            errors.push(`${label}.${field} debe ser un string`);
+          }
+        });
         if (card.image !== undefined && !isSimpleFileName(card.image)) {
           errors.push(`${label}.image debe ser un nombre de archivo simple`);
         }
@@ -1781,9 +1889,11 @@
         if (!isNonEmptyString(position.name)) {
           errors.push(`${label}.name ausente o vacío`);
         }
-        if (position.description !== undefined && typeof position.description !== 'string') {
-          errors.push(`${label}.description debe ser un string`);
-        }
+        POSITION_DESCRIPTION_FIELDS.forEach((field) => {
+          if (position[field] !== undefined && typeof position[field] !== 'string') {
+            errors.push(`${label}.${field} debe ser un string`);
+          }
+        });
         if (!position.location || typeof position.location !== 'object' || Array.isArray(position.location)) {
           errors.push(`${label}.location debe ser un objeto`);
         } else {
@@ -1891,11 +2001,35 @@
       positions: definition.positions.map((position) => ({
         name: position.name,
         description: position.description,
+        'description-alt': position['description-alt'],
         location: { ...position.location },
         rotation: position.rotation, // 0 vertical, 90 cruzada (SPEC 08)
         card: null, // hueco vacío hasta que se coloca una carta
       })),
     });
+
+    // Variantes de descripción (SPEC 22): fachada en memoria sobre los campos
+    // nombrados del JSON. No se normaliza el dato ni se convierte en array.
+    const CARD_DESCRIPTION_VARIANTS = [
+      { key: 'description', label: 'Al derecho' },
+      { key: 'description-inverted', label: 'Invertida' },
+      { key: 'description-extra', label: 'Datos' },
+    ];
+    const POSITION_DESCRIPTION_VARIANTS = [
+      { key: 'description', label: 'Lectura principal' },
+      { key: 'description-alt', label: 'Lectura alternativa' },
+    ];
+    const buildDescriptionVariants = (entity, definitions) =>
+      definitions
+        .map(({ key, label }) => ({ key, label, text: entity?.[key]?.trim() ?? '' }))
+        .filter((variant) => variant.text);
+
+    // Variante anterior o siguiente; null si no hay ciclo posible.
+    const getAdjacentDescriptionVariant = (variants, index, offset) => {
+      const count = variants.length;
+      if (count < 2) return null;
+      return variants[(index + offset + count) % count] ?? null;
+    };
 
     // Una posición con rotación no vertical (SPEC 08) se marca como
     // cruzada: su carta, cuando la tenga, se dibuja girada y los límites
@@ -2652,8 +2786,34 @@
           return cardIsFaceUp && card ? card : null;
         });
 
+        // Variantes de la carta (SPEC 22): lista derivada de los campos
+        // nombrados del JSON. El índice es efímero y vuelve a la primera
+        // variante al cambiar de carta.
+        const cardDescriptionVariants = computed(() =>
+          buildDescriptionVariants(cardDescriptionCard.value, CARD_DESCRIPTION_VARIANTS));
+        const cardDescriptionIndex = ref(0);
+        const cardDescriptionVariant = computed(() =>
+          cardDescriptionVariants.value[cardDescriptionIndex.value] ?? null);
         const cardDescriptionText = computed(() =>
-          cardDescriptionCard.value?.description?.trim() ?? '');
+          cardDescriptionVariant.value?.text ?? '');
+        const cardDescriptionCount = computed(() => cardDescriptionVariants.value.length);
+        const cardDescriptionCanCycle = computed(() => cardDescriptionCount.value > 1);
+        const cardDescriptionPreviousLabel = computed(() =>
+          getAdjacentDescriptionVariant(cardDescriptionVariants.value, cardDescriptionIndex.value, -1)?.label ?? '');
+        const cardDescriptionNextLabel = computed(() =>
+          getAdjacentDescriptionVariant(cardDescriptionVariants.value, cardDescriptionIndex.value, 1)?.label ?? '');
+        const previousCardDescription = () => {
+          const count = cardDescriptionCount.value;
+          if (count > 1) {
+            cardDescriptionIndex.value = (cardDescriptionIndex.value - 1 + count) % count;
+          }
+        };
+        const nextCardDescription = () => {
+          const count = cardDescriptionCount.value;
+          if (count > 1) {
+            cardDescriptionIndex.value = (cardDescriptionIndex.value + 1) % count;
+          }
+        };
 
         // Posición seleccionada cuya descripción superior debe mostrarse, o
         // null. Solo existe en la pantalla de tiradas y se muestra aunque
@@ -2664,14 +2824,54 @@
           return selectedPosition.value ?? null;
         });
 
+        // Variantes de la posición (SPEC 22): descripción principal y
+        // alternativa, con el mismo ciclo efímero que la carta.
+        const positionDescriptionVariants = computed(() =>
+          buildDescriptionVariants(positionDescription.value, POSITION_DESCRIPTION_VARIANTS));
+        const positionDescriptionIndex = ref(0);
+        const positionDescriptionVariant = computed(() =>
+          positionDescriptionVariants.value[positionDescriptionIndex.value] ?? null);
         const positionDescriptionText = computed(() =>
-          positionDescription.value?.description?.trim() ?? '');
+          positionDescriptionVariant.value?.text ?? '');
+        const positionDescriptionCount = computed(() => positionDescriptionVariants.value.length);
+        const positionDescriptionCanCycle = computed(() => positionDescriptionCount.value > 1);
+        const positionDescriptionPreviousLabel = computed(() =>
+          getAdjacentDescriptionVariant(positionDescriptionVariants.value, positionDescriptionIndex.value, -1)?.label ?? '');
+        const positionDescriptionNextLabel = computed(() =>
+          getAdjacentDescriptionVariant(positionDescriptionVariants.value, positionDescriptionIndex.value, 1)?.label ?? '');
+        const previousPositionDescription = () => {
+          const count = positionDescriptionCount.value;
+          if (count > 1) {
+            positionDescriptionIndex.value = (positionDescriptionIndex.value - 1 + count) % count;
+          }
+        };
+        const nextPositionDescription = () => {
+          const count = positionDescriptionCount.value;
+          if (count > 1) {
+            positionDescriptionIndex.value = (positionDescriptionIndex.value + 1) % count;
+          }
+        };
 
         const positionDescriptionTitle = computed(() => {
           const position = positionDescription.value;
           if (!position) return '';
           const index = spread.value.positions.indexOf(position) + 1;
           return `${index}. ${position.name}`;
+        });
+
+        // La variante visible pertenece al contexto actual: al cambiar de
+        // carta, posición o pantalla se vuelve a la primera.
+        watch(cardDescriptionCard, () => {
+          cardDescriptionIndex.value = 0;
+        });
+        watch(positionDescription, () => {
+          positionDescriptionIndex.value = 0;
+        });
+        watch(() => cardDescriptionVariants.value.length, (count) => {
+          if (cardDescriptionIndex.value >= count) cardDescriptionIndex.value = 0;
+        });
+        watch(() => positionDescriptionVariants.value.length, (count) => {
+          if (positionDescriptionIndex.value >= count) positionDescriptionIndex.value = 0;
         });
 
         // Carta que asoma debajo de la cima visible: durante la salida es la
@@ -3571,9 +3771,19 @@
           selectedPosition,
           cardDescriptionCard,
           cardDescriptionText,
+          cardDescriptionCanCycle,
+          cardDescriptionPreviousLabel,
+          cardDescriptionNextLabel,
+          previousCardDescription,
+          nextCardDescription,
           positionDescription,
           positionDescriptionText,
           positionDescriptionTitle,
+          positionDescriptionCanCycle,
+          positionDescriptionPreviousLabel,
+          positionDescriptionNextLabel,
+          previousPositionDescription,
+          nextPositionDescription,
           deckBackImage,
           getCardImageUrl,
           hideFailedImage

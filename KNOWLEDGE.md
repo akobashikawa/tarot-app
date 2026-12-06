@@ -4,8 +4,8 @@
 > aprendido leyendo e implementando el proyecto, no solo lo que dicen las
 > specs. Se actualiza al cerrar cada spec o al descubrir una trampa nueva.
 >
-> Última revisión: 2026-12-05 · Rama de referencia: `spec-17-zonas-descripcion`
-> Specs implementados en el código: 01–05, 07, 09–18 y 20. Las specs 06 y 08
+> Última revisión: 2026-12-05 · Rama de referencia: `spec-22-variantes-descripcion`
+> Specs implementados en el código: 01–05, 07 y 09–22. Las specs 06 y 08
 > también están implementadas, aunque su cabecera sigue diciendo «Aprobado».
 
 ## 1. Reglas del proyecto
@@ -88,7 +88,9 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 | --- | --- | --- |
 | `id` | sí | string no vacío y único dentro del mazo. |
 | `name` | sí | string no vacío. |
-| `description` | no | string. |
+| `description` | no | string; lectura al derecho. |
+| `description-inverted` | no | string; lectura invertida. |
+| `description-extra` | no | string; datos adicionales (elemento, astro, etc.). |
 | `image` | no | nombre de archivo simple. |
 | `symbol` | no | string no vacío; pensado para caras sin imagen. |
 
@@ -108,6 +110,7 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 | --- | --- | --- |
 | `name` | sí | string no vacío y único en la tirada. |
 | `description` | no | string; función de la posición dentro de la tirada. `copySpread` la conserva. |
+| `description-alt` | no | string; lectura alternativa. `copySpread` la conserva. |
 | `location` | sí | `{ x: number, y: number }`, relativo al centro y en anchos de hueco. |
 | `rotation` | sí | número en grados; `0` vertical, `90` cruzada. |
 
@@ -344,12 +347,19 @@ hay que añadir la comprobación de `dragSource` en esa rama.
     (franja de debug oculta, franja de tirada y descripciones visibles).
   - Los cambios de recurso usan `restartGame`; la persistencia guarda solo
     ids y booleanos en `tarot:settings:v1`.
-- **Descripciones (SPEC 17):**
+- **Descripciones (SPEC 17/22):**
   - `cardDescriptionCard` usa `selectedPosition.card.faceUp` en tiradas y
     `faceUp` en el mazo; durante `isExiting` usa `outgoingCard` y
     `outgoingFaceUp`. Se oculta mientras `isShuffling`.
   - `positionDescription` solo existe en `'spreads'` y depende de
     `selectedPosition` y `showPositionDescription`; no exige carta ni cara.
+  - `buildDescriptionVariants` convierte los campos nombrados en
+    `{ key, label, text }` y descarta vacíos. Carta: `description`,
+    `description-inverted`, `description-extra`. Posición: `description`,
+    `description-alt`. El JSON no se normaliza.
+  - La cabecera centra el título y, si hay más de una variante, muestra una
+    flecha `‹` y otra `›` con la etiqueta de la variante anterior y siguiente.
+    El índice se reinicia al cambiar de carta o posición y no se persiste.
   - El título superior es `N. NOMBRE`; el texto se interpola como plano y
     ambas zonas hacen scroll con `max-height` y `overflow-y: auto`.
 
