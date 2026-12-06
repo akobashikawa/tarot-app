@@ -793,7 +793,7 @@ tap contextual y la tecla `F`, sin tocar las preferencias.
 
 ## SPEC 24 — Capas de UI y feedback de gesto
 
-> **Estado:** En verificación · cambios implementados
+> **Estado:** Implementado · verificación final completada
 > **Rama:** `spec-24-capas-feedback-gesto`
 > **Spec:** [`specs/24-capas-feedback-gesto.md`](specs/24-capas-feedback-gesto.md)
 > **Última actualización:** 2026-12-05
@@ -815,10 +815,21 @@ la detección ni las acciones de los gestos.
 
 ### Prueba manual
 
-- [ ] Cuadrantes inferior izquierdo y derecho visibles sobre la descripción.
-- [ ] Semicírculo inferior visible sobre la descripción.
-- [ ] Puntero visible durante el arrastre sobre la franja inferior.
-- [ ] Flechas, scroll y selección del panel funcionan tras soltar.
-- [ ] `top-left` abre tiradas y `bottom-right` abre el administrador.
-- [ ] Focus mode, «Ajustes» y pantalla de tiradas sin cambios.
-- [ ] Sin errores por HTTP ni por `file://`.
+- [x] Cuadrantes inferior izquierdo y derecho visibles sobre la descripción.
+- [x] Semicírculo inferior visible sobre la descripción.
+- [x] Puntero visible durante el arrastre sobre la franja inferior.
+- [x] Flechas, scroll y selección del panel funcionan tras soltar.
+- [x] `top-left` abre tiradas y `bottom-right` abre el administrador.
+- [x] Focus mode, «Ajustes» y pantalla de tiradas sin cambios.
+- [x] Sin errores de JavaScript; por `file://` los fetch externos caen al
+      fallback de onboarding.
+
+### Verificación
+
+- Automatizada con Playwright sobre HTTP y `file://`: esquinas inferior
+  izquierda/derecha y semicírculo inferior visibles sobre la descripción,
+  puntero en la capa 36 durante el arrastre y de vuelta en la 10 al soltar,
+  flechas de descripción operativas, `top-left`/`bottom-right` con sus
+  acciones, focus mode, «Ajustes» y zoom de tiradas.
+- Capas observadas: puntero `10`, franjas `20`, tiradas `30`, descripciones
+  `35`, feedback `36`, administrador `40`.

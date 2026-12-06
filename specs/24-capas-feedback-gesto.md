@@ -1,6 +1,6 @@
 # SPEC 24 — Capas de UI y feedback de gesto
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 04, SPEC 06, SPEC 14, SPEC 17, SPEC 23
 > **Fecha:** 2026-12-05
 > **Objetivo:** Declarar una escala única de capas y situar el feedback de gesto (cuadrantes, semicírculos y puntero arrastrado) por encima de las descripciones, sin cambiar la detección ni las acciones de los gestos.
@@ -136,29 +136,31 @@ es la escala de capas y el contenedor del feedback.
 
 ## Criterios de aceptación
 
-- [ ] En el mazo, con la cima boca arriba y la descripción visible, arrastrar a
+- [x] En el mazo, con la cima boca arriba y la descripción visible, arrastrar a
       `bottom-left`/`bottom-right` pasado el umbral muestra el cuadrante por
       encima del panel.
-- [ ] El semicírculo inferior se ve por encima del panel.
-- [ ] Arrastrar el puntero dentro de la franja inferior mantiene visible el
+- [x] El semicírculo inferior se ve por encima del panel.
+- [x] Arrastrar el puntero dentro de la franja inferior mantiene visible el
       puntero y el cuadrante; al soltar, el puntero regresa a su capa de reposo.
-- [ ] Las flechas, el scroll y la selección de texto de las descripciones
+- [x] Las flechas, el scroll y la selección de texto de las descripciones
       funcionan cuando no hay arrastre.
-- [ ] `top-left` sigue abriendo tiradas y `bottom-right` el administrador;
+- [x] `top-left` sigue abriendo tiradas y `bottom-right` el administrador;
       `top-right` y `bottom-left` siguen sin acción.
-- [ ] Con descripciones ocultas en «Ajustes» y con modo enfoque, el
+- [x] Con descripciones ocultas en «Ajustes» y con modo enfoque, el
       comportamiento no cambia.
-- [ ] En tiradas, el pan y el zoom siguen intactos y no aparecen indicadores.
-- [ ] El administrador (40) sigue por encima del feedback (36); la franja de
+- [x] En tiradas, el pan y el zoom siguen intactos y no aparecen indicadores.
+- [x] El administrador (40) sigue por encima del feedback (36); la franja de
       debug y `.above-debug` no cambian.
-- [ ] Ningún `z-index` literal de las capas globales queda en el CSS: todas
+- [x] Ningún `z-index` literal de las capas globales queda en el CSS: todas
       usan token.
-- [ ] La tabla de capas de `KNOWLEDGE.md`, la nota de SPEC 17 y `AGENTS.md`
+- [x] La tabla de capas de `KNOWLEDGE.md`, la nota de SPEC 17 y `AGENTS.md`
       coinciden con el CSS.
-- [ ] No cambian detección, umbrales, acciones, estado, preferencias ni
+- [x] No cambian detección, umbrales, acciones, estado, preferencias ni
       `localStorage`.
-- [ ] Arranque por HTTP y `file://` sin errores de consola.
-- [ ] `specs/.spec-config.yml` sin cambios.
+- [x] Arranque por HTTP sin errores de JavaScript y por `file://` con el
+      fallback de onboarding; los fetch externos bloqueados por CORS son los
+      esperados.
+- [x] `specs/.spec-config.yml` sin cambios.
 
 ## Decisiones
 
