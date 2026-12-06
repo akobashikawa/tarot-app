@@ -6,20 +6,12 @@
   "backImage": "cardback.jpg",
   "cards": [
     {
-      "id": "major_00",
-      "name": "0: EL LOCO",
-      "description": "Caminante con bastón y hatillo, sin número fijo, al que un animal muerde la pierna. Es la energía libre, la locura sagrada y el camino sin meta aparente: lo que no cabe en ninguna casilla. El animal es el instinto que muerde y despierta.",
-      "description-inverted": "Desorden, huida, irresponsabilidad o paralizarse por miedo a perder el rumbo.",
-      "description-extra": "Elemento: Aire. Astro: Urano (en la tradición Golden Dawn, el Aire). Zodiaco: ninguno; es la carta que no pertenece a ningún signo.",
-      "image": "a01.jpg"
-    },
-    {
       "id": "major_01",
       "name": "I: EL MAGO",
       "description": "Hombre de pie ante una mesa con objetos (copa, dados, monedas, cuchillo), con sombrero en forma de ocho horizontal y una vara en la mano. Es el comienzo, la iniciativa y el talento por desplegar: lo que hay sobre la mesa está disponible, pero aún no está ordenado.",
       "description-inverted": "Dispersión, charlatanería, talento sin usar o iniciativa que se pierde en trucos.",
       "description-extra": "Elemento: Aire. Astro: Mercurio (regente de Géminis y Virgo).",
-      "image": "a02.jpg"
+      "image": "a01.jpg"
     },
     {
       "id": "major_02",
@@ -27,7 +19,7 @@
       "description": "Mujer con tiara y velo, con un libro abierto sobre las rodillas. Es la sabiduría interior, el estudio y el secreto: el conocimiento que se recibe en silencio.",
       "description-inverted": "Conocimiento ocultado, rigidez intelectual, intuición desoída o secretos que aíslan.",
       "description-extra": "Elemento: Agua. Astro: Luna (regente de Cáncer).",
-      "image": "a03.jpg"
+      "image": "a02.jpg"
     },
     {
       "id": "major_03",
@@ -35,15 +27,15 @@
       "description": "Mujer coronada, sentada, con un escudo con un águila y un cetro con orbe. Es creatividad, fertilidad y comunicación: la potencia fecunda que sostiene ideas y vida.",
       "description-inverted": "Estancamiento creativo, sobreprotección o abuso de autoridad doméstica.",
       "description-extra": "Elemento: Tierra. Astro: Venus (regente de Tauro y Libra).",
-      "image": "a04.jpg"
+      "image": "a03.jpg"
     },
     {
       "id": "major_04",
-      "name": "IV: EL EMPERADOR",
+      "name": "IIII: EL EMPERADOR",
       "description": "Hombre sentado de perfil, con corona, cetro y escudo con águila a sus pies; sus piernas cruzadas indican decisión y dominio. Es estabilidad, poder terrenal, estructura y protección.",
       "description-inverted": "Autoritarismo, rigidez, dependencia de la autoridad o falta de control.",
       "description-extra": "Elemento: Fuego. Zodiaco: Aries (signo cardinal de Fuego, regido por Marte).",
-      "image": "a05.jpg"
+      "image": "a04.jpg"
     },
     {
       "id": "major_05",
@@ -51,7 +43,7 @@
       "description": "Pontífice con triple tiara que bendice con la mano derecha ante dos monjes tonsurados. Es mediación, enseñanza y fe: el puente entre cielo y tierra a través de la palabra.",
       "description-inverted": "Dogma, ritualismo vacío, sometimiento o rebeldía por rebeldía.",
       "description-extra": "Elemento: Tierra. Zodiaco: Tauro (signo fijo de Tierra, regido por Venus).",
-      "image": "a06.jpg"
+      "image": "a05.jpg"
     },
     {
       "id": "major_06",
@@ -59,7 +51,7 @@
       "description": "Un hombre entre dos mujeres, con Cupido sobre ellos apuntando su flecha. Es la elección entre dos caminos afectivos y el amor que obliga a decidir; la flecha apunta a lo que por dentro ya se decidió.",
       "description-inverted": "Indecisión, dispersión afectiva o elecciones hechas por presión externa.",
       "description-extra": "Elemento: Aire. Zodiaco: Géminis (signo mutable de Aire, regido por Mercurio).",
-      "image": "a07.jpg"
+      "image": "a06.jpg"
     },
     {
       "id": "major_07",
@@ -67,7 +59,7 @@
       "description": "Príncipe coronado en un carro tirado por dos caballos sin riendas, bajo un dosel de cuatro columnas. Es victoria, avance y dominio de fuerzas distintas mediante la voluntad.",
       "description-inverted": "Avance bloqueado, pérdida de dirección o agresividad descontrolada.",
       "description-extra": "Elemento: Agua. Zodiaco: Cáncer (signo cardinal de Agua, regido por la Luna).",
-      "image": "a08.jpg"
+      "image": "a07.jpg"
     },
     {
       "id": "major_08",
@@ -75,15 +67,15 @@
       "description": "Mujer coronada, sentada entre columnas, con espada y balanza. Equilibrio entre el peso y el corte: ecuanimidad, ley, lógica y consecuencia.",
       "description-inverted": "Injusticia, rigidez legalista o evasión de responsabilidad.",
       "description-extra": "Elemento: Aire. Zodiaco: Libra (signo cardinal de Aire, regido por Venus).",
-      "image": "a09.jpg"
+      "image": "a08.jpg"
     },
     {
       "id": "major_09",
-      "name": "IX: EL ERMITAÑO",
+      "name": "VIIII: EL ERMITAÑO",
       "description": "Anciano encapuchado que camina con una linterna y un bastón. Es retiro, prudencia y búsqueda de la luz propia; la luz avanza con el caminante.",
       "description-inverted": "Aislamiento, miedo a mirar adentro o rechazo del consejo.",
       "description-extra": "Elemento: Tierra. Zodiaco: Virgo (signo mutable de Tierra, regido por Mercurio).",
-      "image": "a10.jpg"
+      "image": "a09.jpg"
     },
     {
       "id": "major_10",
@@ -91,7 +83,7 @@
       "description": "Rueda con una figura que sube a un lado, otra que baja al otro y una esfinge con espada en lo alto. Habla de cambio inevitable, de oportunidades y vaivenes; solo el centro permanece quieto.",
       "description-inverted": "Resistirse a los ciclos, mala racha o inestabilidad.",
       "description-extra": "Elemento: Fuego. Astro: Júpiter (regente de Sagitario y Piscis).",
-      "image": "a11.jpg"
+      "image": "a10.jpg"
     },
     {
       "id": "major_11",
@@ -99,7 +91,7 @@
       "description": "Mujer con sombrero en forma de ocho horizontal que abre o cierra con calma las fauces de un león. Es fuerza serena, compasión y dominio de lo instintivo sin violencia.",
       "description-inverted": "Debilidad, miedo o impulsos descontrolados.",
       "description-extra": "Elemento: Fuego. Zodiaco: Leo (signo fijo de Fuego, regido por el Sol).",
-      "image": "a12.jpg"
+      "image": "a11.jpg"
     },
     {
       "id": "major_12",
@@ -107,7 +99,7 @@
       "description": "Hombre colgado de un pie entre dos troncos, con las manos atadas a la espalda, formando un triángulo invertido. Es suspensión, entrega y una nueva mirada: el mundo visto desde otro ángulo.",
       "description-inverted": "Estancamiento, sacrificio inútil o negarse a soltar.",
       "description-extra": "Elemento: Agua. Astro: Neptuno (en la tradición clásica, el Agua misma). Zodiaco: Piscis por afinidad.",
-      "image": "a13.jpg"
+      "image": "a12.jpg"
     },
     {
       "id": "major_13",
@@ -115,15 +107,15 @@
       "description": "Esqueleto con guadaña que siega cabezas, manos y pies sobre un campo; de la tierra brotan nuevas formas. Es la carta que tradicionalmente no lleva nombre (suele llamarse la Muerte): transformación, corte necesario y renovación.",
       "description-inverted": "Resistencia al cambio, apegos o un final que se prolonga.",
       "description-extra": "Elemento: Agua. Zodiaco: Escorpio (signo fijo de Agua, regido por Marte y Plutón).",
-      "image": "a14.jpg"
+      "image": "a13.jpg"
     },
     {
       "id": "major_14",
-      "name": "XIV: LA TEMPLANZA",
+      "name": "XIIII: LA TEMPLANZA",
       "description": "Ángel alado que pasa líquido de una jarra a otra sin derramar. Es moderación, fluidez, curación y comunicación entre planos.",
       "description-inverted": "Exceso, desequilibrio, falta de armonía o de paciencia.",
       "description-extra": "Elemento: Fuego. Zodiaco: Sagitario (signo mutable de Fuego, regido por Júpiter).",
-      "image": "a15.jpg"
+      "image": "a14.jpg"
     },
     {
       "id": "major_15",
@@ -131,7 +123,7 @@
       "description": "Figura de alas de murciélago, cuernos y un rostro en el vientre, sobre un pedestal con dos pequeños demonios atados. Son los instintos, el deseo, el materialismo y las ataduras que se pueden soltar.",
       "description-inverted": "Liberación, toma de conciencia o sumisión a un vicio.",
       "description-extra": "Elemento: Tierra. Zodiaco: Capricornio (signo cardinal de Tierra, regido por Saturno).",
-      "image": "a16.jpg"
+      "image": "a15.jpg"
     },
     {
       "id": "major_16",
@@ -139,7 +131,7 @@
       "description": "Torre alcanzada por un rayo que le arranca la corona, con llamas, fragmentos y dos figuras que caen. Es el derrumbe de lo rígido, la crisis, la liberación y la revelación.",
       "description-inverted": "Evitar el colapso, miedo al cambio o una crisis latente.",
       "description-extra": "Elemento: Fuego. Astro: Marte (planeta de la ruptura). Zodiaco: Aries / Escorpio por regencia.",
-      "image": "a17.jpg"
+      "image": "a16.jpg"
     },
     {
       "id": "major_17",
@@ -147,7 +139,7 @@
       "description": "Mujer desnuda arrodillada que vierte agua de dos jarras, bajo una gran estrella de ocho puntas rodeada de estrellas menores. Es esperanza, regeneración, generosidad y fe.",
       "description-inverted": "Desánimo, pérdida de fe o desconexión.",
       "description-extra": "Elemento: Aire. Zodiaco: Acuario (signo fijo de Aire, regido por Saturno y Urano).",
-      "image": "a18.jpg"
+      "image": "a17.jpg"
     },
     {
       "id": "major_18",
@@ -155,15 +147,15 @@
       "description": "Luna con rostro entre dos torres; un perro y un lobo aúllan, un cangrejo asoma del agua y caen gotas del cielo. Es intuición, sueño, ilusión y miedos del inconsciente.",
       "description-inverted": "Confusión que se disipa, ansiedad o engaño.",
       "description-extra": "Elemento: Agua. Zodiaco: Piscis (signo mutable de Agua, regido por Júpiter y Neptuno).",
-      "image": "a19.jpg"
+      "image": "a18.jpg"
     },
     {
       "id": "major_19",
-      "name": "XIX: EL SOL",
+      "name": "XIIII: EL SOL",
       "description": "Sol con rostro y rayos sobre dos niños que se abrazan o se dan la mano ante un muro. Es claridad, alegría, amistad y éxito.",
       "description-inverted": "Arrogancia, éxito aplazado o falta de claridad.",
       "description-extra": "Elemento: Fuego. Astro: Sol (regente de Leo).",
-      "image": "a20.jpg"
+      "image": "a19.jpg"
     },
     {
       "id": "major_20",
@@ -171,7 +163,7 @@
       "description": "Ángel que toca una trompeta de la que cuelga un estandarte; de la tierra surgen tres figuras: una mujer, un hombre y un niño de espaldas. Es despertar, llamado y resurrección.",
       "description-inverted": "Ignorar el llamado, culpa o autocrítica excesiva.",
       "description-extra": "Elemento: Fuego (en la tradición Golden Dawn, el Fuego primordial). Astro: Plutón en lecturas modernas.",
-      "image": "a21.jpg"
+      "image": "a20.jpg"
     },
     {
       "id": "major_21",
@@ -179,6 +171,14 @@
       "description": "Figura danzante dentro de una corona de laurel, con los cuatro vivientes en las esquinas. Es plenitud, integración, éxito y cierre de ciclo.",
       "description-inverted": "Cierre pendiente o falta de culminación.",
       "description-extra": "Elemento: Tierra. Astro: Saturno (regente de Capricornio y Acuario).",
+      "image": "a21.jpg"
+    },
+    {
+      "id": "major_00",
+      "name": "EL LOCO",
+      "description": "Caminante con bastón y hatillo, sin número fijo, al que un animal muerde la pierna. Es la energía libre, la locura sagrada y el camino sin meta aparente: lo que no cabe en ninguna casilla. El animal es el instinto que muerde y despierta.",
+      "description-inverted": "Desorden, huida, irresponsabilidad o paralizarse por miedo a perder el rumbo.",
+      "description-extra": "Elemento: Aire. Astro: Urano (en la tradición Golden Dawn, el Aire). Zodiaco: ninguno; es la carta que no pertenece a ningún signo.",
       "image": "a22.jpg"
     },
     {
