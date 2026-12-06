@@ -966,3 +966,65 @@ arriba-derecha lo restablece.
 - El navegador headless no pinta todas las transiciones CSS de la sesión; los
   estados inline, las posiciones y los datos finales se verificaron, y los
   temporizadores de respaldo cubren el caso de `transitionend` perdido.
+
+## SPEC 27 — Copiar la lectura como Markdown
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-27-copiar-lectura`
+> **Spec:** [`specs/27-copiar-lectura.md`](specs/27-copiar-lectura.md)
+> **Última actualización:** 2026-12-06
+
+### Objetivo
+
+Copiar la lectura actual de la tirada al portapapeles como Markdown legible, con
+un botón en la pantalla de tiradas y sin persistir nada.
+
+### Cambios
+
+- [x] Añadir `formatReadingDate`, `getPrimaryDescription` y
+      `formatReadingMarkdown` como funciones puras.
+- [x] Incluir título con fecha local, mazo y tirada con ids, todas las
+      posiciones y la variante principal de cada descripción.
+- [x] Copiar `description-alt` como `[Alternativa: ...]` y
+      `description-extra` como `[Datos: ...]`.
+- [x] Copiar cartas boca abajo como `(boca abajo, sin revelar)` y posiciones
+      vacías como `—`; no copiar `description-inverted`.
+- [x] Añadir `copyTextToClipboard` y `fallbackCopyToClipboard`.
+- [x] Añadir `.spreads-actions`, el botón `📋 Copiar`, `placedCardCount`,
+      `copyStatus` y el temporizador de 2,4 s.
+- [x] Excluir `.copy-button` y `.spreads-actions` de `onPointerDown`.
+- [x] Compactar los botones en pantallas estrechas.
+- [x] Actualizar `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y este PLAN.
+
+### Prueba manual
+
+- [x] Sin cartas, el botón está deshabilitado.
+- [x] Con una carta, copia y muestra `✓ Copiado`; vuelve a `📋 Copiar`.
+- [x] El Markdown de la cruz celta incluye metadatos, `[Alternativa: ...]`,
+      `[Datos: ...]`, posiciones vacías y la carta principal.
+- [x] La carta boca abajo se copia sin nombre ni descripción.
+- [x] No aparece la variante invertida.
+- [x] El fallback copia cuando se fuerza el fallo de la API.
+- [x] Arrastrar desde el botón no mueve el pan de la tirada.
+- [x] Sin claves nuevas en `localStorage`.
+- [x] Layout correcto a 320×568 y 390×844.
+- [x] `file://` arranca con onboarding y copia la lectura; solo CORS esperados.
+- [x] `specs/.spec-config.yml` sin cambios.
+
+### Verificación
+
+- Automatizada con Playwright sobre HTTP: el formateador con la cruz celta real
+  genera título, mazo/tirada con ids, `[Alternativa: ...]`, `[Datos: ...]`,
+  posiciones vacías y carta boca arriba; la carta boca abajo omite nombre y
+  significado; `description-inverted` no aparece; el texto termina en un solo
+  salto de línea.
+- Botón: deshabilitado sin cartas; habilitado con una carta; clic real con
+  `✓ Copiado` y vuelta a `📋 Copiar` a los ~2,4 s; estado accesible
+  sincronizado.
+- Fallback: se forzó el fallo de `navigator.clipboard.writeText` y el respaldo
+  copió igualmente.
+- Gestos: un arrastre sintético que nace en `.copy-button` no cambia `pan`.
+- Sin claves en `localStorage`; layout comprobado a 320×568 y 390×844.
+- `file://`: la lectura copiada desde el onboarding llegó como
+  `# Lectura 2026-12-06 17:57`, mazo `VIRTUAL TAROT (onboarding)`, tirada
+  `PRIMEROS PASOS (onboarding)` y `**Carta:** (boca abajo, sin revelar)`.

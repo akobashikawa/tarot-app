@@ -62,6 +62,11 @@ Baraja de tarot virtual.
   - Si la posición seleccionada tiene una carta boca arriba, una zona inferior muestra su nombre y su significado; si la carta tiene varias lecturas, se recorren con el mismo control.
   - Sin selección no se muestra ninguna de las dos zonas.
   - Ambas zonas se pueden ocultar por separado desde el administrador.
+- Copia de la lectura
+	- El botón «📋 Copiar», junto a «⚙ Admin», copia al portapapeles un Markdown legible de la tirada actual.
+	- Incluye la fecha, el mazo, la tirada y todas las posiciones en orden, con su descripción principal y su lectura alternativa entre corchetes.
+	- Las cartas boca arriba incluyen nombre, variante principal y significado; sus datos extra van entre corchetes. Las cartas boca abajo se copian como «boca abajo, sin revelar» y las posiciones vacías como «—».
+	- El botón se deshabilita sin cartas y muestra «✓ Copiado» durante unos segundos. No guarda nada: el portapapeles es el único destino.
 
 ## Administrador
 - Se abre desde la esquina inferior derecha de la pantalla del mazo o desde el botón «⚙ Admin» de la pantalla de la tirada.
@@ -80,5 +85,6 @@ Baraja de tarot virtual.
 - HTML/CSS/JS, sin build, sin bundler y sin gestor de paquetes: se abre y funciona.
 - Vue 3 e Interact.js vía CDN; la app requiere conexión a internet.
 - Las preferencias del administrador se guardan en `localStorage` (clave `tarot:settings:v1`); la partida en curso, el zoom, el scroll y la pestaña abierta no se persisten.
+- La copia de la lectura es efímera: se genera en el momento y se envía al portapapeles; no se guarda en `localStorage`.
 - Los datos de producto viven en `public/decks/` y `public/spreads/`. Solo el onboarding queda incrustado como islas JSON (`onboarding`: mazo de una carta `VIRTUAL TAROT` y tirada de una posición `QUIEN SOY`) para permitir el arranque por `file://` sin red.
 - Los mazos pueden declarar `imageFit: "contain"` para mostrar el arte de las caras completo dentro de la carta 8:13; sin ese campo se usa `cover`, que llena y recorta. El dorso siempre usa `cover`. Marsella usa `contain` para las caras.
