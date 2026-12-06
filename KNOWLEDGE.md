@@ -161,24 +161,33 @@ normaliza: solo se comprueba la forma.
 
 - `currentDeck` es el mazo activo (derivado de `currentDeckId`).
 - `deck` es una **copia** de `currentDeck.cards`; la cima es `deck[0]`.
-- Navegación:
-  - izquierda: `deck.push(deck.shift())` (la cima va al fondo);
-  - derecha: `deck.unshift(deck.pop())` (el fondo sube a la cima);
-  - arriba: `deck.shift()` y la carta pasa a la posición activa;
-  - barajado: Fisher-Yates in situ sobre `deck`.
+  Cada carta copiada lleva `faceUp: false` y `deckIndex` (orden original de
+  ejecución; no está en el JSON).
+- Operaciones:
+  - izquierda: `sendTopToBottom()` (la cima va al fondo, conserva `faceUp`);
+  - derecha: `bringBottomToTop()` (el fondo sube a la cima tal cual; entra
+    desde la izquierda); la cima anterior queda debajo;
+  - arriba: `deck.shift()` y la carta pasa a la posición activa con su
+    orientación; la nueva cima trae la suya;
+  - abajo: `returnLastPlaced()` (LIFO sobre `placementHistory`); la carta
+    vuelve al tope con la orientación que tenía en la tirada; la posición
+    queda vacía;
+  - barajado: Fisher-Yates in situ sobre `deck`; conserva `faceUp`;
+  - abajo-izquierda: `turnDeckOver()` (`reverse()` + `faceUp = !faceUp` en
+    todas) con animación `rotateY` 0→90, intercambio en el canto, -90→0.
 - `topCard = deck[0]`, `nextCard = deck[1]`, `underCard` = `topCard` durante
   la salida y `nextCard` en reposo/arrastre.
-- **Dos orientaciones distintas:**
-  - `deckFaceUp`: modo del mazo (dorsos/caras). Gobierna toda carta que llega
-    a la cima y la carta que asoma debajo.
-  - `faceUp`: orientación puntual de la cima; la deja un doble toque y la
-    repone la siguiente navegación con el modo.
+- **Una sola orientación por carta:** `card.faceUp`. No hay `deckFaceUp` ni un
+  `faceUp` global. El doble toque cambia solo la cima y persiste.
 - **La tirada activa** (`spread`) es una copia de la definición; cada
-  posición guarda `card: null` o una copia `{ ...card, faceUp }`.
+  posición guarda `card: null` o una copia `{ ...card }` (incluye `faceUp` y
+  `deckIndex`). `placementHistory` guarda las posiciones colocadas en orden.
 - **Regla de oro:** ni el barajado ni los volteos ni la colocación mutan la
   definición del mazo ni la de la tirada. Se copia al colocar y se copia el
   array al reiniciar.
-- Las cartas ya colocadas **no** cambian con el modo caras/dorsos.
+- El giro del mazo no toca las cartas colocadas. El restablecimiento (esquina
+  superior derecha) reinicia el mazo/tirada actuales y limpia el historial;
+  conserva mazo/tirada activos y preferencias.
 - Un mazo puede tener menos cartas que posiciones: los huecos restantes
   quedan vacíos y colocar con el mazo agotado no hace nada.
 
@@ -217,36 +226,43 @@ Hay **dos instancias de Interact.js** que comparten las mismas opciones
 
 | Gesto | Acción |
 | --- | --- |
-| izquierda | La cima pasa al fondo; la siguiente ocupa la cima. |
-| derecha | La carta del fondo pasa a la cima. |
-| arriba | La cima se coloca en la primera posición vacía y sale del mazo. |
-| abajo | Alterna `deckFaceUp` (dorsos ↔ caras); la cima toma el modo nuevo. |
+| izquierda | La cima pasa al fondo; la siguiente ocupa la cima. Ambas conservan su orientación. |
+| derecha | La carta del fondo entra desde la izquierda y ocupa la cima, sin voltearse; la cima anterior queda debajo y no se mueve. |
+| arriba | La cima se coloca en la primera posición vacía con su orientación y sale del mazo. |
+| abajo | Devuelve la última carta colocada al tope (LIFO), con su orientación; la posición queda vacía. |
 | esquina superior izquierda | Abre la pantalla de tiradas. |
-| otras esquinas | Solo iluminación; sin acción. |
+| esquina superior derecha | Restablece el mazo y la tirada actuales; confirma si hay estado. |
+| esquina inferior izquierda | Gira el mazo: invierte el orden y voltea cada carta. |
+| esquina inferior derecha | Abre el administrador. |
 
-Nota de implementación: el gesto abajo vive en el manejador compartido y la
-rama no distingue el origen, así que también es alcanzable arrastrando la
-carta; la spec lo describe como gesto del puntero. Si se quiere restringir,
-hay que añadir la comprobación de `dragSource` en esa rama.
+Nota de implementación: el gesto abajo comparte el manejador del puntero y la
+carta; el retorno se alcanza desde cualquiera de los dos. Si se quiere
+restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 
 ### Vista previa y salida
 
 - `direction` es un `computed` que devuelve `null` si no se arrastra, si el
   mazo se está barajando o si no hay umbrales medidos.
 - `litSide` / `litCorner` encienden los semicírculos y cuadrantes.
-- `slideX/slideY` acompañan el gesto por el eje dominante; en una esquina
-  valen 0.
-- `flipAngle`:
-  - en reposo, `0` (dorso) o `180` (cara);
-  - arrastrando abajo, interpola desde la orientación actual hacia la
-    contraria al modo (`deckFaceUp ? 0 : 180`) con
-    `min(pointerY / thresholdY, 1)`;
-  - durante la salida usa `outgoingFaceUp`.
-- Al completar izquierda/derecha/arriba se captura `outgoingCard` y
-  `outgoingFaceUp`, se muta `deck`, `isExiting = true` y `exitOffset` lleva la
-  carta fuera de pantalla. `onTransitionEnd` la recoloca con
-  `noTransition` y fuerza un reflow para que no se la vea volver.
-- Mientras `isExiting`, los gestos se ignoran.
+- `slideX/slideY`: izquierda y arriba acompañan al puntero por el eje
+  correspondiente; derecha no mueve la cima; en una esquina valen 0. El gesto
+  abajo mueve el **stack entero** con `stackTransform` (translateY) sin tocar
+  la cima; el giro inferior izquierdo desplaza el stack y luego lo rota.
+- `flipAngle`: 0/180 según `card.faceUp`; en la salida usa
+  `outgoingCard.faceUp`. El gesto abajo ya no interpola.
+- Izquierda/arriba: `startExit` captura `outgoingCard` (su `faceUp` ya está en
+  la carta), muta `deck` y saca la cima. `finishExit` se dispara con
+  `transitionend` o un temporizador de respaldo (650 ms) que recoloca la carta
+  con `noTransition`.
+- Derecha: `startIncoming` pone la nueva cima fuera de pantalla por la
+  izquierda y la desliza al centro; la cima anterior queda debajo. Abajo:
+  `startIncoming` desde arriba con la carta devuelta; el stack vuelve con
+  `.settling`.
+- El giro: `turnDeck` rota el stack `rotateY` 0→90, `turnDeckOver` en el
+  canto, -90→0; `turnToken` invalida los temporizadores.
+- `isIncoming`/`isTurningDeck` bloquean gestos; los temporizadores de respaldo
+  (salida 650 ms, entrada 700 ms) evitan estados colgados si el navegador no
+  dispara `transitionend`.
 
 ### Barajado por pulsación larga
 
@@ -258,8 +274,8 @@ hay que añadir la comprobación de `dragSource` en esa rama.
   vivo cada **100 ms** y los gestos quedan suspendidos (`direction` null).
 - Al soltar:
   - armado y sin mover → no pasa nada;
-  - en modo barajado → se detiene el ciclo, se aplica Fisher-Yates y
-    `faceUp = deckFaceUp`.
+  - en modo barajado → se detiene el ciclo, se aplica Fisher-Yates; cada
+    carta conserva su `faceUp`.
 - El círculo es hijo del puntero (`.armed-circle`), crece de 48 a 176 px con
   `ease-in` durante 2 s y titila con `blink 0.1s alternate`.
 
@@ -268,11 +284,13 @@ hay que añadir la comprobación de `dragSource` en esa rama.
 - Detección propia por `pointerdown/move/up/cancel` sobre `#app` (no
   `dblclick`): tolerancia ~10 px y ventana ~300 ms.
 - Solo con `activeScreen === 'deck'`; se ignora durante salida y barajado.
-- Objetivo resuelto por coordenadas: primero la franja, después la cima
-  (incluido el puntero que la cubre).
-- Doble toque en la cima → alterna `faceUp`.
-- Doble toque en la franja → `activeScreen = 'spreads'`.
-- Un toque simple no hace nada. Cambiar de pantalla descarta el pendiente.
+- Objetivo resuelto por coordenadas: primero la franja (cuando está visible),
+  después el puntero y la cima. El tap simple sobre el puntero revela u oculta
+  la franja y la descripción de la cima (SPEC 25); `F` alterna el modo enfoque.
+- Doble toque en la cima → `flipTopCard()`: la orientación persiste.
+- Doble toque en la franja visible → `activeScreen = 'spreads'`.
+- Un toque simple no hace nada salvo el revelado del puntero; cambiar de
+  pantalla descarta el pendiente.
 
 ## 8. Pantalla de tiradas
 
@@ -322,9 +340,11 @@ hay que añadir la comprobación de `dragSource` en esa rama.
   la desactiva). Si se toca otra posición mientras la anterior sigue
   pendiente, la selección anterior se desactiva de inmediato; si no había
   toque pendiente, el cambio de selección se aplica al cumplirse los 300 ms.
-- Doble toque sobre posición vacía: coloca la cima con la orientación en que
-  se veía y la quita del mazo; la nueva cima sigue el modo.
-- Doble toque sobre posición ocupada: voltea la carta colocada (0,5 s).
+- Doble toque sobre posición vacía: coloca la cima con su `faceUp`, la quita
+  del mazo y registra la posición en `placementHistory`; la nueva cima trae
+  su orientación.
+- Doble toque sobre posición ocupada: voltea la carta colocada (0,5 s); la
+  orientación persiste y, si vuelve al mazo, se conserva.
 - Tras un doble toque, la posición queda seleccionada.
 - `pointercancel` no cuenta como toque.
 
@@ -360,9 +380,10 @@ hay que añadir la comprobación de `dragSource` en esa rama.
   - Los cambios de recurso usan `restartGame`; la persistencia guarda solo
     ids y booleanos en `tarot:settings:v1`.
 - **Descripciones (SPEC 17/22):**
-  - `cardDescriptionCard` usa `selectedPosition.card.faceUp` en tiradas y
-    `faceUp` en el mazo; durante `isExiting` usa `outgoingCard` y
-    `outgoingFaceUp`. Se oculta mientras `isShuffling`.
+  - `cardDescriptionCard` usa `selectedPosition.card.faceUp` en tiradas y el
+    `faceUp` de la cima en el mazo; durante `isExiting` usa `outgoingCard` y
+    su `faceUp`. En el mazo exige además `spreadStripRevealed` (SPEC 25). Se
+    oculta mientras `isShuffling`.
   - `positionDescription` solo existe en `'spreads'` y depende de
     `selectedPosition` y `showPositionDescription`; no exige carta ni cara.
   - `buildDescriptionVariants` convierte los campos nombrados en
@@ -404,15 +425,16 @@ hay que añadir la comprobación de `dragSource` en esa rama.
 1. **No compartir referencias.** Colocar copia la carta; reiniciar copia el
    array; `copySpread` copia `location` y posiciones. Si se comparte, un
    volteo o un barajado muta la definición.
-2. **`faceUp` no es `deckFaceUp`.** El primero es de la cima; el segundo es el
-   modo del mazo. Mezclarlos rompe la salida, la carta de debajo y el volteo
-   progresivo.
-3. **La saliente conserva su orientación.** Hay que capturar
-   `outgoingFaceUp` al iniciar la salida; si se lee la orientación de la nueva
-   cima, la animación cambia de cara a mitad de vuelo.
-4. **La salida se limpia en `transitionend`.** Se comprueba
-   `propertyName === 'transform'`; después se desactiva la transición un
-   instante y se fuerza reflow (`void cardRef.offsetHeight`).
+2. **Una sola orientación por carta.** `faceUp` vive en cada carta; no hay
+   `deckFaceUp` ni un `faceUp` global. El doble toque no repone ningún modo.
+3. **La saliente conserva su orientación.** `outgoingCard` es la carta
+   completa; su `faceUp` ya está en el objeto. No hay `outgoingFaceUp` que
+   capturar.
+4. **Las salidas y entradas se limpian con `transitionend` y con respaldo.**
+   Se comprueba `propertyName === 'transform'`; los temporizadores de 650/700
+   ms evitan que la app quede bloqueada si el navegador no dispara el evento.
+   Después se desactiva la transición un instante y se fuerza reflow
+   (`void cardRef.offsetHeight`).
 5. **Medir después del pintado.** Los límites de la tirada y el ajuste de
    vista usan `nextTick`/`flush: 'post'`; medir antes de que el DOM muestre
    los huecos da límites de la tirada anterior o nulos.
@@ -429,20 +451,24 @@ hay que añadir la comprobación de `dragSource` en esa rama.
 10. **Doble toque y arrastre conviven.** Tolerancia de 10 px y ventana de
     300 ms; superar la tolerancia descarta el toque pendiente. Un segundo
     puntero invalida los toques.
-11. **La franja tiene prioridad sobre la carta** en la resolución de toques, y
-    bloquea el inicio del arrastre dentro de su banda.
+11. **La franja visible tiene prioridad sobre la carta** en la resolución de
+    toques y bloquea el inicio del arrastre dentro de su banda. Cuando está
+    oculta no existe en el DOM.
 12. **El z-index resuelve el solapamiento de la cruz celta** (CORAZON/CRUZ),
     no un caso especial de datos: gana la última posición del DOM.
 13. **`isCrossedPosition` usa `rotation % 180 !== 0`**, no igualdad con 90.
 14. **La persistencia usa `tarot:settings:v1`** desde SPEC 15; la tirada
     inicial es `celtic-cross` por HTTP y `onboarding` por `file://`.
 15. **El gesto abajo está en el manejador compartido** y no comprueba
-    `dragSource`; si se quiere limitar al puntero, hay que añadirlo.
-16. **Al cambiar de mazo o de tirada se reinicia el modo a dorsos** y se
-    cancelan temporizadores, toques y animaciones; no olvidar ninguna pieza.
-17. **La zona inferior de carta usa `faceUp`, no `flipAngle`.** Representa una
+    `dragSource`; devuelve la última carta colocada tanto desde el puntero
+    como desde la carta.
+16. **Al cambiar de mazo o de tirada se reinicia el deck con `buildDeck`**,
+    se vacían orientaciones e historial, y se cancelan salida/entrada/giro,
+    toques y temporizadores; no olvidar ninguna pieza.
+17. **La zona inferior usa `card.faceUp`, no `flipAngle`.** Representa una
     orientación estable; usar el ángulo mostraría la descripción a mitad del
-    volteo. Durante `isExiting` hay que leer `outgoingCard`/`outgoingFaceUp`.
+    volteo. Durante `isExiting` hay que leer `outgoingCard.faceUp`; en el mazo
+    exige `spreadStripRevealed`.
 18. **La zona inferior se oculta durante `isShuffling`.** La cima cambia cada
     ~100 ms; mostrarla produce ruido visual y decenas de anuncios
     `aria-live`.
@@ -450,13 +476,26 @@ hay que añadir la comprobación de `dragSource` en esa rama.
     los paneles viven dentro de `.spreads-screen`, hay que excluirlos de
     `onWheel`, `onPointerDown`, `onPointerMove` y `onPointerUp`; la capa
     externa con `pointer-events: none` evita tocar la lógica de gestos.
+20. **El giro intercambia datos en el canto.** `turnDeckOver` se aplica a 90°
+    y el stack salta a -90° sin transición; si se aplica en otro momento, se
+    ve la carta equivocada. `turnToken` invalida los temporizadores al
+    reiniciar.
+21. **El stack y la carta se mueven por separado.** Abajo mueve el stack
+    entero; derecha y la devolución mueven la cima con `startIncoming`;
+    mezclar ambos descubre la carta siguiente o deja la cima fuera de sitio.
+22. **`deckIndex` es de ejecución.** Se añade en `buildDeck`; el reset compara
+    el orden por ese índice. No va al JSON ni a la persistencia.
+23. **El reset superior derecho usa `restartGame` con los ids actuales** y
+    confirma solo si hay estado; no debe tocar las preferencias ni cambiar de
+    mazo/tirada.
 
 ## 12. Deuda conocida y horizonte
 
 - **Persistencia:** implementada en SPEC 15 con `tarot:settings:v1`. Guarda
   ids activos y visibilidad de franjas y descripciones; no guarda partida,
-  orden del mazo, zoom, scroll, puntero ni pestaña. SPEC 20 elimina
-  `defaultSpreadId`: el respaldo de tirada es `DEFAULT_SPREAD_ID` u onboarding.
+  orden ni orientaciones del mazo, historial de colocaciones, zoom, scroll,
+  puntero ni pestaña. SPEC 20 elimina `defaultSpreadId`: el respaldo de tirada
+  es `DEFAULT_SPREAD_ID` u onboarding.
 - **Administrador general:** SPEC 15 cubre mazos, tiradas, ajustes y
   persistencia. Quedan para SPEC 19 el CRUD de recursos y descripciones, el
   editor JSON y la gestión de imágenes; el README también describe tema,
@@ -468,8 +507,9 @@ hay que añadir la comprobación de `dragSource` en esa rama.
   iluminación progresiva, ondas y globo informativo; no están implementados.
   Solo existe el fixture `onboarding` (una carta y una posición) como respaldo
   offline y recurso de aprendizaje.
-- **Acciones de las otras esquinas:** solo la superior izquierda navega a la
-  tirada; el resto solo se ilumina.
+- **Acciones de las esquinas:** superior izquierda abre la tirada; superior
+  derecha restablece mazo y tirada; inferior izquierda gira el mazo; inferior
+  derecha abre el administrador.
 - **Información contextual:** SPEC 17 implementa la zona inferior de carta y
   la superior de posición. Queda pendiente mostrar la descripción del mazo
   cuando la carta está boca abajo, y editar descripciones desde el

@@ -5,6 +5,10 @@
 > **Fecha:** 2026-09-26
 > **Objetivo:** Añadir la pantalla de tiradas —a la que se llega con el gesto de esquina superior izquierda desde la pantalla del mazo— que muestra la tirada activa, sus posiciones y las cartas colocadas con su orientación, con zoom y scroll estilo mapa y un botón que vuelve a la pantalla del mazo.
 
+> **Nota (SPEC 26):** la esquina superior izquierda sigue abriendo tiradas;
+> la inferior izquierda gira el mazo, la superior derecha restablece y la
+> inferior derecha sigue siendo el administrador.
+
 ## Por qué existe este spec
 
 La pantalla completa de la tirada fue diferida como «pantalla completa de la tirada (zoom, scroll)» en SPEC 03 y SPEC 04. Es la primera vez que existen dos pantallas: introduce el estado de pantalla activa y la primera acción de esquina del modelo de dirección de SPEC 04 (superior izquierda = pantalla anterior, según el README). El puntero del README en esta pantalla (arriba al centro, gesto de esquina para volver) se difiere a un spec propio: aquí se vuelve solo con un botón, para mantener el alcance contenido.

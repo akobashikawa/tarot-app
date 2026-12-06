@@ -5,6 +5,10 @@
 > **Fecha:** 2026-09-26
 > **Objetivo:** Construir el mazo de 78 cartas y los dos gestos horizontales sobre la pantalla de SPEC 01: deslizar a la izquierda avanza a la siguiente carta (que sale con el dorso) y deslizar a la derecha voltea la carta entre dorso y cara con animación 3D.
 
+> **Nota (SPEC 26):** izquierda y derecha conservan la orientación de cada
+> carta; el mazo ya no tiene un modo global de caras/dorsos y la derecha
+> entra desde la izquierda.
+
 ## Por qué existe este spec
 
 SPEC 01 dejó la carta como fondo estático. Este spec introduce el mazo como estructura de datos y la mecánica central de la pantalla del mazo del `README.md`: los deslizamientos horizontales. Conviene validarla antes de los gestos verticales (tirada) y el barajado, que se apoyan sobre el mismo modelo.

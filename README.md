@@ -15,14 +15,14 @@ Baraja de tarot virtual.
 - El puntero es un icono que flota discretamente en una posición determinada y es el que se arrastra para hacer los gestos, volviendo a su posición al ser soltado.
 - Cuando el puntero se arrastra hacia las esquinas, se visualizan iconos que permiten acceder a otras zonas de la aplicación.
 	- En la esquina inferior derecha, para la administración.
-	- En la esquina superior derecha, para más información contextual.
-	- En la esquina inferior izquierda, escape, volver un paso atrás.
-	- En la esquina superior izquierda, volver a la pantalla anterior (o si se está en la del mazo pasar a la de la tirada).
+	- En la esquina superior derecha, para restablecer el mazo y la tirada actuales; pide confirmación si hay algo que perder.
+	- En la esquina inferior izquierda, para dar la vuelta al mazo: invierte el orden y voltea cada carta.
+	- En la esquina superior izquierda, para pasar a la pantalla de la tirada.
 	- La visualización previa del icono ayuda a asegurar la opción deseada.
 - Gestos
-	- Las cartas se deslizan siguiendo el movimiento del puntero, iluminando el borde del lado hacia el que se dirigen, entonces se pueden soltarlo para completar el gesto.
+	- En los gestos que sacan la cima (izquierda y arriba), las cartas se deslizan siguiendo el movimiento del puntero, iluminando el borde del lado hacia el que se dirigen, entonces se pueden soltarlo para completar el gesto. En el gesto derecha la cima no se mueve: al soltar aparece desde la izquierda la carta del fondo.
 	- Si el puntero cambia de dirección hacia una esquina, la iluminación del borde se apaga, la carta vuelve a su posición neutral y se muestra el icono hacia el que dirige, entonces puede soltarlo para completar el gesto.
-	- Si el puntero cambia de dirección hacia un borde, la carta se desliza para volver a acompañar al puntero, y la iluminación del borde se enciende, entonces puede soltarlo para completar el gesto.
+	- Si el puntero cambia de dirección hacia un borde, la carta se desliza para volver a acompañar al puntero (salvo en el gesto derecha), y la iluminación del borde se enciende, entonces puede soltarlo para completar el gesto.
 - Cuando pasa mucho tiempo sin moverse, el aspecto del puntero empieza a cambiar
 	- Primero empieza a iluminarse
 	- Luego empieza a emitir ondas sutiles
@@ -32,13 +32,13 @@ Baraja de tarot virtual.
 - Se ve el diseño del dorso de la carta que está encima del mazo activo.
 	- El mazo activo por default por HTTP son las 78 cartas pero podría luego configurarse para que sea un subconjunto (arcanos mayores, arcanos menores, personalizados).
 - El mazo se manipula mediante gestos, arrastrando la carta o el puntero.
-	- Si el usuario desliza la carta a la izquierda, ésta pasa al fondo del mazo y la siguiente pasa a ocupar la cima.
-	- Si el usuario desliza la carta a la derecha, la carta del fondo del mazo pasa a ocupar la cima.
-	- Si el usuario desliza la carta hacia arriba, se coloca en la siguiente posición de la tirada activa. La siguiente carta pasa a ocupar la cima del mazo.
-	- Si el usuario desliza el puntero hacia abajo, el mazo alterna entre mostrar las caras y los dorsos de sus cartas. Las cartas ya colocadas en la tirada no cambian.
-	- Un doble toque sobre la carta muestra su cara; otro doble toque, su dorso.
+	- Si el usuario desliza la carta o el puntero a la izquierda, la cima pasa al fondo del mazo y la siguiente ocupa la cima; cada carta conserva su orientación.
+	- Si desliza a la derecha, la carta del fondo entra desde la izquierda y ocupa la cima; la cima anterior queda debajo, no se mueve y no se voltea.
+	- Si desliza hacia arriba, la cima se coloca en la siguiente posición de la tirada activa con su orientación; la nueva cima trae la suya.
+	- Si desliza hacia abajo pasado el umbral, la última carta colocada vuelve al tope con la orientación que tenía en la tirada; repetir devuelve la anterior. La posición queda vacía y disponible.
+	- Un doble toque sobre la carta la voltea; la orientación persiste al navegar y al barajar.
 	- La franja de tirada arranca oculta; un tap simple en el puntero la muestra u oculta. Si la cima está boca arriba, el mismo tap muestra u oculta su descripción. Un doble toque sobre la franja visible abre la pantalla de la tirada.
-	- Si el usuario mantiene pulsado el puntero, un círculo a su alrededor crece durante 2 segundos hasta completarse y titilar: si lo suelta sin mover no ocurre nada, pero si lo mueve en cualquier dirección la carta de la cima va cambiando en vivo hasta que lo suelta y el mazo queda barajado.
+	- Si el usuario mantiene pulsado el puntero, un círculo a su alrededor crece durante 2 segundos hasta completarse y titilar: si lo suelta sin mover no ocurre nada, pero si lo mueve en cualquier dirección la carta de la cima va cambiando en vivo hasta que lo suelta y el mazo queda barajado; cada carta conserva su orientación.
 - Puntero
 	- El puntero flota en el centro de la pantalla.
 - Información contextual
@@ -53,7 +53,7 @@ Baraja de tarot virtual.
 - Se puede hacer zoom in / zoom out y scroll.
 - Puntero
   - Un toque simple sobre una posición la lleva al frente (la desactiva si ya lo estaba), para que su carta quede visible cuando tiene otra encima. Un doble toque, tras colocar o voltear la carta, también la lleva al frente.
-  - Un doble toque sobre una posición vacía trae la carta de la cima del mazo tal como se estaba viendo, y la siguiente pasa a ocupar la cima. Un doble toque sobre una carta colocada la voltea, alternando dorso y cara.
+  - Un doble toque sobre una posición vacía trae la carta de la cima del mazo tal como se estaba viendo, y la siguiente pasa a ocupar la cima con su propia orientación. Un doble toque sobre una carta colocada la voltea, alternando dorso y cara; esa orientación persiste y, si la carta vuelve al mazo, se conserva.
   - Un botón permite pasar a la pantalla del mazo.
 - Información contextual
   - Un tap simple sobre el fondo vacío oculta o muestra de golpe las descripciones y la franja de tirada. La tecla `F` hace lo mismo, mostrando la franja y las descripciones posibles si aún no se revelaron.
@@ -70,7 +70,8 @@ Baraja de tarot virtual.
 	- **Tiradas:** lista las tiradas con número de posiciones y distintivo `ACTIVA`; por HTTP incluye `celtic-cross` y las variantes `three-cards-*`; muestra su JSON; «Usar esta tirada» la activa y reinicia mazo y tirada; «Cargar por id» carga `spreads/<id>.json`, la registra y la selecciona sin activarla.
 	- **Ajustes:** muestra u oculta la franja de debug, la franja de tirada y las dos zonas de descripción; informa si `localStorage` no está disponible; permite restaurar los valores por defecto con confirmación (mazo `rws` y tirada `celtic-cross` por HTTP; mazo y tirada `onboarding` por `file://`, franja de debug oculta, franja de tirada disponible y descripciones visibles y partida reiniciada).
 - Cambiar de mazo o de tirada pide confirmación solo si hay cartas colocadas; cancelar no modifica nada.
-- Las preferencias se guardan en `localStorage` con la clave `tarot:settings:v1`: mazo activo, tirada activa, visibilidad de la franja de debug, franja de tirada y descripciones. No se persisten las cartas colocadas, el orden del mazo, el zoom, el scroll, la posición del puntero ni la pestaña del administrador.
+- La esquina superior derecha restablece el mazo y la tirada actuales (orden original, dorsos y tirada vacía) sin tocar el mazo/tirada activos ni las preferencias; pide confirmación si hay cartas colocadas, cartas volteadas u orden alterado. No es lo mismo que «Restaurar valores por defecto», que también restaura los ajustes.
+- Las preferencias se guardan en `localStorage` con la clave `tarot:settings:v1`: mazo activo, tirada activa, visibilidad de la franja de debug, franja de tirada y descripciones. No se persisten las cartas colocadas, el orden ni las orientaciones del mazo, el historial de colocaciones, el zoom, el scroll, la posición del puntero ni la pestaña del administrador.
 - El botón de volver regresa a la pantalla desde la que se abrió el administrador y muestra «← Mazo» o «← Tiradas».
 - Pendiente para SPEC 19 y posteriores: crear, copiar, editar, borrar, importar y exportar mazos, tiradas y sus descripciones; editor JSON; gestión de imágenes; mazo por defecto configurable; tema, animaciones, sonido, aspecto y liberación del puntero; disposición inicial de las ventanas flotantes.
 

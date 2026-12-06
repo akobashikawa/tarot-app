@@ -5,6 +5,9 @@
 > **Fecha:** 2026-09-26
 > **Objetivo:** Reasignar los gestos del mazo según el README actualizado —derecha trae la carta del fondo del mazo a la cima y abajo alterna el volteo de la carta— e introducir la iluminación de bordes y cuadrantes de esquina como vista previa de los gestos.
 
+> **Nota (SPEC 26):** el gesto abajo ya no alterna el volteo; devuelve la
+> última carta colocada. La iluminación de bordes y cuadrantes se mantiene.
+
 ## Por qué existe este spec
 
 El `README.md` cambió la asignación de los gestos: derecha pasa de «mostrar la cara» a «traer la carta del fondo a la cima» (navegación hacia atrás), y abajo pasa de «colocar boca arriba en la tirada» a «mostrar la cara». Además, la iluminación de bordes —diferida en SPEC 02/03— es la pista visual que guía los gestos, y los cuadrantes de esquina preparan el terreno para las acciones de esquina (spec propio). Conviene hacer los tres cambios juntos: comparten el mismo modelo de dirección.
