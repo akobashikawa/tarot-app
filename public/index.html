@@ -65,6 +65,17 @@
       height: min(100dvh, calc(100vw * 13 / 8));
     }
 
+    /* Giro del mazo (SPEC 26): rotateY de página con intercambio en el canto.
+       La transición solo existe mientras se gira; el desplazamiento del
+       preview inferior izquierdo sigue al puntero sin transición. */
+    .stack.turning {
+      transition: transform 0.2s ease;
+    }
+
+    .stack.turning.no-transition {
+      transition: none;
+    }
+
     /* Contenedor 3D de cada carta de la pila, apiladas en orden del DOM:
        la cima se pinta encima de la carta siguiente. */
     .card {
@@ -1177,7 +1188,10 @@
     <!-- Pila del mazo: la carta siguiente debajo y la cima encima.
          El dorso de la siguiente se asoma cuando la cima acompaña
          al puntero hacia la izquierda; en reposo queda oculta. -->
-    <div class="stack" :class="{ 'fit-contain': currentDeck.imageFit === 'contain' }">
+    <div
+      class="stack"
+      :class="{ 'fit-contain': currentDeck.imageFit === 'contain', turning: isTurningDeck, 'no-transition': stackNoTransition }"
+      :style="{ transform: stackTransform }">
       <!-- Carta que asoma debajo de la cima: la siguiente del mazo en reposo
            y durante el arrastre, y la nueva cima mientras la saliente se
            desliza fuera (SPEC 14). En modo caras muestra su cara. -->
@@ -2252,6 +2266,10 @@
         const bringBottomToTop = () => {
           if (deck.value.length) deck.value.unshift(deck.value.pop());
         };
+        const turnDeckOver = () => {
+          deck.value.reverse();
+          deck.value.forEach((card) => { card.faceUp = !card.faceUp; });
+        };
 
         // Barajado por presión larga (SPEC 05): la dimensión temporal de
         // los gestos. Conteando = pulsado: el círculo crece del diámetro
@@ -2856,6 +2874,12 @@
         // aparece desde la izquierda y se posa sobre la anterior
         const isIncoming = ref(false);
         const incomingOffset = ref(0);
+        // Giro del mazo (SPEC 26): rotateY de página con el intercambio de
+        // datos en el canto. Efímero y bloqueante mientras dura.
+        const isTurningDeck = ref(false);
+        const turnAngle = ref(0);
+        const stackNoTransition = ref(false);
+        let turnToken = 0;
         // Carta de la cima que sale de pantalla: mientras sale, la cara de
         // la saliente renderiza esta carta (la que se estaba viendo) y no
         // la nueva cima (SPEC 12: el estado usa cartas completas)
@@ -3018,6 +3042,10 @@
           isExiting.value = false;
           isIncoming.value = false;
           incomingOffset.value = 0;
+          turnToken++;
+          isTurningDeck.value = false;
+          turnAngle.value = 0;
+          stackNoTransition.value = false;
           exitOffset.value = { x: 0, y: 0 };
           outgoingCard.value = null;
           nextTick(() => {
@@ -3203,7 +3231,7 @@
         const activateDeck = (deckDefinition) => {
           const isSpreadEmpty = spread.value.positions.every((position) => position.card === null);
           const isGestureInProgress = isDragging.value || isCounting.value || isArmed.value ||
-            isShuffling.value || isExiting.value || isIncoming.value;
+            isShuffling.value || isExiting.value || isIncoming.value || isTurningDeck.value;
           if (!isSpreadEmpty || isGestureInProgress) return false;
           currentDeckId.value = deckDefinition.id;
           deck.value = buildDeck(currentDeck.value);
@@ -3218,7 +3246,7 @@
         const activateSpread = (spreadDefinition) => {
           const isSpreadEmpty = spread.value.positions.every((position) => position.card === null);
           const isGestureInProgress = isDragging.value || isCounting.value || isArmed.value ||
-            isShuffling.value || isExiting.value || isIncoming.value;
+            isShuffling.value || isExiting.value || isIncoming.value || isTurningDeck.value;
           if (!isSpreadEmpty || isGestureInProgress) return false;
           changeSpread(spreadDefinition.id);
           return true;
@@ -3470,6 +3498,45 @@
           return (gesture && gesture.kind === 'corner' && gesture.strength >= 1) ? gesture.corner : null;
         });
 
+        // Transform del stack (SPEC 26): el gesto inferior izquierdo lo
+        // desplaza con el puntero sin voltear ni descubrir la siguiente;
+        // durante el giro rota en Y alrededor del canto.
+        const stackTransform = computed(() => {
+          if (isTurningDeck.value) return `rotateY(${turnAngle.value}deg)`;
+          const gesture = direction.value;
+          if (gesture && gesture.kind === 'corner' && gesture.corner === 'bottom-left') {
+            return `translate(${pointerX.value * 0.25}px, ${pointerY.value * 0.25}px)`;
+          }
+          return 'translate(0, 0)';
+        });
+
+        // Giro del mazo (SPEC 26): gira hasta el canto, intercambia los datos
+        // en ese punto y vuelve desde el canto opuesto. Las cartas no quedan
+        // de cabeza porque el giro es alrededor del eje vertical.
+        const turnDeck = () => {
+          if (isTurningDeck.value || isExiting.value || isIncoming.value || isShuffling.value) return;
+          const token = ++turnToken;
+          isTurningDeck.value = true;
+          stackNoTransition.value = false;
+          turnAngle.value = 90;
+          setTimeout(() => {
+            if (token !== turnToken) return;
+            turnDeckOver();
+            stackNoTransition.value = true;
+            turnAngle.value = -90;
+            setTimeout(() => {
+              if (token !== turnToken) return;
+              stackNoTransition.value = false;
+              turnAngle.value = 0;
+              setTimeout(() => {
+                if (token !== turnToken) return;
+                isTurningDeck.value = false;
+                turnAngle.value = 0;
+              }, 200);
+            }, 20);
+          }, 200);
+        };
+
         // Visibilidad de la franja (SPEC 25): arranca oculta y se revela con
         // el tap del puntero; la preferencia y el modo enfoque siguen mandando.
         const showSpreadStripVisible = computed(() =>
@@ -3510,8 +3577,9 @@
         // en la cima, voltearla. La orientación es la de la propia carta y
         // persiste al navegar (SPEC 14/26)
         const applyDeckDoubleTap = (target) => {
-          // Durante la salida, la entrada o el barajado no hay pantalla estable
-          if (isExiting.value || isIncoming.value || isShuffling.value) return;
+          // Durante la salida, la entrada, el giro o el barajado no hay
+          // pantalla estable
+          if (isExiting.value || isIncoming.value || isTurningDeck.value || isShuffling.value) return;
           if (target === 'strip') {
             activeScreen.value = 'spreads';
             return;
@@ -3532,7 +3600,7 @@
           // volteo de la carta: un doble toque sobre el puntero sigue
           // volteando; un toque simple alterna el revelado tras ~300 ms.
           if (target === 'pointer') {
-            if (isExiting.value || isIncoming.value || isShuffling.value) return;
+            if (isExiting.value || isIncoming.value || isTurningDeck.value || isShuffling.value) return;
             if (pendingDeckTap.value === 'pointer') {
               clearPendingDeckTap();
               applyDeckDoubleTap('card');
@@ -3679,7 +3747,7 @@
           const dragOptions = {
             listeners: {
               start(event) {
-                if (isDragging.value || isIncoming.value) return; // otro arrastre o entrada en curso
+                if (isDragging.value || isIncoming.value || isTurningDeck.value) return; // otra animación o arrastre en curso
                 dragSource.value = event.target === pointerRef.value ? 'pointer' : 'card';
                 isDragging.value = true;
               },
@@ -3743,9 +3811,9 @@
                   shuffle(deck.value); // el orden real del mazo restante
                 }
 
-                // Mientras la cima sale o la carta del fondo entra, se ignoran
-                // los gestos (dura lo que la animación)
-                if (isExiting.value || isIncoming.value) {
+                // Mientras la cima sale, la carta del fondo entra o el mazo
+                // gira, se ignoran los gestos (dura lo que la animación)
+                if (isExiting.value || isIncoming.value || isTurningDeck.value) {
                   isDragging.value = false;
                   pointerX.value = 0;
                   pointerY.value = 0;
@@ -3760,6 +3828,8 @@
                   activeScreen.value = 'spreads';
                 } else if (corner === 'bottom-right') {
                   openAdmin();
+                } else if (corner === 'bottom-left') {
+                  turnDeck();
                 }
                 if (side === 'top' && activePosition.value && deck.value.length > 0) {
                   // Gesto arriba: la cima se coloca en la posición activa
@@ -3831,6 +3901,9 @@
           pointerRef,
           cardRef,
           stripRef,
+          isTurningDeck,
+          stackNoTransition,
+          stackTransform,
           pointerX,
           pointerY,
           isDragging,
