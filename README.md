@@ -72,3 +72,4 @@ Baraja de tarot virtual.
 - Vue 3 e Interact.js vía CDN; la app requiere conexión a internet.
 - Las preferencias del administrador se guardan en `localStorage` (clave `tarot:settings:v1`); la partida en curso, el zoom, el scroll y la pestaña abierta no se persisten.
 - Los datos de producto viven en `public/decks/` y `public/spreads/`. Solo el onboarding queda incrustado como islas JSON (`onboarding`: mazo de una carta `VIRTUAL TAROT` y tirada de una posición `QUIEN SOY`) para permitir el arranque por `file://` sin red.
+- Los mazos pueden declarar `imageFit: "contain"` para mostrar el arte de las caras completo dentro de la carta 8:13; sin ese campo se usa `cover`, que llena y recorta. El dorso siempre usa `cover`. Marsella usa `contain` para las caras.

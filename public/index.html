@@ -75,6 +75,24 @@
       pointer-events: none;
     }
 
+    /* Ajuste por mazo (`imageFit: "contain"`): muestra la imagen de la cara
+       completa dentro de la carta 8:13 y deja bandas laterales con el fondo
+       de la cara. Sin la clase, se conserva `cover` (SPEC 01). */
+    .fit-contain .card-image {
+      object-fit: contain;
+      /* El fondo heredado (beige en la cara) cubre las bandas laterales y
+         el texto de respaldo que queda detrás. */
+      background: inherit;
+    }
+
+    /* El dorso es decorativo: aunque el mazo pida `contain` para las caras,
+       el reverso se dibuja con `cover` para llenar la carta. */
+    .fit-contain .back .card-image,
+    .fit-contain .mini-card:not(.face-up) > .card-image {
+      object-fit: cover;
+      background: none;
+    }
+
     /* Las dos caras ocupan la carta completa y cada una se oculta al girar */
     .card .back,
     .card .face {
@@ -984,7 +1002,7 @@
     <!-- Pila del mazo: la carta siguiente debajo y la cima encima.
          El dorso de la siguiente se asoma cuando la cima acompaña
          al puntero hacia la izquierda; en reposo queda oculta. -->
-    <div class="stack">
+    <div class="stack" :class="{ 'fit-contain': currentDeck.imageFit === 'contain' }">
       <!-- Carta que asoma debajo de la cima: la siguiente del mazo en reposo
            y durante el arrastre, y la nueva cima mientras la saliente se
            desliza fuera (SPEC 14). En modo caras muestra su cara. -->
@@ -1050,7 +1068,11 @@
          tirada es absoluta (centrada en la franja) y la de cada posición
          relativa a ella, en anchos de hueco. Se oculta desde Ajustes
          (SPEC 15) y, al no existir, deja de bloquear gestos en esa banda. -->
-    <div v-if="showSpreadStrip" ref="stripRef" class="spread-strip" :class="{ 'compact': isStripCompact }">
+    <div
+      v-if="showSpreadStrip"
+      ref="stripRef"
+      class="spread-strip"
+      :class="{ 'compact': isStripCompact, 'fit-contain': currentDeck.imageFit === 'contain' }">
       <div class="spread-view" :style="stripViewStyle">
         <!-- Cada hueco se coloca según su ubicación relativa a la tirada;
              el de la posición activa (primera sin carta) queda resaltado -->
@@ -1129,6 +1151,7 @@
            geometría de hit-test) y el tapete caería fuera de él -->
       <div
         class="spreads-screen"
+        :class="{ 'fit-contain': currentDeck.imageFit === 'contain' }"
         v-show="activeScreen === 'spreads'"
         @wheel="onWheel"
         @pointerdown="onPointerDown"
@@ -1469,6 +1492,11 @@
     const isSimpleFileName = (value) =>
       isNonEmptyString(value) && !value.includes('/') && !value.includes('\\') && !value.includes('..');
 
+    // Ajuste de las imágenes de carta dentro de la caja 8:13. `cover` es el
+    // valor histórico (llena y recorta); `contain` muestra la imagen completa
+    // y deja bandas laterales. Es una propiedad del mazo, no de cada carta.
+    const DECK_IMAGE_FIT_VALUES = ['cover', 'contain'];
+
     // Valida el contrato de mazo y devuelve la lista de errores (vacía si
     // es válido). `expectedId` exige que el id coincida con la carpeta de
     // la que se cargó el mazo. No normaliza ni completa datos: solo
@@ -1491,6 +1519,9 @@
       }
       if (deck.backImage !== undefined && !isSimpleFileName(deck.backImage)) {
         errors.push('backImage debe ser un nombre de archivo simple');
+      }
+      if (deck.imageFit !== undefined && !DECK_IMAGE_FIT_VALUES.includes(deck.imageFit)) {
+        errors.push('imageFit debe ser "cover" o "contain"');
       }
       if (!Array.isArray(deck.cards) || deck.cards.length === 0) {
         errors.push('cards debe ser un array no vacío');
@@ -3353,6 +3384,7 @@
           loadSpreadById,
           availableDecks,
           currentDeckId,
+          currentDeck,
           selectedDeckId,
           selectedDeckJson,
           selectDeck,
