@@ -67,13 +67,18 @@
 
     /* Giro del mazo (SPEC 26): rotateY de página con intercambio en el canto.
        La transición solo existe mientras se gira; el desplazamiento del
-       preview inferior izquierdo sigue al puntero sin transición. */
+       preview inferior izquierdo sigue al puntero sin transición. Al soltar
+       un gesto, .settling devuelve el stack a su sitio con suavidad. */
     .stack.turning {
       transition: transform 0.2s ease;
     }
 
     .stack.turning.no-transition {
       transition: none;
+    }
+
+    .stack.settling {
+      transition: transform 0.2s ease;
     }
 
     /* Contenedor 3D de cada carta de la pila, apiladas en orden del DOM:
@@ -1190,7 +1195,7 @@
          al puntero hacia la izquierda; en reposo queda oculta. -->
     <div
       class="stack"
-      :class="{ 'fit-contain': currentDeck.imageFit === 'contain', turning: isTurningDeck, 'no-transition': stackNoTransition }"
+      :class="{ 'fit-contain': currentDeck.imageFit === 'contain', turning: isTurningDeck, 'no-transition': stackNoTransition, settling: !isDragging && !isTurningDeck }"
       :style="{ transform: stackTransform }">
       <!-- Carta que asoma debajo de la cima: la siguiente del mazo en reposo
            y durante el arrastre, y la nueva cima mientras la saliente se
@@ -2650,8 +2655,18 @@
         const selectedPosition = ref(null);
 
         // Historial efímero de posiciones colocadas, en orden (SPEC 26).
-        // Arriba coloca; el paso 4 hará que abajo devuelva la última.
+        // Arriba coloca; abajo devuelve la última.
         const placementHistory = [];
+        const returnLastPlaced = () => {
+          while (placementHistory.length) {
+            const position = placementHistory.pop();
+            if (!position || !position.card) continue;
+            const card = { ...position.card };
+            position.card = null;
+            return card;
+          }
+          return null;
+        };
 
         // Acción del doble toque sobre la posición tocada: en vacío coloca
         // la cima del mazo y en ocupado voltea la carta
@@ -2873,7 +2888,9 @@
         // Entrada de la carta del fondo en el gesto derecha: la nueva cima
         // aparece desde la izquierda y se posa sobre la anterior
         const isIncoming = ref(false);
-        const incomingOffset = ref(0);
+        const incomingOffset = ref({ x: 0, y: 0 });
+        let exitFallbackTimer = null;
+        let incomingFallbackTimer = null;
         // Giro del mazo (SPEC 26): rotateY de página con el intercambio de
         // datos en el canto. Efímero y bloqueante mientras dura.
         const isTurningDeck = ref(false);
@@ -3039,9 +3056,13 @@
           // La cima sale de pantalla solo si había una animación en curso;
           // se recoloca sin transición antes de mostrar la tirada nueva
           noTransition.value = true;
+          clearTimeout(exitFallbackTimer);
+          clearTimeout(incomingFallbackTimer);
+          exitFallbackTimer = null;
+          incomingFallbackTimer = null;
           isExiting.value = false;
           isIncoming.value = false;
-          incomingOffset.value = 0;
+          incomingOffset.value = { x: 0, y: 0 };
           turnToken++;
           isTurningDeck.value = false;
           turnAngle.value = 0;
@@ -3405,39 +3426,79 @@
         // esquina queda neutra; al completar un gesto, sigue su camino
         // hacia afuera de la pantalla; en reposo, 0 (centrada)
         const slideX = computed(() => {
-          if (isIncoming.value) return incomingOffset.value;
+          if (isIncoming.value) return incomingOffset.value.x;
           if (isExiting.value) return exitOffset.value.x;
           const gesture = direction.value;
           return (gesture && gesture.kind === 'cardinal' && (gesture.side === 'left' || gesture.side === 'right'))
             ? pointerX.value : 0;
         });
         const slideY = computed(() => {
+          if (isIncoming.value) return incomingOffset.value.y;
           if (isExiting.value) return exitOffset.value.y;
           const gesture = direction.value;
-          return (gesture && gesture.kind === 'cardinal' && (gesture.side === 'top' || gesture.side === 'bottom'))
+          return (gesture && gesture.kind === 'cardinal' && gesture.side === 'top')
             ? pointerY.value : 0;
         });
 
-        // Cuando la cima termina de salir de pantalla, se recoloca en el
-        // centro sin transición (es invisible: está fuera de pantalla) para
-        // quedar al servicio de la nueva cima. Cuando termina de entrar la
-        // carta del fondo, se limpia el estado de entrada.
-        const onTransitionEnd = (event) => {
-          if (event.propertyName !== 'transform') return;
-          if (isIncoming.value) {
-            isIncoming.value = false;
-            incomingOffset.value = 0;
-            return;
-          }
+        // Cierre de la salida y de la entrada. Además del transitionend, un
+        // temporizador de respaldo evita que la app quede bloqueada si el
+        // navegador no dispara la transición (pestaña en segundo plano, etc.).
+        const finishExit = () => {
+          clearTimeout(exitFallbackTimer);
+          exitFallbackTimer = null;
           if (!isExiting.value) return;
           noTransition.value = true;
           isExiting.value = false; // deslizamiento vuelve a 0: recolocada al centro
           nextTick(() => {
             // Fuerza el recálculo de estilos con la transición desactivada
             // para que el regreso al centro no se anime, y luego reactívala
-            void cardRef.value.offsetHeight;
+            if (cardRef.value) void cardRef.value.offsetHeight;
             noTransition.value = false;
           });
+        };
+        const startExit = (offset) => {
+          clearTimeout(exitFallbackTimer);
+          isExiting.value = true;
+          exitOffset.value = offset;
+          exitFallbackTimer = setTimeout(finishExit, 650);
+        };
+        const finishIncoming = () => {
+          clearTimeout(incomingFallbackTimer);
+          incomingFallbackTimer = null;
+          if (!isIncoming.value) return;
+          isIncoming.value = false;
+          incomingOffset.value = { x: 0, y: 0 };
+        };
+        const startIncoming = (offset) => {
+          clearTimeout(incomingFallbackTimer);
+          isIncoming.value = true;
+          noTransition.value = true;
+          incomingOffset.value = offset;
+          nextTick(() => {
+            if (cardRef.value) void cardRef.value.offsetHeight;
+            // Dejar pintar la posición fuera de pantalla antes de activar la
+            // transición: si se cambia en el mismo frame, la carta aparece en
+            // el centro sin animarse.
+            setTimeout(() => {
+              noTransition.value = false;
+              incomingOffset.value = { x: 0, y: 0 };
+            }, 20);
+          });
+          incomingFallbackTimer = setTimeout(finishIncoming, 700);
+        };
+
+        // Cuando la cima termina de salir de pantalla, se recoloca en el
+        // centro sin transición (es invisible: está fuera de pantalla) para
+        // quedar al servicio de la nueva cima. Cuando termina de entrar la
+        // carta del fondo o la devuelta, se limpia el estado de entrada.
+        const onTransitionEnd = (event) => {
+          if (event.propertyName !== 'transform') return;
+          if (isIncoming.value) {
+            finishIncoming();
+            return;
+          }
+          if (!isExiting.value) return;
+          finishExit();
         };
 
         // Tamaño real de la carta y umbrales de los gestos: horizontal
@@ -3506,6 +3567,9 @@
           const gesture = direction.value;
           if (gesture && gesture.kind === 'corner' && gesture.corner === 'bottom-left') {
             return `translate(${pointerX.value * 0.25}px, ${pointerY.value * 0.25}px)`;
+          }
+          if (gesture && gesture.kind === 'cardinal' && gesture.side === 'bottom') {
+            return `translate(0, ${pointerY.value * 0.25}px)`;
           }
           return 'translate(0, 0)';
         });
@@ -3845,8 +3909,7 @@
                   const placedPosition = activePosition.value;
                   placedPosition.card = { ...deck.value.shift() };
                   placementHistory.push(placedPosition);
-                  isExiting.value = true;
-                  exitOffset.value = { x: 0, y: -(window.innerHeight + cardHeight.value) };
+                  startExit({ x: 0, y: -(window.innerHeight + cardHeight.value) });
                 } else if (side === 'left' && deck.value.length > 0) {
                   // Gesto izquierda: la cima pasa al fondo del mazo y la
                   // siguiente ocupa la cima con su propia orientación; la
@@ -3854,32 +3917,24 @@
                   // izquierda. Con el mazo agotado no hay carta que avanzar
                   outgoingCard.value = deck.value[0]; // la carta que se avanza
                   sendTopToBottom();
-                  isExiting.value = true;
-                  exitOffset.value = { x: -(window.innerWidth + cardWidth.value), y: 0 };
+                  startExit({ x: -(window.innerWidth + cardWidth.value), y: 0 });
                 } else if (side === 'right' && deck.value.length > 0) {
                   // Gesto derecha: la carta del fondo entra desde la izquierda
                   // y se posa en la cima; la cima anterior queda debajo, sin
                   // salir de pantalla. La carta entra con su propia
                   // orientación, sin voltearla (SPEC 26).
-                  isIncoming.value = true;
-                  noTransition.value = true;
-                  incomingOffset.value = -(window.innerWidth + cardWidth.value);
                   bringBottomToTop();
-                  nextTick(() => {
-                    if (cardRef.value) void cardRef.value.offsetHeight;
-                    // Dejar pintar la posición fuera de pantalla antes de
-                    // activar la transición: si se cambia en el mismo frame,
-                    // la carta aparece en el centro sin animarse.
-                    setTimeout(() => {
-                      noTransition.value = false;
-                      incomingOffset.value = 0;
-                    }, 20);
-                  });
+                  startIncoming({ x: -(window.innerWidth + cardWidth.value), y: 0 });
                 } else if (side === 'bottom') {
-                  // Paso 1: la orientación es por carta. El giro del mazo
-                  // (abajo-izquierda) y la devolución (abajo) llegan en los
-                  // pasos 3 y 4; temporalmente, el gesto abajo voltea la cima.
-                  flipTopCard();
+                  // Gesto abajo: devuelve la última carta colocada (LIFO) al
+                  // tope, con su orientación. La cima anterior queda debajo;
+                  // el stack baja durante el arrastre y la carta entra desde
+                  // arriba (SPEC 26).
+                  const returnedCard = returnLastPlaced();
+                  if (returnedCard) {
+                    deck.value.unshift(returnedCard);
+                    startIncoming({ x: 0, y: -(window.innerHeight + cardHeight.value) });
+                  }
                 }
                 // En cualquier caso, el puntero vuelve a su posición de
                 // reposo, el origen de coordenadas (0, 0).
