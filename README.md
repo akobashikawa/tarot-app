@@ -43,6 +43,7 @@ Baraja de tarot virtual.
 	- El puntero flota en el centro de la pantalla.
 - Información contextual
 	- Cuando se muestra la carta boca arriba, una zona inferior muestra su nombre y su significado.
+	- Si la carta tiene varias lecturas, la cabecera muestra una flecha `‹` y otra `›` con la etiqueta de la lectura anterior y siguiente; el título de la carta queda centrado.
 	- Durante el barajado la zona inferior se oculta para no cambiar con cada carta.
 	- Con el dorso visible no se muestra descripción; mostrar la del mazo usado queda pendiente para un spec posterior.
 
@@ -55,7 +56,8 @@ Baraja de tarot virtual.
   - Un botón permite pasar a la pantalla del mazo.
 - Información contextual
   - Al seleccionar una posición, una zona superior muestra su número, nombre y descripción, aunque el hueco esté vacío o la carta esté boca abajo.
-  - Si la posición seleccionada tiene una carta boca arriba, una zona inferior muestra su nombre y su significado.
+  - Si hay lectura alternativa, la cabecera muestra flechas `‹` y `›` con las etiquetas de las lecturas anterior y siguiente.
+  - Si la posición seleccionada tiene una carta boca arriba, una zona inferior muestra su nombre y su significado; si la carta tiene varias lecturas, se recorren con el mismo control.
   - Sin selección no se muestra ninguna de las dos zonas.
   - Ambas zonas se pueden ocultar por separado desde el administrador.
 
