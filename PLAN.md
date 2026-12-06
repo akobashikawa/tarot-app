@@ -790,3 +790,35 @@ tap contextual y la tecla `F`, sin tocar las preferencias.
 - [x] El estado no se guarda en `localStorage`.
 - [x] `node --check`, `git diff --check` y `specs/.spec-config.yml` sin cambios.
 - [x] Por `file://` funcionan el tap del puntero y la tecla `F`.
+
+## SPEC 24 — Capas de UI y feedback de gesto
+
+> **Estado:** En verificación · cambios implementados
+> **Rama:** `spec-24-capas-feedback-gesto`
+> **Spec:** [`specs/24-capas-feedback-gesto.md`](specs/24-capas-feedback-gesto.md)
+> **Última actualización:** 2026-12-05
+
+### Objetivo
+
+Declarar una escala única de capas y situar el feedback de gesto (cuadrantes,
+semicírculos y puntero arrastrado) por encima de las descripciones, sin cambiar
+la detección ni las acciones de los gestos.
+
+### Cambios
+
+- [x] Añadir los tokens `--z-*` en `:root`.
+- [x] Sustituir los `z-index` literales de las capas globales.
+- [x] Quitar los `35` duplicados de `.card-description` y `.position-description`.
+- [x] Agrupar cuadrantes y semicírculos en `.gesture-feedback-layer`.
+- [x] Subir el puntero a la capa de feedback mientras se arrastra.
+- [x] Actualizar comentarios, SPEC 17, `AGENTS.md`, `KNOWLEDGE.md` y este PLAN.
+
+### Prueba manual
+
+- [ ] Cuadrantes inferior izquierdo y derecho visibles sobre la descripción.
+- [ ] Semicírculo inferior visible sobre la descripción.
+- [ ] Puntero visible durante el arrastre sobre la franja inferior.
+- [ ] Flechas, scroll y selección del panel funcionan tras soltar.
+- [ ] `top-left` abre tiradas y `bottom-right` abre el administrador.
+- [ ] Focus mode, «Ajustes» y pantalla de tiradas sin cambios.
+- [ ] Sin errores por HTTP ni por `file://`.
