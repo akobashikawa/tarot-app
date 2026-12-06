@@ -1240,54 +1240,58 @@
     <!-- Franja superior: vista reducida de la tirada activa, superpuesta a la
          carta (como la barra de debug inferior). La ubicación de la
          tirada es absoluta (centrada en la franja) y la de cada posición
-         relativa a ella, en anchos de hueco. Se oculta desde Ajustes
-         (SPEC 15) y, al no existir, deja de bloquear gestos en esa banda. -->
-    <div
-      v-if="showSpreadStrip && !overlaysHidden"
-      ref="stripRef"
-      class="spread-strip"
-      :class="{ 'compact': isStripCompact, 'fit-contain': currentDeck.imageFit === 'contain' }">
-      <div class="spread-view" :style="stripViewStyle">
-        <!-- Cada hueco se coloca según su ubicación relativa a la tirada;
-             el de la posición activa (primera sin carta) queda resaltado -->
-        <div
-          v-for="(position, index) in spread.positions"
-          :key="position.name"
-          class="slot"
-          :class="{ 'active': activePosition === position, 'crossed': isCrossedPosition(position) }"
-          :style="stripSlotStyle(position)">
-          <!-- Número de orden de la posición, centrado como fondo del hueco -->
-          <div class="number">{{ index + 1 }}</div>
-          <!-- Carta colocada: el dorso o la cara con su símbolo y nombre,
-               según la orientación con la que se colocó; cubre el número de
-               fondo y se gira si la posición es cruzada (SPEC 08) -->
+         relativa a ella, en anchos de hueco. Vista previa (SPEC 25): no
+         existe en reposo; aparece solo mientras se arma el gesto de
+         esquina superior izquierda, que abre la pantalla de tirada. La
+         preferencia de Ajustes y el modo enfoque siguen mandando. -->
+    <transition name="fade">
+      <div
+        v-if="showSpreadStripPreview"
+        ref="stripRef"
+        class="spread-strip"
+        :class="{ 'compact': isStripCompact, 'fit-contain': currentDeck.imageFit === 'contain' }">
+        <div class="spread-view" :style="stripViewStyle">
+          <!-- Cada hueco se coloca según su ubicación relativa a la tirada;
+               el de la posición activa (primera sin carta) queda resaltado -->
           <div
-            v-if="position.card"
-            class="mini-card"
-            :class="{ 'face-up': position.card.faceUp }"
-            :style="{ transform: `rotate(${position.rotation}deg)` }">
-            <img
-              v-if="position.card.faceUp && getCardImageUrl(position.card)"
-              :src="getCardImageUrl(position.card)"
-              class="card-image"
-              alt=""
-              @error="hideFailedImage" />
-            <img
-              v-else-if="deckBackImage"
-              :src="deckBackImage"
-              class="card-image"
-              alt=""
-              @error="hideFailedImage" />
-            <div v-if="position.card.faceUp" class="face-text">
-              <span v-if="position.card.symbol" class="card-symbol">{{ position.card.symbol }}</span>
-              <span class="card-name">{{ position.card.name }}</span>
+            v-for="(position, index) in spread.positions"
+            :key="position.name"
+            class="slot"
+            :class="{ 'active': activePosition === position, 'crossed': isCrossedPosition(position) }"
+            :style="stripSlotStyle(position)">
+            <!-- Número de orden de la posición, centrado como fondo del hueco -->
+            <div class="number">{{ index + 1 }}</div>
+            <!-- Carta colocada: el dorso o la cara con su símbolo y nombre,
+                 según la orientación con la que se colocó; cubre el número de
+                 fondo y se gira si la posición es cruzada (SPEC 08) -->
+            <div
+              v-if="position.card"
+              class="mini-card"
+              :class="{ 'face-up': position.card.faceUp }"
+              :style="{ transform: `rotate(${position.rotation}deg)` }">
+              <img
+                v-if="position.card.faceUp && getCardImageUrl(position.card)"
+                :src="getCardImageUrl(position.card)"
+                class="card-image"
+                alt=""
+                @error="hideFailedImage" />
+              <img
+                v-else-if="deckBackImage"
+                :src="deckBackImage"
+                class="card-image"
+                alt=""
+                @error="hideFailedImage" />
+              <div v-if="position.card.faceUp" class="face-text">
+                <span v-if="position.card.symbol" class="card-symbol">{{ position.card.symbol }}</span>
+                <span class="card-name">{{ position.card.name }}</span>
+              </div>
             </div>
+            <!-- Etiqueta de la posición: encima si la carta va girada -->
+            <div class="label" :class="{ 'above': position.rotation % 180 !== 0 }">{{ position.name }}</div>
           </div>
-          <!-- Etiqueta de la posición: encima si la carta va girada -->
-          <div class="label" :class="{ 'above': position.rotation % 180 !== 0 }">{{ position.name }}</div>
         </div>
       </div>
-    </div>
+    </transition>
 
     <!-- Feedback de gesto (SPEC 24): cuadrantes de esquina y semicírculos
          de lado en una capa propia, por encima de las descripciones y las
@@ -3430,6 +3434,17 @@
           return (gesture && gesture.kind === 'corner' && gesture.strength >= 1) ? gesture.corner : null;
         });
 
+        // Vista previa de la franja de tirada (SPEC 25): no existe en reposo;
+        // aparece solo al armar el gesto de esquina superior izquierda, que es
+        // el que abre la pantalla de tirada. La preferencia y el modo enfoque
+        // siguen mandando.
+        const showSpreadStripPreview = computed(() =>
+          showSpreadStrip.value &&
+          !overlaysHidden.value &&
+          activeScreen.value === 'deck' &&
+          litCorner.value === 'top-left'
+        );
+
         // Doble toque en la pantalla del mazo (SPEC 14): dos toques breves
         // sobre el mismo objetivo. El primero queda pendiente ~300 ms y el
         // segundo dispara la acción; un toque simple no hace nada. Estado
@@ -3805,6 +3820,7 @@
           stripSlotStyle,
           showDebugBar,
           showSpreadStrip,
+          showSpreadStripPreview,
           showCardDescription,
           showPositionDescription,
           overlaysHidden,
