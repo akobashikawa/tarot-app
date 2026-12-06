@@ -834,7 +834,7 @@ la detección ni las acciones de los gestos.
 - Capas observadas: puntero `10`, franjas `20`, tiradas `30`, descripciones
   `35`, feedback `36`, administrador `40`.
 
-## SPEC 25 — Vista previa de la franja de tirada
+## SPEC 25 — Franja de tirada bajo demanda
 
 > **Estado:** Implementado · verificación final completada
 > **Rama:** `spec-25-vista-previa-tirada`
@@ -843,38 +843,44 @@ la detección ni las acciones de los gestos.
 
 ### Objetivo
 
-Ocultar la franja de tirada en reposo y mostrarla como vista previa al armar el
-gesto de esquina superior izquierda, sin cambiar la entrada a la pantalla de
-tirada.
+Ocultar la franja al arrancar y mostrarla u ocultarla con el tap del puntero;
+si la cima está boca arriba, el mismo tap muestra u oculta su descripción. El
+doble toque sobre la franja visible abre la pantalla de tirada.
 
 ### Cambios
 
-- [x] Derivar `showSpreadStripPreview` y usarla en el `v-if` de la franja.
-- [x] Envolver la franja en la transición `fade`.
-- [x] Retirar `stripRef` y el doble toque sobre la franja.
-- [x] Hacer la franja no interactiva (`pointer-events: none`).
-- [x] Renombrar el interruptor a «Vista previa de la tirada».
-- [x] Actualizar `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, SPEC 14 y este PLAN.
+- [x] Añadir `spreadStripRevealed` y `showSpreadStripVisible`.
+- [x] Ligar la descripción de la cima en el mazo al revelado.
+- [x] Cambiar el tap del puntero para alternar el revelado; el doble toque
+      sigue volteando.
+- [x] Restaurar el doble toque de la franja visible, `stripRef` y sus estilos.
+- [x] Mantener `F` y el fondo de la tirada como alternancia del modo enfoque.
+- [x] Volver a «Franja de tirada» en «Ajustes» y actualizar la documentación.
 
 ### Prueba manual
 
-- [x] En reposo no hay franja; aparece al cruzar el umbral y desaparece al
-      cancelar.
-- [x] Al soltar se abre la pantalla de tirada sin parpadeo.
-- [x] `showSpreadStrip` desmarcado y el modo enfoque desactivan el preview.
-- [x] El doble toque en la zona superior ya no abre la tirada; la carta y el
-      puntero conservan su doble toque.
-- [x] La franja no captura punteros ni bloquea el arrastre.
-- [x] El interruptor se llama «Vista previa de la tirada» y conserva su valor
-      por defecto/restauración en `true`.
+- [x] Al arrancar no hay franja ni descripción de la cima.
+- [x] Voltear la cima sin revelar no muestra la descripción.
+- [x] Tap en el puntero: aparece la franja; si la cima está boca arriba,
+      también su descripción.
+- [x] Otro tap oculta ambos; con la cima boca abajo, el tap muestra solo la
+      franja.
+- [x] Doble toque en el puntero voltea; doble toque en la franja visible abre
+      tiradas; la esquina superior izquierda también.
+- [x] `showSpreadStrip` desmarcado oculta la franja; la descripción sigue su
+      preferencia y el revelado.
+- [x] `F` y el fondo de la tirada ocultan y muestran; el revelado se conserva.
+- [x] El interruptor se llama «Franja de tirada» y conserva su valor por
+      defecto/restauración en `true`.
+- [x] `spreadStripRevealed` no se persiste.
 - [x] Sin errores de JavaScript; por `file://` los `fetch` externos caen al
       fallback de onboarding.
 
 ### Verificación
 
-- Automatizada con Playwright sobre HTTP (1000×800) y `file://`: sin franja en
-  reposo, vista previa al cruzar el umbral, cancelación, apertura de la tirada,
-  modo enfoque, preferencia desmarcada/activada, restauración de valores por
-  defecto y doble toque de carta y puntero.
+- Automatizada con Playwright sobre HTTP (1000×800) y `file://`: arranque sin
+  franja ni descripción, revelado con tap, descripción condicionada a la cima
+  boca arriba, ocultado, doble toque en la franja y en el puntero, esquina
+  superior izquierda, modo enfoque y preferencia desmarcada.
 - En `file://` solo aparecen los errores esperados de CORS de los `fetch`
-  externos; la app cae al onboarding y la vista previa funciona.
+  externos; la app cae al onboarding.

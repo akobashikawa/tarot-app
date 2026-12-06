@@ -5,10 +5,10 @@
 > **Fecha:** 2026-10-28
 > **Objetivo:** Redistribuir los gestos de la pantalla del mazo —arrastre directo sobre la carta para pasar, doble toque para voltear la cima, gesto abajo para alternar el mazo entre caras y dorsos y doble toque en la franja para abrir la tirada— sin retirar ninguna capacidad actual del puntero.
 
-> **Nota (SPEC 25):** el doble toque sobre la franja superior se retira; la
-> franja pasa a ser una vista previa no interactiva del gesto de esquina
-> superior izquierda. Las referencias de este spec a `pointer-events` y al
-> objetivo `'strip'` quedan revisadas.
+> **Nota (SPEC 25):** la franja arranca oculta y se revela con el tap del
+> puntero; el doble toque sobre la franja visible se conserva. La franja ya no
+> está fija, pero cuando está visible mantiene el objetivo `'strip'` y el
+> bloqueo de la banda.
 
 ## Por qué existe este spec
 
