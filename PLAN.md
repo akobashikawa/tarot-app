@@ -593,3 +593,126 @@ arranque por `file://` sin red.
 - [x] `file://`: el onboarding es el respaldo; los recursos externos requieren
       HTTP.
 - [x] Sin errores de JavaScript; solo el 404 esperado de `favicon.ico`.
+
+
+## SPEC 17 — Zonas de descripción contextual
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-17-zonas-descripcion`
+> **Spec:** [`specs/17-zonas-descripcion.md`](specs/17-zonas-descripcion.md)
+> **Última actualización:** 2026-12-05
+
+### Objetivo
+
+Añadir una zona inferior con la descripción de la carta visible y una zona
+superior con la descripción de la posición seleccionada en la pantalla de
+tiradas, sin interferir con gestos, zoom ni pan.
+
+### Cambios
+
+- [x] Validar `position.description` como string opcional en `validateSpread`.
+- [x] Copiar `description` en `copySpread`.
+- [x] Verificar las descripciones de `celtic-cross`, las variantes de
+      `three-cards` y el onboarding.
+- [x] Añadir `cardDescriptionCard` y `cardDescriptionText`.
+- [x] Añadir `positionDescription`, `positionDescriptionText` y
+      `positionDescriptionTitle`.
+- [x] Añadir la capa global `.description-layer` con las dos zonas.
+- [x] Aplicar estilos, scroll, selección de texto y accesibilidad.
+- [x] Añadir `showCardDescription` y `showPositionDescription` a
+      `DEFAULT_SETTINGS`, lectura, setters, interruptores y restauración.
+- [x] Actualizar `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y este PLAN.
+- [x] Verificación final por HTTP y por `file://`, móvil y escritorio.
+- [x] Marcar la spec como Implementado.
+
+### Prueba manual
+
+- [x] Una cima boca arriba muestra la descripción; boca abajo la oculta.
+- [x] Durante el barajado la zona inferior no parpadea.
+- [x] En tiradas, un hueco vacío muestra solo la posición.
+- [x] Una carta boca abajo muestra solo la posición; boca arriba, ambas.
+- [x] Sin selección y en el administrador no se muestra ninguna zona.
+- [x] Los interruptores ocultan cada zona al instante y persisten.
+- [x] Un JSON antiguo sin los campos arranca con ambas descripciones visibles.
+- [x] Restaurar deja ambas en `true` y borra `tarot:settings:v1`.
+- [x] Sin errores de JavaScript; solo el 404 esperado de `favicon.ico`.
+
+### Observaciones
+
+- `cardDescriptionCard` comprueba `showCardDescription` además de las reglas
+  del spec; sin esa comprobación el interruptor no tendría efecto.
+
+
+## SPEC 20 — Simplificar la tirada por defecto
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-20-simplificar-tirada-default`
+> **Spec:** [`specs/20-simplificar-tirada-default.md`](specs/20-simplificar-tirada-default.md)
+> **Última actualización:** 2026-12-05
+
+### Objetivo
+
+Eliminar «Usar como default» y `defaultSpreadId` para que la tirada activa sea
+la única acción y el respaldo sea `celtic-cross` u onboarding.
+
+### Cambios
+
+- [x] Quitar `defaultSpreadId` de `DEFAULT_SETTINGS` y de `readSettings`.
+- [x] Quitar el ref, el arranque, `restoreDefaults` y el retorno del `setup`.
+- [x] Inicializar tirada y selección con `DEFAULT_SPREAD_ID` y la activa.
+- [x] Quitar `applyDefaultSpread`, «Usar como default» y el distintivo `DEFAULT`.
+- [x] Registrar `celtic-cross` en la precarga del administrador.
+- [x] Mantener la cadena URL → activa → `DEFAULT_SPREAD_ID` → onboarding.
+- [x] Actualizar `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, SPEC 15 y SPEC 18.
+- [x] Verificar por HTTP y por `file://`.
+
+### Prueba manual
+
+- [x] La app arranca con `rws` y `celtic-cross`.
+- [x] El administrador muestra solo «Usar esta tirada» y el distintivo `ACTIVA`.
+- [x] Activar una tirada persiste solo `activeSpreadId`.
+- [x] Un JSON antiguo con `defaultSpreadId` se ignora y el campo desaparece
+      en la siguiente escritura.
+- [x] Restaurar vuelve a `celtic-cross` por HTTP y borra la clave.
+- [x] `version: 1` y `tarot:settings:v1` se mantienen.
+- [x] Por `file://` arranca con el onboarding.
+- [x] `node --check`, `git diff --check` y `specs/.spec-config.yml` sin cambios.
+
+### Observaciones
+
+- Al quitar la default se detectó que `celtic-cross` no se precargaba si la
+  tirada activa era una variante; restaurar terminaba en onboarding. Se añadió
+  a `PRELOAD_SPREAD_IDS` para que la restauración y la lista del administrador
+  cumplan lo documentado.
+
+
+## SPEC 21 — Ajustes de visibilidad y nombres de las franjas
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-21-ajustes-franjas`
+> **Spec:** [`specs/21-ajustes-franjas.md`](specs/21-ajustes-franjas.md)
+> **Última actualización:** 2026-12-05
+
+### Objetivo
+
+Ocultar la franja de debug por defecto y simplificar los nombres de los
+interruptores de «Ajustes».
+
+### Cambios
+
+- [x] `DEFAULT_SETTINGS.showDebugBar` pasa a `false`.
+- [x] `restoreDefaults` deja `showDebugBar` en `false`.
+- [x] «Zona de debug inferior» pasa a «Franja de debug».
+- [x] «Franja superior de la tirada» pasa a «Franja de tirada».
+- [x] Actualizar la nota de restauración.
+- [x] Actualizar `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y SPEC 20.
+- [x] Verificar HTTP y `file://`.
+
+### Prueba manual
+
+- [x] Con la clave ausente, la franja de debug no aparece.
+- [x] Con `showDebugBar: true` persistido, la franja sigue apareciendo.
+- [x] Restaurar oculta la franja de debug y borra la clave.
+- [x] «Ajustes» muestra «Franja de debug» y «Franja de tirada».
+- [x] No quedan los nombres antiguos en la interfaz.
+- [x] `node --check`, `git diff --check` y `specs/.spec-config.yml` sin cambios.

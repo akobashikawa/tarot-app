@@ -4,6 +4,8 @@
 > **Depende de:** SPEC 06, SPEC 08, SPEC 12, SPEC 13, SPEC 14
 > **Fecha:** 2026-11-09
 > **Objetivo:** Convertir el administrador de tiradas en un administrador general con pestañas para seleccionar mazo y tirada, cargar recursos por id, alternar la visibilidad de las franjas y persistir esas preferencias en localStorage.
+>
+> **Nota (SPEC 20):** la tirada por defecto persistida (`defaultSpreadId`) y «Usar como default» quedan superadas. Solo existe la tirada activa; el respaldo es `DEFAULT_SPREAD_ID` u onboarding.
 
 ## Por qué existe este spec
 
