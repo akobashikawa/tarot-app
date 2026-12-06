@@ -74,7 +74,7 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 | `id` | sí | `^[a-z0-9-]+$`; en mazo externo debe coincidir con la carpeta. |
 | `name` | sí | string no vacío. |
 | `description` | no | string. |
-| `imageFit` | no | `cover` (default) o `contain`; ajusta las imágenes de carta y el dorso a la caja 8:13. |
+| `imageFit` | no | `cover` (default) o `contain`; ajusta las caras a la caja 8:13. El dorso siempre usa `cover`. |
 | `backImage` | no | nombre de archivo simple (sin `/`, `\`, `..`). |
 | `cards` | sí | array no vacío. |
 
