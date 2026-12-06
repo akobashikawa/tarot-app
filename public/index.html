@@ -808,15 +808,12 @@
     }
 
     /* Botones de esquina de la pantalla de tiradas: «← Mazo» arriba a la
-       izquierda (espejo del gesto que llega a esta pantalla) y
-       «⚙ Admin» arriba a la derecha, que abre el administrador */
+       izquierda (espejo del gesto que llega a esta pantalla) y el grupo
+       «📋 Copiar» + «⚙ Admin» arriba a la derecha (SPEC 27) */
     .spreads-screen .back-button,
     .spreads-screen .admin-button,
+    .spreads-screen .copy-button,
     .admin-screen .back-button {
-      position: fixed;
-      top: 16px;
-      left: 16px;
-      z-index: 5; /* sobre el lienzo, dentro de la pantalla */
       padding: 10px 16px;
       border-radius: 10px;
       border: 2px solid rgba(255, 255, 255, 0.45);
@@ -830,17 +827,56 @@
       touch-action: manipulation; /* sin zoom por doble toque en móvil */
     }
 
-    /* El botón del administrador es el espejo del de volver */
-    .spreads-screen .admin-button {
-      left: auto;
+    /* El botón de volver se fija arriba a la izquierda */
+    .spreads-screen .back-button,
+    .admin-screen .back-button {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 5; /* sobre el lienzo, dentro de la pantalla */
+    }
+
+    /* Grupo de acciones de la esquina superior derecha (SPEC 27): copiar y
+       administrador comparten contenedor para no depender de offsets */
+    .spreads-actions {
+      position: fixed;
+      top: 16px;
       right: 16px;
+      z-index: 5;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      max-width: calc(100vw - 130px);
     }
 
     /* Los botones se iluminan al pasar el ratón, como el puntero agarrado */
     .spreads-screen .back-button:hover,
     .spreads-screen .admin-button:hover,
+    .spreads-screen .copy-button:not(:disabled):hover,
     .admin-screen .back-button:hover {
       background: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Sin cartas no hay lectura que copiar */
+    .spreads-screen .copy-button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    /* En pantallas estrechas los dos botones de la derecha se compactan
+       para no chocar con el de volver */
+    @media (max-width: 420px) {
+      .spreads-screen .copy-button,
+      .spreads-screen .admin-button {
+        padding: 8px 10px;
+        font-size: 0.85rem;
+        letter-spacing: 0.03em;
+      }
+
+      .spreads-actions {
+        gap: 6px;
+      }
     }
 
     /* ===== Administrador general (SPEC 08/15) ===== */
@@ -1364,10 +1400,22 @@
         <!-- Botón de volver: fijo arriba a la izquierda (espejo del gesto
              que llega a esta pantalla desde la pantalla del mazo) -->
         <button class="back-button" @click="activeScreen = 'deck'">← Mazo</button>
-        <!-- Administrador general: fijo arriba a la derecha, espejo del
-             botón de volver; abre la pestaña de tiradas. El botón queda
-             excluido de los gestos de la pantalla (SPEC 08/15) -->
-        <button class="admin-button" @click="openAdmin('spreads')">⚙ Admin</button>
+        <!-- Acciones de la esquina superior derecha (SPEC 27): copiar la
+             lectura y abrir el administrador. El grupo queda excluido de
+             los gestos de la pantalla (SPEC 08/15/27) -->
+        <div class="spreads-actions">
+          <button
+            type="button"
+            class="copy-button"
+            :disabled="placedCardCount === 0"
+            :title="copyButtonHint"
+            :aria-label="copyButtonHint"
+            @click="copyReadingMarkdown">
+            {{ copyStatus || '📋 Copiar' }}
+          </button>
+          <button class="admin-button" @click="openAdmin('spreads')">⚙ Admin</button>
+        </div>
+        <span class="sr-only" role="status" aria-live="polite">{{ copyStatus }}</span>
         <!-- Lienzo de la tirada: la ubicación de la tirada es absoluta
              (centrada en la vista) y la de cada posición relativa a ella,
              en anchos de hueco. El transform escala y desplaza la vista
@@ -2451,6 +2499,39 @@
         const activePosition = computed(() =>
           spread.value.positions.find((position) => position.card === null) ?? null);
 
+        // Copia de la lectura (SPEC 27): estado efímero del botón y acción
+        // explícita. No se persiste nada; el único destino es el portapapeles.
+        const placedCardCount = computed(() =>
+          spread.value.positions.filter((position) => position.card).length);
+        const copyStatus = ref('');
+        let copyStatusTimer = null;
+        const setCopyStatus = (message) => {
+          copyStatus.value = message;
+          clearTimeout(copyStatusTimer);
+          copyStatusTimer = setTimeout(() => { copyStatus.value = ''; }, 2400);
+        };
+        const copyButtonHint = computed(() =>
+          placedCardCount.value === 0
+            ? 'Coloca al menos una carta para copiar la lectura'
+            : 'Copiar la lectura en Markdown');
+        const copyReadingMarkdown = async () => {
+          if (placedCardCount.value === 0) return;
+          // El Markdown se construye de forma síncrona, antes de cualquier
+          // await, para conservar la activación del usuario del clic.
+          const markdown = formatReadingMarkdown({
+            deck: currentDeck.value,
+            spread: spread.value,
+            at: new Date(),
+          });
+          try {
+            await copyTextToClipboard(markdown);
+            setCopyStatus('✓ Copiado');
+          } catch (err) {
+            console.warn('No se pudo copiar la lectura.', err);
+            setCopyStatus('No se pudo copiar');
+          }
+        };
+
         // Estado de la tirada para la barra de debug: [1: —, 2: EL LOCO, 3: —],
         // con guión largo para el hueco aún sin carta
         const spreadStatus = computed(() =>
@@ -2868,8 +2949,8 @@
 
         const onPointerDown = (event) => {
           // Los botones de esquina se quedan con sus punteros y sus clics:
-          // ni captura ni gesto (← Mazo y ⚙ Admin, SPEC 08/15)
-          if (event.target.closest('.back-button, .admin-button')) return;
+          // ni captura ni gesto (← Mazo, 📋 Copiar y ⚙ Admin, SPEC 08/15/27)
+          if (event.target.closest('.back-button, .copy-button, .spreads-actions')) return;
           // Captura del puntero: la pantalla sigue recibiendo sus move/up
           // aunque salga de ella (el táctil ya la tiene implícita, el
           // ratón no)
@@ -4128,6 +4209,10 @@
           closeAdmin,
           openAdmin,
           activePosition,
+          placedCardCount,
+          copyStatus,
+          copyButtonHint,
+          copyReadingMarkdown,
           spreadStatus,
           debugLine,
           activeScreen,
