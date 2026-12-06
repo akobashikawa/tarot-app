@@ -227,7 +227,7 @@ Hay **dos instancias de Interact.js** que comparten las mismas opciones
 | Gesto | Acción |
 | --- | --- |
 | izquierda | La cima pasa al fondo; la siguiente ocupa la cima. Ambas conservan su orientación. |
-| derecha | La carta del fondo entra desde la izquierda y ocupa la cima, sin voltearse; la cima anterior queda debajo. |
+| derecha | La carta del fondo entra desde la izquierda y ocupa la cima, sin voltearse; la cima anterior queda debajo y no se mueve. |
 | arriba | La cima se coloca en la primera posición vacía con su orientación y sale del mazo. |
 | abajo | Devuelve la última carta colocada al tope (LIFO), con su orientación; la posición queda vacía. |
 | esquina superior izquierda | Abre la pantalla de tiradas. |
@@ -244,10 +244,10 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 - `direction` es un `computed` que devuelve `null` si no se arrastra, si el
   mazo se está barajando o si no hay umbrales medidos.
 - `litSide` / `litCorner` encienden los semicírculos y cuadrantes.
-- `slideX/slideY` acompañan el gesto cardinal por el eje dominante; en una
-  esquina valen 0. El gesto abajo mueve el **stack entero** con
-  `stackTransform` (translateY) sin tocar la cima; el giro inferior izquierdo
-  desplaza el stack y luego lo rota.
+- `slideX/slideY`: izquierda y arriba acompañan al puntero por el eje
+  correspondiente; derecha no mueve la cima; en una esquina valen 0. El gesto
+  abajo mueve el **stack entero** con `stackTransform` (translateY) sin tocar
+  la cima; el giro inferior izquierdo desplaza el stack y luego lo rota.
 - `flipAngle`: 0/180 según `card.faceUp`; en la salida usa
   `outgoingCard.faceUp`. El gesto abajo ya no interpola.
 - Izquierda/arriba: `startExit` captura `outgoingCard` (su `faceUp` ya está en

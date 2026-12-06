@@ -3439,15 +3439,14 @@
           return topCard.value?.faceUp ? 180 : 0;
         });
 
-        // Deslizamiento de la carta: en dirección cardinal acompaña al
-        // puntero SOLO por el eje dominante (ignora el menor); hacia
-        // esquina queda neutra; al completar un gesto, sigue su camino
-        // hacia afuera de la pantalla; en reposo, 0 (centrada)
+        // Deslizamiento de la carta: izquierda acompaña al puntero y sale;
+        // derecha no mueve la cima (la carta del fondo entra después desde la
+        // izquierda); arriba acompaña en Y; abajo mueve el stack entero.
         const slideX = computed(() => {
           if (isIncoming.value) return incomingOffset.value.x;
           if (isExiting.value) return exitOffset.value.x;
           const gesture = direction.value;
-          return (gesture && gesture.kind === 'cardinal' && (gesture.side === 'left' || gesture.side === 'right'))
+          return (gesture && gesture.kind === 'cardinal' && gesture.side === 'left')
             ? pointerX.value : 0;
         });
         const slideY = computed(() => {

@@ -35,7 +35,8 @@ poder manejar cartas invertidas.
 - Eliminar `deckFaceUp` y el `faceUp` global de la cima; la orientación de la
   cima se lee de la propia carta.
 - Izquierda: la cima pasa al fondo y conserva su orientación.
-- Derecha: la carta del fondo pasa a la cima tal cual, sin voltearla.
+- Derecha: la carta del fondo pasa a la cima tal cual, sin voltearla y sin
+  mover la cima anterior durante el arrastre.
 - Barajado: reordena y conserva la orientación de cada carta.
 - Arriba: coloca la cima en la tirada copiando su orientación.
 - Abajo: devuelve al tope la última carta colocada (LIFO), con la orientación
@@ -143,7 +144,7 @@ const returnLastPlaced = () => {
 | Arriba | Coloca la cima en la tirada | Semicírculo superior |
 | Abajo | Devuelve la última carta colocada al tope | Semicírculo inferior |
 | Izquierda | Cima al fondo, conservando orientación | Semicírculo izquierdo |
-| Derecha | Fondo a la cima, tal cual, sin voltear | Semicírculo derecho |
+| Derecha | Fondo a la cima, tal cual, sin voltear ni mover la cima anterior | Semicírculo derecho |
 | Abajo-izquierda | Gira todo el mazo: invierte orden y voltea cada carta | Cuadrante inferior izquierdo |
 | Arriba-izquierda | Abre la pantalla de tirada | Cuadrante superior izquierdo |
 | Arriba-derecha | Restablece mazo y tirada | Cuadrante superior derecho |
@@ -200,9 +201,10 @@ const returnLastPlaced = () => {
 - La carta colocada copia su `faceUp`; la nueva cima trae la suya.
 - El giro del mazo no toca las cartas ya colocadas en la tirada.
 - Derecha: la carta del fondo entra desde la izquierda y se posa sobre la
-  cima; la cima anterior queda debajo, sin salir de pantalla. La entrada usa
-  un estado efímero (`isIncoming`/`incomingOffset`) y la transición de la
-  tarjeta; no reutiliza la salida de la cima.
+  cima; la cima anterior queda debajo, sin salir de pantalla y sin moverse
+  durante el arrastre. La entrada usa un estado efímero
+  (`isIncoming`/`incomingOffset`) y la transición de la tarjeta; no reutiliza
+  la salida de la cima.
 - El preview de abajo y el de abajo-izquierda comparten la regla de no voltear
   ni descubrir la siguiente; se distinguen por el indicador y la acción final.
 
@@ -214,7 +216,7 @@ const returnLastPlaced = () => {
    entrada desde la izquierda en el gesto derecha. Probar: doble toque
    persistente; izquierda/derecha conservan; la siguiente asoma con su
    orientación; el mazo de una carta se mueve a sí mismo; derecha entra desde
-   la izquierda y la cima anterior queda debajo.
+   la izquierda y la cima anterior queda debajo, sin moverse.
 2. **Barajado y colocación.** Mantener orientaciones al barajar; colocar con
    `faceUp` de la carta; registrar el historial en los dos caminos de
    colocación. Probar: colocar una carta volteada y verla volteada en la
@@ -244,7 +246,8 @@ const returnLastPlaced = () => {
 - [x] Izquierda manda la cima al fondo; derecha trae el fondo a la cima tal
       cual, sin voltearlo.
 - [x] Derecha: la nueva cima entra desde la izquierda; la cima anterior queda
-      debajo; no hay salida de la cima a la derecha.
+      debajo y no se mueve durante el arrastre; no hay salida de la cima a la
+      derecha.
 - [x] El barajado conserva la orientación de cada carta.
 - [x] Un mazo de una carta: izquierda/derecha la mueven a sí misma; el giro la
       voltea.
@@ -283,8 +286,9 @@ const returnLastPlaced = () => {
   o pantalla. Arriba/abajo quedan como colocar/devolver; izquierda/derecha como
   rotar la pila.
 - **Sí:** derecha muestra la carta del fondo entrando desde la izquierda; la
-  cima anterior no sale. Es la lectura correcta de “traer del fondo” y evita
-  que la nueva cima aparezca de golpe con un volteo.
+  cima anterior no sale ni se mueve durante el arrastre. Es la lectura
+  correcta de “traer del fondo” y evita que la nueva cima aparezca de golpe
+  con un volteo.
 - **Sí:** abajo devuelve la última colocada, con historial LIFO. Es el inverso
   exacto de arriba y respeta el orden en que se colocaron las cartas.
 - **Sí:** abajo-izquierda gira el mazo. La esquina estaba libre y el gesto

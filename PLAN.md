@@ -908,7 +908,7 @@ arriba-derecha lo restablece.
 - [x] Añadir `faceUp` por carta y `deckIndex` de ejecución en `buildDeck`.
 - [x] Eliminar `deckFaceUp`, el `faceUp` global y `outgoingFaceUp`.
 - [x] Izquierda/derecha/barajado conservan la orientación; derecha entra desde
-      la izquierda.
+      la izquierda y no mueve la cima anterior durante el arrastre.
 - [x] Colocar con la orientación de la carta; historial de colocaciones en los
       dos caminos.
 - [x] Giro inferior izquierdo con `rotateY` y el intercambio en el canto.
@@ -925,6 +925,8 @@ arriba-derecha lo restablece.
 
 - [x] Doble toque persistente; izquierda/derecha conservan; la siguiente asoma
       con su propia orientación; mazo de una carta en `file://`.
+- [x] Derecha: durante el arrastre la cima no se mueve ni descubre la
+      siguiente; al soltar, la carta del fondo entra desde la izquierda.
 - [x] Barajado: conserva la orientación de cada carta.
 - [x] Arriba: coloca con su orientación; la nueva cima trae la suya; historial.
 - [x] Abajo: devuelve la última colocada (LIFO), conserva su orientación y
@@ -953,10 +955,11 @@ arriba-derecha lo restablece.
 
 - Automatizada con Playwright sobre HTTP (1000×800): doble toque persistente;
   izquierda/derecha con orientación propia; siguiente con su orientación;
-  derecha entrando desde la izquierda (x ≈ −1238 → −682 → 142 → 253);
-  colocaciones con orientación; previews; devolución LIFO con la carta
-  entrando desde arriba (`rect.y` ≈ −1046 a 90 ms); dos giros que restauran
-  orden y orientaciones; reset con y sin confirmación.
+  derecha con la cima quieta durante el arrastre y la del fondo entrando desde
+  la izquierda después (x ≈ −1238 → −682 → 142 → 253); colocaciones con
+  orientación; previews; devolución LIFO con la carta entrando desde arriba
+  (`rect.y` ≈ −1046 a 90 ms); dos giros que restauran orden y orientaciones;
+  reset con y sin confirmación.
 - `file://`: onboarding de una carta; izquierda/derecha, abajo sin cartas y
   arranque sin JavaScript roto; solo los CORS esperados de los `fetch`
   externos.
