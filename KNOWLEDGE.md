@@ -4,8 +4,8 @@
 > aprendido leyendo e implementando el proyecto, no solo lo que dicen las
 > specs. Se actualiza al cerrar cada spec o al descubrir una trampa nueva.
 >
-> Última revisión: 2026-11-09 · Rama de referencia: `spec-14-gestos-navegacion-mazo`
-> Specs implementados en el código: 01–05, 07 y 09–14. Las specs 06 y 08
+> Última revisión: 2026-12-05 · Rama de referencia: `spec-17-zonas-descripcion`
+> Specs implementados en el código: 01–05, 07 y 09–18. Las specs 06 y 08
 > también están implementadas, aunque su cabecera sigue diciendo «Aprobado».
 
 ## 1. Reglas del proyecto
@@ -54,14 +54,18 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 | `activeScreen` | Capa | z-index | Qué muestra |
 | --- | --- | --- | --- |
 | `'deck'` | Base | — | Pila de cartas, puntero, franja superior, barra de debug, indicadores. |
-| `'spreads'` | Overlay | 30 | Tirada completa con zoom/pan y botones «← Mazo» / «⚙ Tiradas». |
-| `'adminSpreads'` | Overlay | 40 | Lista de tiradas, JSON y «Usar como default». |
+| `'spreads'` | Overlay | 30 | Tirada completa con zoom/pan y botones «← Mazo» / «⚙ Admin». |
+| `'admin'` | Overlay | 40 | Pestañas «Mazos», «Tiradas» y «Ajustes». |
+| Descripciones | Capa global (SPEC 17) | 35 | Zona inferior de carta y zona superior de posición. |
 
 - El cambio de pantalla usa `v-show` + transición `fade` (~200 ms); las capas
   inferiores no se desmontan, siguen vivas debajo.
 - Layering fino dentro de la pantalla del mazo: puntero `10`, franja y barra
   de debug `20`, cuadrantes/semicírculos `25`.
-- `openSpreadsAdmin` selecciona la tirada default y sube a `adminSpreads`.
+- `.description-layer` vive fuera de `.spreads-screen`, tiene
+  `pointer-events: none` y solo sus paneles capturan punteros: no hay que
+  excluirlos de `onWheel`, `onPointerDown`, `onPointerMove` ni `onPointerUp`.
+- `openAdmin` selecciona la tirada default y abre la pestaña correspondiente.
 - `changeSpread` reinicia mazo, tirada, puntero, modo de caras, toques,
   temporizadores y animaciones; deja pendiente el ajuste de vista.
 
@@ -103,6 +107,7 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 | Campo | Obligatorio | Regla |
 | --- | --- | --- |
 | `name` | sí | string no vacío y único en la tirada. |
+| `description` | no | string; función de la posición dentro de la tirada. `copySpread` la conserva. |
 | `location` | sí | `{ x: number, y: number }`, relativo al centro y en anchos de hueco. |
 | `rotation` | sí | número en grados; `0` vertical, `90` cruzada. |
 
@@ -328,13 +333,21 @@ hay que añadir la comprobación de `dragSource` en esa rama.
 - **Barra de debug inferior:** `(x, y) · nombre de la cima · [1: carta, 2: —, …]`,
   visible según `showDebugBar`; se oculta con `v-if`, lleva `aria-hidden="true"`
   y la cima vacía se muestra como `—`.
-- **Administrador (`adminSpreads`):**
-  - Lista `availableSpreads` con número de posiciones y distintivo `DEFAULT`.
-  - JSON de la **definición** seleccionada (no de la tirada en juego), en
-    solo lectura y seleccionable.
-  - «Usar como default» actualiza `defaultSpreadId`, reinicia mazo/tirada y
-    deja la pantalla abierta; está deshabilitado si la fila ya es la default.
-  - **No persiste**: no lee ni escribe `localStorage`.
+- **Administrador (`admin`):** pestañas «Mazos», «Tiradas» y «Ajustes».
+  - Mazos y tiradas se listan, se previsualizan como JSON de la definición,
+    se activan, se marcan como default (solo tiradas) y se cargan por id.
+  - «Ajustes» alterna con `v-if` la barra de debug, la franja superior y las
+    dos zonas de descripción, y permite restaurar los valores por defecto.
+  - Los cambios de recurso usan `restartGame`; la persistencia guarda solo
+    ids y booleanos en `tarot:settings:v1`.
+- **Descripciones (SPEC 17):**
+  - `cardDescriptionCard` usa `selectedPosition.card.faceUp` en tiradas y
+    `faceUp` en el mazo; durante `isExiting` usa `outgoingCard` y
+    `outgoingFaceUp`. Se oculta mientras `isShuffling`.
+  - `positionDescription` solo existe en `'spreads'` y depende de
+    `selectedPosition` y `showPositionDescription`; no exige carta ni cara.
+  - El título superior es `N. NOMBRE`; el texto se interpola como plano y
+    ambas zonas hacen scroll con `max-height` y `overflow-y: auto`.
 
 ## 10. Imágenes y estilos
 
@@ -394,16 +407,26 @@ hay que añadir la comprobación de `dragSource` en esa rama.
     `dragSource`; si se quiere limitar al puntero, hay que añadirlo.
 16. **Al cambiar de mazo o de tirada se reinicia el modo a dorsos** y se
     cancelan temporizadores, toques y animaciones; no olvidar ninguna pieza.
+17. **La zona inferior de carta usa `faceUp`, no `flipAngle`.** Representa una
+    orientación estable; usar el ángulo mostraría la descripción a mitad del
+    volteo. Durante `isExiting` hay que leer `outgoingCard`/`outgoingFaceUp`.
+18. **La zona inferior se oculta durante `isShuffling`.** La cima cambia cada
+    ~100 ms; mostrarla produce ruido visual y decenas de anuncios
+    `aria-live`.
+19. **La capa de descripciones no debe envolver la pantalla de tiradas.** Si
+    los paneles viven dentro de `.spreads-screen`, hay que excluirlos de
+    `onWheel`, `onPointerDown`, `onPointerMove` y `onPointerUp`; la capa
+    externa con `pointer-events: none` evita tocar la lógica de gestos.
 
 ## 12. Deuda conocida y horizonte
 
-- **Persistencia:** la spec 08 preveía guardar la tirada default y el modo de
-  la app en `localStorage`; no está implementado. La clave
-  `tarot:default-spread:v1` está declarada sin uso.
-- **Administrador general:** el README describe administración de mazos,
-  configuración de tema/sonido/animaciones y elección de pantallas
-  iniciales; solo existe el administrador de tiradas (lista + JSON +
-  default en memoria).
+- **Persistencia:** implementada en SPEC 15 con `tarot:settings:v1`. Guarda
+  ids activos, tirada default y visibilidad de franjas y descripciones; no
+  guarda partida, orden del mazo, zoom, scroll, puntero ni pestaña.
+- **Administrador general:** SPEC 15 cubre mazos, tiradas, ajustes y
+  persistencia. Quedan para SPEC 19 el CRUD de recursos y descripciones, el
+  editor JSON y la gestión de imágenes; el README también describe tema,
+  sonido, animaciones y pantallas iniciales, aún pendientes.
 - **Ventanas flotantes:** el README describe una ventana principal y una
   secundaria flotante, movible, redimensionable y ampliable. El código actual
   usa pantallas superpuestas a pantalla completa, no ventanas.
@@ -413,8 +436,10 @@ hay que añadir la comprobación de `dragSource` en esa rama.
   offline y recurso de aprendizaje.
 - **Acciones de las otras esquinas:** solo la superior izquierda navega a la
   tirada; el resto solo se ilumina.
-- **Información contextual por carta/mazo:** el README la describe; SPEC 17
-  añade los paneles, todavía no implementados.
+- **Información contextual:** SPEC 17 implementa la zona inferior de carta y
+  la superior de posición. Queda pendiente mostrar la descripción del mazo
+  cuando la carta está boca abajo, y editar descripciones desde el
+  administrador (SPEC 19).
 - **Estados de spec desincronizados:** 06 y 08 están implementadas en el
   código pero su cabecera sigue en «Aprobado».
 - **Sin tests automatizados:** la verificación es manual. Para comprobar
@@ -453,4 +478,5 @@ hay que añadir la comprobación de `dragSource` en esa rama.
 | Fecha | Cambio |
 | --- | --- |
 | 2026-11-09 | Creación del documento tras revisar el código, las 14 specs y el flujo `spec-impl`. Se documentan contratos, estado, gestos, pantallas, trampas y deuda conocida. |
+| 2026-12-05 | Actualización tras SPEC 15–18: administrador con pestañas, persistencia, onboarding y zonas de descripción contextual (SPEC 17). |
 

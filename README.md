@@ -42,8 +42,9 @@ Baraja de tarot virtual.
 - Puntero
 	- El puntero flota en el centro de la pantalla.
 - Información contextual
-	- Cuando se muestra la carta boca arriba, la información contextual muestra su significado.
-	- Cuando se muestra el dorso de la carta, la información contextual muestra una descripción del mazo usado.
+	- Cuando se muestra la carta boca arriba, una zona inferior muestra su nombre y su significado.
+	- Durante el barajado la zona inferior se oculta para no cambiar con cada carta.
+	- Con el dorso visible no se muestra descripción; mostrar la del mazo usado queda pendiente para un spec posterior.
 
 ## Pantalla de la tirada
 - Se ven las posiciones de la tirada y las cartas que se van colocando sucesivamente.
@@ -52,19 +53,22 @@ Baraja de tarot virtual.
   - Un toque simple sobre una posición la lleva al frente (la desactiva si ya lo estaba), para que su carta quede visible cuando tiene otra encima. Un doble toque, tras colocar o voltear la carta, también la lleva al frente.
   - Un doble toque sobre una posición vacía trae la carta de la cima del mazo tal como se estaba viendo, y la siguiente pasa a ocupar la cima. Un doble toque sobre una carta colocada la voltea, alternando dorso y cara.
   - Un botón permite pasar a la pantalla del mazo.
-  - Si el usuario desliza la carta hacia abajo, se muestra información de la carta.
-  - Un botón Muestra información sobre la tirada.
+- Información contextual
+  - Al seleccionar una posición, una zona superior muestra su número, nombre y descripción, aunque el hueco esté vacío o la carta esté boca abajo.
+  - Si la posición seleccionada tiene una carta boca arriba, una zona inferior muestra su nombre y su significado.
+  - Sin selección no se muestra ninguna de las dos zonas.
+  - Ambas zonas se pueden ocultar por separado desde el administrador.
 
 ## Administrador
 - Se abre desde la esquina inferior derecha de la pantalla del mazo o desde el botón «⚙ Admin» de la pantalla de la tirada.
 - Una sola pantalla con tres pestañas:
 	- **Mazos:** lista los mazos disponibles con nombre, id, número de cartas y distintivo `ACTIVO`; por HTTP incluye `rws`, `french` y `marseille`; muestra la definición JSON del seleccionado; «Usar este mazo» lo activa y reinicia mazo y tirada; «Cargar por id» carga `decks/<id>/deck.json`, lo registra y lo selecciona sin activarlo.
 	- **Tiradas:** lista las tiradas con número de posiciones y distintivos `ACTIVA` y `DEFAULT`; por HTTP incluye `celtic-cross` y las variantes `three-cards-*`; muestra su JSON; «Usar esta tirada» la activa sin cambiar la default; «Usar como default» fija ambas; «Cargar por id» carga `spreads/<id>.json`, la registra y la selecciona sin activarla.
-	- **Ajustes:** muestra u oculta la barra de debug inferior y la franja superior de la tirada; informa si `localStorage` no está disponible; permite restaurar los valores por defecto con confirmación (mazo `rws` y tirada `celtic-cross` por HTTP; mazo y tirada `onboarding` por `file://`, ambas franjas visibles y partida reiniciada).
+	- **Ajustes:** muestra u oculta la barra de debug inferior, la franja superior de la tirada y las dos zonas de descripción; informa si `localStorage` no está disponible; permite restaurar los valores por defecto con confirmación (mazo `rws` y tirada `celtic-cross` por HTTP; mazo y tirada `onboarding` por `file://`, franjas y descripciones visibles y partida reiniciada).
 - Cambiar de mazo o de tirada pide confirmación solo si hay cartas colocadas; cancelar no modifica nada.
-- Las preferencias se guardan en `localStorage` con la clave `tarot:settings:v1`: mazo activo, tirada activa, tirada por defecto y visibilidad de las franjas. No se persisten las cartas colocadas, el orden del mazo, el zoom, el scroll, la posición del puntero ni la pestaña del administrador.
+- Las preferencias se guardan en `localStorage` con la clave `tarot:settings:v1`: mazo activo, tirada activa, tirada por defecto y visibilidad de las franjas y de las descripciones. No se persisten las cartas colocadas, el orden del mazo, el zoom, el scroll, la posición del puntero ni la pestaña del administrador.
 - El botón de volver regresa a la pantalla desde la que se abrió el administrador y muestra «← Mazo» o «← Tiradas».
-- Pendiente para SPEC 19 y posteriores: crear, copiar, editar, borrar, importar y exportar mazos y tiradas; editor JSON; gestión de imágenes; mazo por defecto configurable; tema, animaciones, sonido, aspecto y liberación del puntero; disposición inicial de las ventanas flotantes.
+- Pendiente para SPEC 19 y posteriores: crear, copiar, editar, borrar, importar y exportar mazos, tiradas y sus descripciones; editor JSON; gestión de imágenes; mazo por defecto configurable; tema, animaciones, sonido, aspecto y liberación del puntero; disposición inicial de las ventanas flotantes.
 
 ## Arquitectura
 - El objetivo de esta maqueta es ir descubriendo las mecánicas de uso y cómo implementarlas.

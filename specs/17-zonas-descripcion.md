@@ -1,6 +1,6 @@
 # SPEC 17 — Zonas de descripción contextual
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 03, SPEC 06, SPEC 07, SPEC 08, SPEC 12, SPEC 13, SPEC 14, SPEC 15, SPEC 16, SPEC 18
 > **Fecha:** 2026-12-05
 > **Objetivo:** Añadir dos zonas de información contextual: una inferior con la descripción de la carta visible y otra superior con la descripción de la posición seleccionada en la pantalla de tiradas, sin interferir con los gestos, el zoom ni el pan.
@@ -319,31 +319,31 @@ Las dos zonas viven en una capa global, fuera de `.spreads-screen`, para no inte
 
 ## Criterios de aceptación
 
-- [ ] `validateSpread` acepta `position.description` como string opcional y rechaza valores no string.
-- [ ] `copySpread` conserva `description` en cada posición del estado activo.
-- [ ] Las posiciones de `celtic-cross` y de las variantes de `three-cards` tienen una descripción no vacía en sus JSON externos.
-- [ ] Por `file://`, la posición `QUIEN SOY` del onboarding de SPEC 18 muestra su descripción en la zona superior.
-- [ ] Con la cima del mazo boca arriba, la zona inferior muestra el nombre y la descripción de la carta.
-- [ ] Con la cima boca abajo, la zona inferior no se muestra.
-- [ ] Durante el barajado la zona inferior del mazo no parpadea ni cambia de carta.
-- [ ] Con una carta saliendo de pantalla, la zona inferior mantiene la carta saliente y su orientación.
-- [ ] En la tirada, seleccionar una posición con carta boca arriba muestra la posición arriba y la carta abajo.
-- [ ] En la tirada, seleccionar una posición con carta boca abajo muestra solo la posición.
-- [ ] En la tirada, seleccionar un hueco vacío con descripción muestra solo la posición.
-- [ ] Sin selección, no se muestra ninguna zona de la tirada.
-- [ ] Al deseleccionar o al reiniciar la tirada, las zonas desaparecen.
-- [ ] En el administrador no se muestra ninguna de las dos zonas.
-- [ ] La zona superior no aparece en la pantalla del mazo.
-- [ ] La zona inferior respeta la barra de debug cuando está visible y no se solapa con ella.
-- [ ] La capa de descripciones no bloquea el zoom, el pan ni los dobles toques fuera de los paneles.
-- [ ] Las descripciones largas hacen scroll dentro de su zona y no desbordan la pantalla.
-- [ ] `showCardDescription` y `showPositionDescription` existen, valen `true` por defecto, persisten y se restauran.
-- [ ] `version: 1` y la clave `tarot:settings:v1` no cambian.
-- [ ] Las zonas usan `role="status"`, `aria-live="polite"` y no usan `v-html`.
-- [ ] No se añaden eventos, bus, store ni colas.
-- [ ] El CRUD futuro queda referenciado como SPEC 19 en `README.md`, `AGENTS.md`, `PLAN.md`, SPEC 15 y SPEC 16.
-- [ ] No hay errores en la consola del navegador.
-- [ ] Los identificadores están en inglés; comentarios, textos de interfaz y descripciones, en español.
+- [x] `validateSpread` acepta `position.description` como string opcional y rechaza valores no string.
+- [x] `copySpread` conserva `description` en cada posición del estado activo.
+- [x] Las posiciones de `celtic-cross` y de las variantes de `three-cards` tienen una descripción no vacía en sus JSON externos.
+- [x] Por `file://`, la posición `QUIEN SOY` del onboarding de SPEC 18 muestra su descripción en la zona superior.
+- [x] Con la cima del mazo boca arriba, la zona inferior muestra el nombre y la descripción de la carta.
+- [x] Con la cima boca abajo, la zona inferior no se muestra.
+- [x] Durante el barajado la zona inferior del mazo no parpadea ni cambia de carta.
+- [x] Con una carta saliendo de pantalla, la zona inferior mantiene la carta saliente y su orientación.
+- [x] En la tirada, seleccionar una posición con carta boca arriba muestra la posición arriba y la carta abajo.
+- [x] En la tirada, seleccionar una posición con carta boca abajo muestra solo la posición.
+- [x] En la tirada, seleccionar un hueco vacío con descripción muestra solo la posición.
+- [x] Sin selección, no se muestra ninguna zona de la tirada.
+- [x] Al deseleccionar o al reiniciar la tirada, las zonas desaparecen.
+- [x] En el administrador no se muestra ninguna de las dos zonas.
+- [x] La zona superior no aparece en la pantalla del mazo.
+- [x] La zona inferior respeta la barra de debug cuando está visible y no se solapa con ella.
+- [x] La capa de descripciones no bloquea el zoom, el pan ni los dobles toques fuera de los paneles.
+- [x] Las descripciones largas hacen scroll dentro de su zona y no desbordan la pantalla.
+- [x] `showCardDescription` y `showPositionDescription` existen, valen `true` por defecto, persisten y se restauran.
+- [x] `version: 1` y la clave `tarot:settings:v1` no cambian.
+- [x] Las zonas usan `role="status"`, `aria-live="polite"` y no usan `v-html`.
+- [x] No se añaden eventos, bus, store ni colas.
+- [x] El CRUD futuro queda referenciado como SPEC 19 en `README.md`, `AGENTS.md`, `PLAN.md`, SPEC 15 y SPEC 16.
+- [x] No hay errores en la consola del navegador.
+- [x] Los identificadores están en inglés; comentarios, textos de interfaz y descripciones, en español.
 
 ## Decisiones
 

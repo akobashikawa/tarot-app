@@ -593,3 +593,51 @@ arranque por `file://` sin red.
 - [x] `file://`: el onboarding es el respaldo; los recursos externos requieren
       HTTP.
 - [x] Sin errores de JavaScript; solo el 404 esperado de `favicon.ico`.
+
+
+## SPEC 17 — Zonas de descripción contextual
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-17-zonas-descripcion`
+> **Spec:** [`specs/17-zonas-descripcion.md`](specs/17-zonas-descripcion.md)
+> **Última actualización:** 2026-12-05
+
+### Objetivo
+
+Añadir una zona inferior con la descripción de la carta visible y una zona
+superior con la descripción de la posición seleccionada en la pantalla de
+tiradas, sin interferir con gestos, zoom ni pan.
+
+### Cambios
+
+- [x] Validar `position.description` como string opcional en `validateSpread`.
+- [x] Copiar `description` en `copySpread`.
+- [x] Verificar las descripciones de `celtic-cross`, las variantes de
+      `three-cards` y el onboarding.
+- [x] Añadir `cardDescriptionCard` y `cardDescriptionText`.
+- [x] Añadir `positionDescription`, `positionDescriptionText` y
+      `positionDescriptionTitle`.
+- [x] Añadir la capa global `.description-layer` con las dos zonas.
+- [x] Aplicar estilos, scroll, selección de texto y accesibilidad.
+- [x] Añadir `showCardDescription` y `showPositionDescription` a
+      `DEFAULT_SETTINGS`, lectura, setters, interruptores y restauración.
+- [x] Actualizar `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y este PLAN.
+- [x] Verificación final por HTTP y por `file://`, móvil y escritorio.
+- [x] Marcar la spec como Implementado.
+
+### Prueba manual
+
+- [x] Una cima boca arriba muestra la descripción; boca abajo la oculta.
+- [x] Durante el barajado la zona inferior no parpadea.
+- [x] En tiradas, un hueco vacío muestra solo la posición.
+- [x] Una carta boca abajo muestra solo la posición; boca arriba, ambas.
+- [x] Sin selección y en el administrador no se muestra ninguna zona.
+- [x] Los interruptores ocultan cada zona al instante y persisten.
+- [x] Un JSON antiguo sin los campos arranca con ambas descripciones visibles.
+- [x] Restaurar deja ambas en `true` y borra `tarot:settings:v1`.
+- [x] Sin errores de JavaScript; solo el 404 esperado de `favicon.ico`.
+
+### Observaciones
+
+- `cardDescriptionCard` comprueba `showCardDescription` además de las reglas
+  del spec; sin esa comprobación el interruptor no tendría efecto.
