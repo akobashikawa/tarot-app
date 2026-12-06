@@ -4,6 +4,8 @@
 > **Depende de:** SPEC 12, SPEC 13, SPEC 15, SPEC 16
 > **Fecha:** 2026-12-05
 > **Objetivo:** Sacar de `public/index.html` los datos de producto (`celtic-cross`, `three-cards*`, `french` y `rws`) y dejar como único fixture embebido un par mínimo de onboarding: un mazo de una carta y una tirada de una posición, ambos guardados como islas JSON y usados como respaldo por `file://`.
+>
+> **Nota (SPEC 20):** la cadena de arranque ya no lee `defaultSpreadId`; pasa de la tirada activa a `DEFAULT_SPREAD_ID` y al onboarding.
 
 ## Por qué existe este spec
 

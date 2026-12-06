@@ -641,3 +641,46 @@ tiradas, sin interferir con gestos, zoom ni pan.
 
 - `cardDescriptionCard` comprueba `showCardDescription` además de las reglas
   del spec; sin esa comprobación el interruptor no tendría efecto.
+
+
+## SPEC 20 — Simplificar la tirada por defecto
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-20-simplificar-tirada-default`
+> **Spec:** [`specs/20-simplificar-tirada-default.md`](specs/20-simplificar-tirada-default.md)
+> **Última actualización:** 2026-12-05
+
+### Objetivo
+
+Eliminar «Usar como default» y `defaultSpreadId` para que la tirada activa sea
+la única acción y el respaldo sea `celtic-cross` u onboarding.
+
+### Cambios
+
+- [x] Quitar `defaultSpreadId` de `DEFAULT_SETTINGS` y de `readSettings`.
+- [x] Quitar el ref, el arranque, `restoreDefaults` y el retorno del `setup`.
+- [x] Inicializar tirada y selección con `DEFAULT_SPREAD_ID` y la activa.
+- [x] Quitar `applyDefaultSpread`, «Usar como default» y el distintivo `DEFAULT`.
+- [x] Registrar `celtic-cross` en la precarga del administrador.
+- [x] Mantener la cadena URL → activa → `DEFAULT_SPREAD_ID` → onboarding.
+- [x] Actualizar `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, SPEC 15 y SPEC 18.
+- [x] Verificar por HTTP y por `file://`.
+
+### Prueba manual
+
+- [x] La app arranca con `rws` y `celtic-cross`.
+- [x] El administrador muestra solo «Usar esta tirada» y el distintivo `ACTIVA`.
+- [x] Activar una tirada persiste solo `activeSpreadId`.
+- [x] Un JSON antiguo con `defaultSpreadId` se ignora y el campo desaparece
+      en la siguiente escritura.
+- [x] Restaurar vuelve a `celtic-cross` por HTTP y borra la clave.
+- [x] `version: 1` y `tarot:settings:v1` se mantienen.
+- [x] Por `file://` arranca con el onboarding.
+- [x] `node --check`, `git diff --check` y `specs/.spec-config.yml` sin cambios.
+
+### Observaciones
+
+- Al quitar la default se detectó que `celtic-cross` no se precargaba si la
+  tirada activa era una variante; restaurar terminaba en onboarding. Se añadió
+  a `PRELOAD_SPREAD_IDS` para que la restauración y la lista del administrador
+  cumplan lo documentado.

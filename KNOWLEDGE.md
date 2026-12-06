@@ -5,7 +5,7 @@
 > specs. Se actualiza al cerrar cada spec o al descubrir una trampa nueva.
 >
 > Última revisión: 2026-12-05 · Rama de referencia: `spec-17-zonas-descripcion`
-> Specs implementados en el código: 01–05, 07 y 09–18. Las specs 06 y 08
+> Specs implementados en el código: 01–05, 07, 09–18 y 20. Las specs 06 y 08
 > también están implementadas, aunque su cabecera sigue diciendo «Aprobado».
 
 ## 1. Reglas del proyecto
@@ -65,7 +65,7 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 - `.description-layer` vive fuera de `.spreads-screen`, tiene
   `pointer-events: none` y solo sus paneles capturan punteros: no hay que
   excluirlos de `onWheel`, `onPointerDown`, `onPointerMove` ni `onPointerUp`.
-- `openAdmin` selecciona la tirada default y abre la pestaña correspondiente.
+- `openAdmin` selecciona la tirada activa y abre la pestaña correspondiente.
 - `changeSpread` reinicia mazo, tirada, puntero, modo de caras, toques,
   temporizadores y animaciones; deja pendiente el ajuste de vista.
 
@@ -335,7 +335,8 @@ hay que añadir la comprobación de `dragSource` en esa rama.
   y la cima vacía se muestra como `—`.
 - **Administrador (`admin`):** pestañas «Mazos», «Tiradas» y «Ajustes».
   - Mazos y tiradas se listan, se previsualizan como JSON de la definición,
-    se activan, se marcan como default (solo tiradas) y se cargan por id.
+    se activan y se cargan por id. No hay tirada por defecto configurable:
+    la única acción de tirada es «Usar esta tirada».
   - «Ajustes» alterna con `v-if` la barra de debug, la franja superior y las
     dos zonas de descripción, y permite restaurar los valores por defecto.
   - Los cambios de recurso usan `restartGame`; la persistencia guarda solo
@@ -421,8 +422,9 @@ hay que añadir la comprobación de `dragSource` en esa rama.
 ## 12. Deuda conocida y horizonte
 
 - **Persistencia:** implementada en SPEC 15 con `tarot:settings:v1`. Guarda
-  ids activos, tirada default y visibilidad de franjas y descripciones; no
-  guarda partida, orden del mazo, zoom, scroll, puntero ni pestaña.
+  ids activos y visibilidad de franjas y descripciones; no guarda partida,
+  orden del mazo, zoom, scroll, puntero ni pestaña. SPEC 20 elimina
+  `defaultSpreadId`: el respaldo de tirada es `DEFAULT_SPREAD_ID` u onboarding.
 - **Administrador general:** SPEC 15 cubre mazos, tiradas, ajustes y
   persistencia. Quedan para SPEC 19 el CRUD de recursos y descripciones, el
   editor JSON y la gestión de imágenes; el README también describe tema,
@@ -479,4 +481,5 @@ hay que añadir la comprobación de `dragSource` en esa rama.
 | --- | --- |
 | 2026-11-09 | Creación del documento tras revisar el código, las 14 specs y el flujo `spec-impl`. Se documentan contratos, estado, gestos, pantallas, trampas y deuda conocida. |
 | 2026-12-05 | Actualización tras SPEC 15–18: administrador con pestañas, persistencia, onboarding y zonas de descripción contextual (SPEC 17). |
+| 2026-12-05 | SPEC 20: se elimina la tirada por defecto configurable; queda solo la tirada activa y el respaldo `celtic-cross`/onboarding. |
 

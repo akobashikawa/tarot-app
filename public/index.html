@@ -854,15 +854,15 @@
       white-space: nowrap;
     }
 
-    /* Distintivos de estado del recurso, agrupados para que no se separen
-       de la fila cuando hay más de uno (ACTIVA + DEFAULT) */
+    /* Distintivo de estado del recurso, agrupado para que no se separe de
+       la fila */
     .row-badges {
       display: flex;
       flex-shrink: 0;
       gap: 4px;
     }
 
-    /* Distintivo de estado de un recurso (ACTIVO, ACTIVA, DEFAULT) */
+    /* Distintivo de estado de un recurso (ACTIVO, ACTIVA) */
     .badge {
       padding: 2px 8px;
       border-radius: 999px;
@@ -1396,27 +1396,20 @@
                   <span class="row-name">{{ spreadDefinition.name }}</span>
                   <span class="row-detail">{{ spreadDefinition.positions.length }} posiciones</span>
                   <span
-                    v-if="spreadDefinition.id === spread.id || spreadDefinition.id === defaultSpreadId"
+                    v-if="spreadDefinition.id === spread.id"
                     class="row-badges">
-                    <span v-if="spreadDefinition.id === spread.id" class="badge">ACTIVA</span>
-                    <span v-if="spreadDefinition.id === defaultSpreadId" class="badge">DEFAULT</span>
+                    <span class="badge">ACTIVA</span>
                   </span>
                 </button>
               </div>
-              <!-- Activa la fila seleccionada sin cambiar la tirada default;
-                   «Usar como default» fija ambas. Las dos reinician mazo y
-                   tirada y piden confirmación solo si hay cartas colocadas -->
+              <!-- Activa la fila seleccionada, reinicia mazo y tirada y pide
+                   confirmación solo si hay cartas colocadas (SPEC 15/20) -->
               <div class="admin-actions">
                 <button
                   type="button"
                   class="admin-action"
                   :disabled="!selectedSpreadId || selectedSpreadId === spread.id"
                   @click="useSelectedSpread">Usar esta tirada</button>
-                <button
-                  type="button"
-                  class="admin-action"
-                  :disabled="!selectedSpreadId || selectedSpreadId === defaultSpreadId"
-                  @click="applyDefaultSpread">Usar como default</button>
               </div>
               <div class="admin-load">
                 <label class="admin-load-label" for="load-spread-id">Cargar por id</label>
@@ -1590,6 +1583,7 @@
     // para que aparezcan como opciones, sin activarlos ni descubrir carpetas.
     const PRELOAD_DECK_IDS = ['french', 'marseille'];
     const PRELOAD_SPREAD_IDS = [
+      'celtic-cross', // respaldo de restauración si la activa es una variante
       'three-cards-mind-body-spirit',
       'three-cards-present-past-future',
       'three-cards-situation-action-result',
@@ -1878,7 +1872,6 @@
       version: 1,
       activeDeckId: DEFAULT_DECK_ID,
       activeSpreadId: DEFAULT_SPREAD_ID,
-      defaultSpreadId: DEFAULT_SPREAD_ID,
       showDebugBar: true,
       showSpreadStrip: true,
       showCardDescription: true,
@@ -1960,9 +1953,6 @@
           }
           if (typeof parsed.activeSpreadId === 'string' && SPREAD_ID_PATTERN.test(parsed.activeSpreadId)) {
             settings.activeSpreadId = parsed.activeSpreadId;
-          }
-          if (typeof parsed.defaultSpreadId === 'string' && SPREAD_ID_PATTERN.test(parsed.defaultSpreadId)) {
-            settings.defaultSpreadId = parsed.defaultSpreadId;
           }
           if (typeof parsed.showDebugBar === 'boolean') {
             settings.showDebugBar = parsed.showDebugBar;
@@ -2093,25 +2083,22 @@
           }
         };
 
-        // Tirada por default (SPEC 08/15): id restaurado de las preferencias.
-        const defaultSpreadId = ref(initialSettings.defaultSpreadId);
         // Visibilidad de las franjas (SPEC 15): la plantilla la aplica en el
         // paso de ajustes; aquí solo se restaura el valor persistido.
         const showDebugBar = ref(initialSettings.showDebugBar);
         const showSpreadStrip = ref(initialSettings.showSpreadStrip);
         const showCardDescription = ref(initialSettings.showCardDescription);
         const showPositionDescription = ref(initialSettings.showPositionDescription);
-        // Tirada activa: copia reactiva de la definición por default; cada
-        // posición guarda la carta colocada (copia completa de la carta con
-        // su orientación, { ...card, faceUp }) o null
-        const spread = ref(copySpread(getSpreadDefinition(defaultSpreadId.value)));
+        // Tirada activa (SPEC 08/15/20): el arranque la reemplaza por la
+        // persistida o por el respaldo; antes de arrancar se parte de la
+        // tirada por defecto del producto.
+        const spread = ref(copySpread(getSpreadDefinition(DEFAULT_SPREAD_ID)));
 
         // Tiradas del administrador (SPEC 08/15): lista de definiciones y
         // fila seleccionada para la vista JSON. La selección no cambia nada
-        // por sí sola: «Usar esta tirada» la activa y «Usar como default»
-        // fija la activa y la default.
+        // por sí sola: «Usar esta tirada» la activa.
         const spreads = availableSpreads;
-        const selectedSpreadId = ref(defaultSpreadId.value);
+        const selectedSpreadId = ref(spread.value.id);
         const selectedSpread = computed(() => getSpreadDefinition(selectedSpreadId.value));
         // JSON de la DEFINICIÓN, no de la tirada activa: no incluye cartas
         const selectedSpreadJson = computed(() =>
@@ -2763,25 +2750,6 @@
           adminError.value = '';
         };
 
-        // Aplica la fila seleccionada como default y la activa (SPEC 08/15):
-        // persiste ambos ids, reinicia mazo y tirada y pide confirmación solo
-        // con cartas. La default actual queda deshabilitada.
-        const applyDefaultSpread = () => {
-          const spreadDefinition = selectedSpread.value;
-          if (!spreadDefinition || spreadDefinition.id === defaultSpreadId.value) return;
-          if (hasPlacedCards() &&
-              !window.confirm(`¿Usar la tirada «${spreadDefinition.name}»? Se reiniciarán el mazo y la tirada.`)) {
-            return;
-          }
-          defaultSpreadId.value = spreadDefinition.id;
-          restartGame(currentDeckId.value, spreadDefinition.id);
-          writeSettings({
-            defaultSpreadId: spreadDefinition.id,
-            activeSpreadId: spreadDefinition.id,
-          });
-          adminError.value = '';
-        };
-
         // Selecciona una fila de mazo para la vista previa; no activa nada
         const selectDeck = (id) => {
           selectedDeckId.value = id;
@@ -2883,9 +2851,9 @@
           writeSettings({ showPositionDescription: value });
         };
 
-        // Restaurar valores por defecto (SPEC 15): confirma, borra la clave,
-        // vuelve al mazo y la tirada por defecto, muestra ambas franjas y
-        // reinicia mazo y tirada. Si `rws` no está disponible, usa el mazo
+        // Restaurar valores por defecto (SPEC 15/20): confirma, borra la
+        // clave, vuelve al mazo y la tirada por defecto, muestra ambas franjas
+        // y reinicia mazo y tirada. Si `rws` no está disponible, usa el mazo
         // incrustado; un fallo de carga se ignora con un aviso.
         const restoreDefaults = async () => {
           if (isLoadingResource.value) return;
@@ -2915,7 +2883,6 @@
           }
           clearSettings();
           currentDeckId.value = deckDefinition.id;
-          defaultSpreadId.value = spreadDefinition.id;
           showDebugBar.value = true;
           showSpreadStrip.value = true;
           showCardDescription.value = true;
@@ -3029,13 +2996,12 @@
           console.warn(`No se pudo activar ningún mazo de respaldo; se mantiene "${currentDeckId.value}".`);
         };
 
-        // Arranque de la tirada (SPEC 13/15/18): misma cadena que el mazo,
-        // con la tirada default y el onboarding como último respaldo.
+        // Arranque de la tirada (SPEC 13/15/18/20): misma cadena que el mazo,
+        // con la tirada por defecto y el onboarding como respaldos.
         const bootSpread = async () => {
           const spreadIds = uniqueIds([
             getRequestedSpreadId(),
             initialSettings.activeSpreadId,
-            initialSettings.defaultSpreadId,
             DEFAULT_SPREAD_ID,
             ONBOARDING_SPREAD_ID,
           ]);
@@ -3547,7 +3513,6 @@
           isStripCompact,
           stripViewStyle,
           stripSlotStyle,
-          defaultSpreadId,
           showDebugBar,
           showSpreadStrip,
           showCardDescription,
@@ -3581,7 +3546,6 @@
           switchAdminTab,
           closeAdmin,
           openAdmin,
-          applyDefaultSpread,
           activePosition,
           spreadStatus,
           debugLine,
