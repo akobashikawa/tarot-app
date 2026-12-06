@@ -205,11 +205,14 @@
       transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     }
 
-    /* Clase que se aplica SOLO mientras el puntero está agarrado */
+    /* Clase que se aplica SOLO mientras el puntero está agarrado. Sube a la
+       capa de feedback para no quedar oculto bajo las descripciones (SPEC 24);
+       al soltar recupera su capa de reposo y no intercepta sus paneles. */
     .pointer.dragging {
       cursor: grabbing;
       transition: none; /* Sin transición para seguir al dedo/ratón sin retardo */
       background: rgba(255, 255, 255, 0.25); /* Se ilumina un poco al agarrarlo */
+      z-index: var(--z-feedback);
     }
 
     /* Barra fija inferior de debug: estado interno en tiempo real */
