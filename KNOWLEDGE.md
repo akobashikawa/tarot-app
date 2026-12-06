@@ -4,8 +4,8 @@
 > aprendido leyendo e implementando el proyecto, no solo lo que dicen las
 > specs. Se actualiza al cerrar cada spec o al descubrir una trampa nueva.
 >
-> Última revisión: 2026-12-05 · Rama de referencia: `spec-22-variantes-descripcion`
-> Specs implementados en el código: 01–05, 07 y 09–22. Las specs 06 y 08
+> Última revisión: 2026-12-06 · Rama de referencia: `spec-27-copiar-lectura`
+> Specs implementados en el código: 01–05, 07 y 09–27. Las specs 06 y 08
 > también están implementadas, aunque su cabecera sigue diciendo «Aprobado».
 
 ## 1. Reglas del proyecto
@@ -37,7 +37,7 @@
 | `public/decks/rws/img/` | 78 imágenes (`major_00…21`, `cups`, `pents`, `swords`, `wands` 01–14) y el dorso. |
 | `public/decks/french/deck.json` | Baraja francesa: 52 cartas sin imágenes, con símbolos Unicode. |
 | `public/spreads/` | Tiradas de producto: `celtic-cross.json` y variantes de tres cartas. |
-| `specs/` | 18 specs del producto, en español. |
+| `specs/` | 26 specs del producto, en español. |
 | `README.md` | Spec de producto (ventanas flotantes, onboarding, administrador general). Describe el horizonte, no solo lo implementado. |
 | `AGENTS.md` | Resumen operativo para agentes. |
 | `.agents/skills/spec`, `spec-impl` | Flujo para redactar e implementar specs. |
@@ -348,6 +348,30 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 - Tras un doble toque, la posición queda seleccionada.
 - `pointercancel` no cuenta como toque.
 
+### Copia de la lectura (SPEC 27)
+
+- El grupo `.spreads-actions` fija arriba a la derecha el botón «📋 Copiar»
+  junto a «⚙ Admin». Se excluye de `onPointerDown` para no iniciar pan,
+  zoom ni doble toque.
+- `formatReadingMarkdown({ deck, spread, at })` es puro y no toca estado ni
+  DOM. `formatReadingDate` genera `YYYY-MM-DD HH:mm` en hora local.
+- `getPrimaryDescription` elige la variante por clave `description`; si no
+  existe, la primera disponible. No usa el índice del array.
+- El Markdown incluye título, mazo y tirada con ids, y todas las posiciones.
+  - Posición vacía: `**Carta:** —`.
+  - Carta boca arriba: nombre, `· Al derecho` y descripción principal.
+  - `description-extra`: línea `[Datos: ...]`.
+  - `description-alt`: línea `[Alternativa: ...]`.
+  - Carta boca abajo: `(boca abajo, sin revelar)`, sin nombre ni significado.
+  - `description-inverted` no se copia.
+- `copyTextToClipboard` usa `navigator.clipboard.writeText`; si no existe o
+  falla, `fallbackCopyToClipboard` usa un `textarea` temporal y
+  `document.execCommand('copy')`. El Markdown se construye antes del primer
+  `await` para conservar la activación del usuario.
+- `placedCardCount` deshabilita el botón sin cartas. `copyStatus` es efímero
+  (2,4 s) y se anuncia con `role="status"`. No se escribe ninguna clave en
+  `localStorage`.
+
 ## 9. Franjas y administrador
 
 - **Franja de tirada (SPEC 25):** vista reducida de la tirada; en «Ajustes» se
@@ -488,6 +512,11 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 23. **El reset superior derecho usa `restartGame` con los ids actuales** y
     confirma solo si hay estado; no debe tocar las preferencias ni cambiar de
     mazo/tirada.
+24. **La copia no revela cartas boca abajo.** `formatReadingMarkdown` emite
+    `(boca abajo, sin revelar)` y omite nombre, significado y datos extra.
+25. **El portapapeles puede exigir contexto seguro y activación de usuario.**
+    `copyTextToClipboard` intenta la API moderna y cae al `textarea`; el
+    Markdown se construye de forma síncrona antes de cualquier `await`.
 
 ## 12. Deuda conocida y horizonte
 
@@ -500,6 +529,10 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   persistencia. Quedan para SPEC 19 el CRUD de recursos y descripciones, el
   editor JSON y la gestión de imágenes; el README también describe tema,
   sonido, animaciones y pantallas iniciales, aún pendientes.
+- **Lecturas:** SPEC 27 implementa solo la copia al portapapeles. Guardar en
+  el navegador, exportar a archivo, importar, historial, visor y campo de
+  pregunta quedan para specs posteriores. La copia no restaura la partida ni
+  guarda nada.
 - **Ventanas flotantes:** el README describe una ventana principal y una
   secundaria flotante, movible, redimensionable y ampliable. El código actual
   usa pantallas superpuestas a pantalla completa, no ventanas.
@@ -554,4 +587,5 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-11-09 | Creación del documento tras revisar el código, las 14 specs y el flujo `spec-impl`. Se documentan contratos, estado, gestos, pantallas, trampas y deuda conocida. |
 | 2026-12-05 | Actualización tras SPEC 15–18: administrador con pestañas, persistencia, onboarding y zonas de descripción contextual (SPEC 17). |
 | 2026-12-05 | SPEC 20: se elimina la tirada por defecto configurable; queda solo la tirada activa y el respaldo `celtic-cross`/onboarding. |
+| 2026-12-06 | SPEC 27: copia de la lectura en Markdown al portapapeles; formateador puro, fallback y botón en la pantalla de tiradas. |
 

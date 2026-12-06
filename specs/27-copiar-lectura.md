@@ -1,6 +1,6 @@
 # SPEC 27 — Copiar la lectura como Markdown
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 06, SPEC 13, SPEC 17, SPEC 22, SPEC 26
 > **Fecha:** 2026-12-06
 > **Objetivo:** Copiar la lectura actual de la tirada al portapapeles como Markdown legible, con un botón en la pantalla de tiradas y sin persistir nada.
@@ -198,37 +198,37 @@ Reglas del contrato:
 
 ## Criterios de aceptación
 
-- [ ] El botón `📋 Copiar` aparece solo en la pantalla de tiradas, en la
+- [x] El botón `📋 Copiar` aparece solo en la pantalla de tiradas, en la
       esquina superior derecha, junto a `⚙ Admin`.
-- [ ] Sin cartas colocadas, el botón está deshabilitado y no copia nada.
-- [ ] Con al menos una carta, el botón copia el Markdown y muestra
+- [x] Sin cartas colocadas, el botón está deshabilitado y no copia nada.
+- [x] Con al menos una carta, el botón copia el Markdown y muestra
       `✓ Copiado` durante ~2,4 s.
-- [ ] El Markdown copiado contiene el título con la fecha local, el mazo y la
+- [x] El Markdown copiado contiene el título con la fecha local, el mazo y la
       tirada con sus ids, y todas las posiciones en orden.
-- [ ] Una posición vacía aparece como `**Carta:** —`.
-- [ ] Una carta boca arriba aparece con su nombre, `· Al derecho` y su
+- [x] Una posición vacía aparece como `**Carta:** —`.
+- [x] Una carta boca arriba aparece con su nombre, `· Al derecho` y su
       descripción principal.
-- [ ] Una carta boca abajo aparece como `(boca abajo, sin revelar)`, sin nombre
+- [x] Una carta boca abajo aparece como `(boca abajo, sin revelar)`, sin nombre
       ni descripción.
-- [ ] Los datos extra aparecen en una línea `[Datos: ...]` cuando existen y se
+- [x] Los datos extra aparecen en una línea `[Datos: ...]` cuando existen y se
       omiten cuando no.
-- [ ] La lectura alternativa de la posición aparece como `[Alternativa: ...]`
+- [x] La lectura alternativa de la posición aparece como `[Alternativa: ...]`
       cuando existe y se omite cuando no.
-- [ ] El Markdown no contiene `description-inverted`.
-- [ ] El texto pegado conserva los saltos de línea y termina con un salto de
+- [x] El Markdown no contiene `description-inverted`.
+- [x] El texto pegado conserva los saltos de línea y termina con un salto de
       línea.
-- [ ] La API moderna del portapapeles funciona; si se deniega, el fallback
+- [x] La API moderna del portapapeles funciona; si se deniega, el fallback
       copia igualmente.
-- [ ] Un clic en el botón no inicia pan, zoom ni doble toque de la tirada.
-- [ ] No se crea ninguna clave nueva en `localStorage` ni se modifica
+- [x] Un clic en el botón no inicia pan, zoom ni doble toque de la tirada.
+- [x] No se crea ninguna clave nueva en `localStorage` ni se modifica
       `tarot:settings:v1`.
-- [ ] Recargar la página no conserva ninguna lectura copiada: no hay
+- [x] Recargar la página no conserva ninguna lectura copiada: no hay
       persistencia.
-- [ ] Arranque por HTTP y por `file://` sin errores de JavaScript; en
+- [x] Arranque por HTTP y por `file://` sin errores de JavaScript; en
       `file://` solo los CORS esperados de los `fetch` externos.
-- [ ] `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y `PLAN.md` describen el
+- [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y `PLAN.md` describen el
       comportamiento.
-- [ ] `specs/.spec-config.yml` no cambia.
+- [x] `specs/.spec-config.yml` no cambia.
 
 ## Decisiones
 
