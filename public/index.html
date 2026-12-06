@@ -367,9 +367,10 @@
     }
 
     /* Franja superior: vista reducida de la tirada activa, superpuesta a la
-       carta (como la barra de debug inferior). Es una vista previa
-       (SPEC 25) y solo visual: no captura punteros, así que no bloquea el
-       arrastre de la carta que queda debajo. */
+       carta (como la barra de debug inferior). El doble toque en la franja
+       abre la pantalla de tiradas (SPEC 14); solo existe cuando está revelada
+       (SPEC 25) y, mientras está visible, bloquea el inicio del arrastre de
+       carta que quede debajo. */
     .spread-strip {
       position: fixed;
       top: 0;
@@ -385,7 +386,9 @@
       background: rgba(26, 26, 36, 0.5); /* mismo fondo tenue que la barra de debug */
       user-select: none;
       z-index: var(--z-strip);
-      pointer-events: none; /* solo visual: el arrastre y los toques la atraviesan */
+      /* Doble toque sin zoom ni retardo del navegador en móvil (SPEC 14) */
+      touch-action: manipulation;
+      cursor: pointer;
     }
 
     /* Lienzo de la tirada dentro de la franja: las posiciones se colocan
@@ -1238,13 +1241,13 @@
     <!-- Franja superior: vista reducida de la tirada activa, superpuesta a la
          carta (como la barra de debug inferior). La ubicación de la
          tirada es absoluta (centrada en la franja) y la de cada posición
-         relativa a ella, en anchos de hueco. Vista previa (SPEC 25): no
-         existe en reposo; aparece solo mientras se arma el gesto de
-         esquina superior izquierda, que abre la pantalla de tirada. La
-         preferencia de Ajustes y el modo enfoque siguen mandando. -->
+         relativa a ella, en anchos de hueco. Arranca oculta y se revela con
+         el tap del puntero (SPEC 25); cuando está visible, el doble toque
+         abre la pantalla de tirada. -->
     <transition name="fade">
       <div
-        v-if="showSpreadStripPreview"
+        v-if="showSpreadStripVisible"
+        ref="stripRef"
         class="spread-strip"
         :class="{ 'compact': isStripCompact, 'fit-contain': currentDeck.imageFit === 'contain' }">
         <div class="spread-view" :style="stripViewStyle">
@@ -1566,7 +1569,7 @@
                   type="checkbox"
                   :checked="showSpreadStrip"
                   @change="setShowSpreadStrip($event.target.checked)" />
-                <span>Vista previa de la tirada</span>
+                <span>Franja de tirada</span>
               </label>
               <label class="admin-toggle">
                 <input
@@ -1590,7 +1593,7 @@
             </section>
             <section class="admin-section">
               <h2>Restaurar</h2>
-              <p class="admin-note">Borra las preferencias guardadas, vuelve al mazo y la tirada por defecto, restaura la vista previa de la tirada y la visibilidad por defecto de la franja de debug y las descripciones, y reinicia la partida.</p>
+              <p class="admin-note">Borra las preferencias guardadas, vuelve al mazo y la tirada por defecto, restaura la visibilidad por defecto de las franjas y las descripciones, y reinicia la partida.</p>
               <button
                 type="button"
                 class="admin-action danger"
@@ -2093,6 +2096,11 @@
         // Referencia al elemento DOM de la carta (para medir su ancho)
         const cardRef = ref(null);
 
+        // Referencia a la franja superior: el doble toque en ella abre la
+        // pantalla de tiradas (SPEC 14); solo existe cuando está revelada
+        // (SPEC 25).
+        const stripRef = ref(null);
+
         // Preferencias persistentes (SPEC 15): lectura tolerante a errores.
         // `storageAvailable` distingue un localStorage bloqueado de un JSON
         // corrupto; en ambos casos la app sigue con los valores por defecto.
@@ -2273,6 +2281,14 @@
         const toggleOverlays = () => {
           overlaysHidden.value = !overlaysHidden.value;
           overlayStatus.value = overlaysHidden.value ? 'Franjas ocultas' : 'Franjas visibles';
+        };
+
+        // Revelado a demanda de la franja y, en el mazo, de la descripción de
+        // la cima (SPEC 25). Efímero: no se persiste y vuelve a false al
+        // recargar.
+        const spreadStripRevealed = ref(false);
+        const toggleSpreadStripRevealed = () => {
+          spreadStripRevealed.value = !spreadStripRevealed.value;
         };
         // Tirada activa (SPEC 08/15/20): el arranque la reemplaza por la
         // persistida o por el respaldo; antes de arrancar se parte de la
@@ -2825,6 +2841,11 @@
         const cardDescriptionCard = computed(() => {
           if (!showCardDescription.value) return null;
           if (activeScreen.value === 'admin') return null;
+
+          // En el mazo, la descripción de la cima acompaña al revelado de la
+          // franja (SPEC 25): sin revelado, la pantalla queda limpia. En la
+          // tirada no se aplica: las descripciones conservan su regla.
+          if (activeScreen.value === 'deck' && !spreadStripRevealed.value) return null;
 
           if (activeScreen.value === 'spreads') {
             const selected = selectedPosition.value;
@@ -3427,22 +3448,19 @@
           return (gesture && gesture.kind === 'corner' && gesture.strength >= 1) ? gesture.corner : null;
         });
 
-        // Vista previa de la franja de tirada (SPEC 25): no existe en reposo;
-        // aparece solo al armar el gesto de esquina superior izquierda, que es
-        // el que abre la pantalla de tirada. La preferencia y el modo enfoque
-        // siguen mandando.
-        const showSpreadStripPreview = computed(() =>
+        // Visibilidad de la franja (SPEC 25): arranca oculta y se revela con
+        // el tap del puntero; la preferencia y el modo enfoque siguen mandando.
+        const showSpreadStripVisible = computed(() =>
           showSpreadStrip.value &&
           !overlaysHidden.value &&
-          activeScreen.value === 'deck' &&
-          litCorner.value === 'top-left'
+          spreadStripRevealed.value
         );
 
         // Doble toque en la pantalla del mazo (SPEC 14): dos toques breves
         // sobre el mismo objetivo. El primero queda pendiente ~300 ms y el
         // segundo dispara la acción; un toque simple no hace nada. Estado
         // auxiliar, no persistente.
-        const pendingDeckTap = ref(null); // 'pointer' | 'card' | null
+        const pendingDeckTap = ref(null); // 'pointer' | 'card' | 'strip' | null
         let deckTapTimer = null;
         // Toque en curso (interno, no reactivo): punto de partida y si dejó
         // de ser un toque por arrastre o multitáctil
@@ -3455,23 +3473,27 @@
           pendingDeckTap.value = null;
         };
 
-        // Objetivo del toque por coordenadas: la cima, incluido el puntero
-        // que la cubre. La franja ya no es un objetivo (SPEC 25)
+        // Objetivo del toque por coordenadas: la franja (prioridad, está sobre
+        // la carta) o la cima, incluido el puntero que la cubre
         const findDeckTapTarget = (x, y) => {
           const isInside = (rect) => x >= rect.left && x <= rect.right &&
                                   y >= rect.top && y <= rect.bottom;
           if (pointerRef.value && isInside(pointerRef.value.getBoundingClientRect())) return 'pointer';
+          if (stripRef.value && isInside(stripRef.value.getBoundingClientRect())) return 'strip';
           if (cardRef.value && isInside(cardRef.value.getBoundingClientRect())) return 'card';
           return null;
         };
 
-        // Acción del doble toque: en la cima, voltearla. El volteo no cambia
-        // el modo del mazo; la siguiente navegación repone su orientación
-        // (SPEC 14). La franja ya no abre la tirada (SPEC 25): eso queda en
-        // la esquina superior izquierda.
+        // Acción del doble toque: en la franja, abrir la pantalla de tiradas;
+        // en la cima, voltearla. El volteo no cambia el modo del mazo; la
+        // siguiente navegación repone su orientación (SPEC 14)
         const applyDeckDoubleTap = (target) => {
           // Durante la salida o el barajado no hay pantalla estable
           if (isExiting.value || isShuffling.value) return;
+          if (target === 'strip') {
+            activeScreen.value = 'spreads';
+            return;
+          }
           if (target !== 'card' || !topCard.value) return;
           faceUp.value = !faceUp.value;
         };
@@ -3483,10 +3505,10 @@
             clearPendingDeckTap();
             return;
           }
-          // El puntero alterna el modo enfoque (SPEC 23). Se espera la
-          // ventana de doble toque para no romper el volteo de la carta:
-          // un doble toque sobre el puntero sigue volteando; un toque
-          // simple alterna las franjas tras ~300 ms.
+          // El puntero revela u oculta la franja y la descripción de la cima
+          // (SPEC 25). Se espera la ventana de doble toque para no romper el
+          // volteo de la carta: un doble toque sobre el puntero sigue
+          // volteando; un toque simple alterna el revelado tras ~300 ms.
           if (target === 'pointer') {
             if (isExiting.value || isShuffling.value) return;
             if (pendingDeckTap.value === 'pointer') {
@@ -3499,7 +3521,7 @@
             deckTapTimer = setTimeout(() => {
               pendingDeckTap.value = null;
               deckTapTimer = null;
-              toggleOverlays();
+              toggleSpreadStripRevealed();
             }, 300);
             return;
           }
@@ -3783,6 +3805,7 @@
         return {
           pointerRef,
           cardRef,
+          stripRef,
           pointerX,
           pointerY,
           isDragging,
@@ -3808,7 +3831,7 @@
           stripSlotStyle,
           showDebugBar,
           showSpreadStrip,
-          showSpreadStripPreview,
+          showSpreadStripVisible,
           showCardDescription,
           showPositionDescription,
           overlaysHidden,
