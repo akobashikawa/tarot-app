@@ -3109,6 +3109,11 @@
           cardDescriptionVariants.value[cardDescriptionIndex.value] ?? null);
         const cardDescriptionText = computed(() =>
           cardDescriptionVariant.value?.text ?? '');
+        // Etiqueta de la variante actual (SPEC 28): se muestra aunque solo
+        // exista una, para saber si se está leyendo la principal, la
+        // invertida o los datos extra.
+        const cardDescriptionCurrentLabel = computed(() =>
+          cardDescriptionVariant.value?.label ?? '');
         const cardDescriptionCount = computed(() => cardDescriptionVariants.value.length);
         const cardDescriptionCanCycle = computed(() => cardDescriptionCount.value > 1);
         const cardDescriptionPreviousLabel = computed(() =>
@@ -3146,6 +3151,10 @@
           positionDescriptionVariants.value[positionDescriptionIndex.value] ?? null);
         const positionDescriptionText = computed(() =>
           positionDescriptionVariant.value?.text ?? '');
+        // Etiqueta de la variante actual (SPEC 28): misma regla que la carta,
+        // también cuando la posición solo tiene lectura principal.
+        const positionDescriptionCurrentLabel = computed(() =>
+          positionDescriptionVariant.value?.label ?? '');
         const positionDescriptionCount = computed(() => positionDescriptionVariants.value.length);
         const positionDescriptionCanCycle = computed(() => positionDescriptionCount.value > 1);
         const positionDescriptionPreviousLabel = computed(() =>
@@ -4236,6 +4245,7 @@
           selectedPosition,
           cardDescriptionCard,
           cardDescriptionText,
+          cardDescriptionCurrentLabel,
           cardDescriptionCanCycle,
           cardDescriptionPreviousLabel,
           cardDescriptionNextLabel,
@@ -4243,6 +4253,7 @@
           nextCardDescription,
           positionDescription,
           positionDescriptionText,
+          positionDescriptionCurrentLabel,
           positionDescriptionTitle,
           positionDescriptionCanCycle,
           positionDescriptionPreviousLabel,
