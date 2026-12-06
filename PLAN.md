@@ -833,3 +833,38 @@ la detección ni las acciones de los gestos.
   acciones, focus mode, «Ajustes» y zoom de tiradas.
 - Capas observadas: puntero `10`, franjas `20`, tiradas `30`, descripciones
   `35`, feedback `36`, administrador `40`.
+
+## SPEC 25 — Vista previa de la franja de tirada
+
+> **Estado:** En verificación · cambios implementados
+> **Rama:** `spec-25-vista-previa-tirada`
+> **Spec:** [`specs/25-vista-previa-tirada.md`](specs/25-vista-previa-tirada.md)
+> **Última actualización:** 2026-12-06
+
+### Objetivo
+
+Ocultar la franja de tirada en reposo y mostrarla como vista previa al armar el
+gesto de esquina superior izquierda, sin cambiar la entrada a la pantalla de
+tirada.
+
+### Cambios
+
+- [x] Derivar `showSpreadStripPreview` y usarla en el `v-if` de la franja.
+- [x] Envolver la franja en la transición `fade`.
+- [x] Retirar `stripRef` y el doble toque sobre la franja.
+- [x] Hacer la franja no interactiva (`pointer-events: none`).
+- [x] Renombrar el interruptor a «Vista previa de la tirada».
+- [x] Actualizar `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, SPEC 14 y este PLAN.
+
+### Prueba manual
+
+- [ ] En reposo no hay franja; aparece al cruzar el umbral y desaparece al
+      cancelar.
+- [ ] Al soltar se abre la pantalla de tirada sin parpadeo.
+- [ ] `showSpreadStrip` desmarcado y el modo enfoque desactivan el preview.
+- [ ] El doble toque en la zona superior ya no abre la tirada; la carta y el
+      puntero conservan su doble toque.
+- [ ] La franja no captura punteros ni bloquea el arrastre.
+- [ ] El interruptor se llama «Vista previa de la tirada» y conserva su valor
+      por defecto/restauración en `true`.
+- [ ] Sin errores por HTTP ni por `file://`.

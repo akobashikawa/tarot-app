@@ -53,7 +53,7 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 
 | `activeScreen` | Capa | z-index | Qué muestra |
 | --- | --- | --- | --- |
-| `'deck'` | Base | — | Pila de cartas, puntero, franja de tirada, franja de debug, indicadores. |
+| `'deck'` | Base | — | Pila de cartas, puntero, vista previa de la tirada, franja de debug, indicadores. |
 | `'spreads'` | Overlay | 30 | Tirada completa con zoom/pan y botones «← Mazo» / «⚙ Admin». |
 | `'admin'` | Overlay | 40 | Pestañas «Mazos», «Tiradas» y «Ajustes». |
 | Descripciones | Capa global (SPEC 17) | 35 | Zona inferior de carta y zona superior de posición. |
@@ -330,14 +330,18 @@ hay que añadir la comprobación de `dragSource` en esa rama.
 
 ## 9. Franjas y administrador
 
-- **Franja de tirada:** vista reducida de la tirada; en «Ajustes» se llama
-  «Franja de tirada».
+- **Vista previa de la tirada (SPEC 25):** vista reducida de la tirada; en
+  «Ajustes» se llama «Vista previa de la tirada».
+  - No existe en reposo: se deriva de `showSpreadStrip &&
+    !overlaysHidden && activeScreen === 'deck' && litCorner === 'top-left'`
+    y aparece con el fundido al armar el gesto de esquina superior izquierda.
+  - Es solo visual (`pointer-events: none`): no bloquea el arrastre ni los
+    toques. El doble toque en ella ya no abre la tirada; eso queda en la
+    esquina superior izquierda.
   - Hasta 3 posiciones: maquetación normal con etiquetas.
   - Más de 3: modo `compact`, recuadro máximo 80vw × 18dvh, sin etiquetas,
     solo números, con `--slot-width` calculado para encajar los límites
     (`stripBounds`) y posiciones en porcentaje.
-  - La franja bloquea el arrastre de carta que empieza dentro de su banda;
-    el doble toque en ella abre la tirada.
 - **Franja de debug:** `(x, y) · nombre de la cima · [1: carta, 2: —, …]`,
   oculta por defecto (`showDebugBar: false`) y visible solo si se activa en
   «Ajustes»; se oculta con `v-if`, lleva `aria-hidden="true"` y la cima vacía
@@ -346,9 +350,10 @@ hay que añadir la comprobación de `dragSource` en esa rama.
   - Mazos y tiradas se listan, se previsualizan como JSON de la definición,
     se activan y se cargan por id. No hay tirada por defecto configurable:
     la única acción de tirada es «Usar esta tirada».
-  - «Ajustes» alterna con `v-if` la franja de debug, la franja de tirada y
-    las dos zonas de descripción, y permite restaurar los valores por defecto
-    (franja de debug oculta, franja de tirada y descripciones visibles).
+  - «Ajustes» alterna con `v-if` la franja de debug, la vista previa de la
+    tirada y las dos zonas de descripción, y permite restaurar los valores por
+    defecto (franja de debug oculta, vista previa de la tirada activa y
+    descripciones visibles).
   - Los cambios de recurso usan `restartGame`; la persistencia guarda solo
     ids y booleanos en `tarot:settings:v1`.
 - **Descripciones (SPEC 17/22):**
@@ -367,9 +372,9 @@ hay que añadir la comprobación de `dragSource` en esa rama.
   - El título superior es `N. NOMBRE`; el texto se interpola como plano y
     ambas zonas hacen scroll con `max-height` y `overflow-y: auto`.
   - **Modo enfoque (SPEC 23):** `overlaysHidden` es efímero y oculta con
-    `v-if` la franja de tirada y las dos descripciones. Se alterna con tap en
-    el puntero del mazo, tap en el fondo vacío de la tirada o la tecla `F`.
-    No cambia las preferencias ni se persiste.
+    `v-if` la vista previa de la tirada y las dos descripciones. Se alterna
+    con tap en el puntero del mazo, tap en el fondo vacío de la tirada o la
+    tecla `F`. No cambia las preferencias ni se persiste.
 
 ## 10. Imágenes y estilos
 

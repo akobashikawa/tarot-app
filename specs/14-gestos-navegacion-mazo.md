@@ -5,6 +5,11 @@
 > **Fecha:** 2026-10-28
 > **Objetivo:** Redistribuir los gestos de la pantalla del mazo —arrastre directo sobre la carta para pasar, doble toque para voltear la cima, gesto abajo para alternar el mazo entre caras y dorsos y doble toque en la franja para abrir la tirada— sin retirar ninguna capacidad actual del puntero.
 
+> **Nota (SPEC 25):** el doble toque sobre la franja superior se retira; la
+> franja pasa a ser una vista previa no interactiva del gesto de esquina
+> superior izquierda. Las referencias de este spec a `pointer-events` y al
+> objetivo `'strip'` quedan revisadas.
+
 ## Por qué existe este spec
 
 Hoy todo gesto del mazo pasa por el puntero: es el único elemento arrastrable de Interact.js (`interact(pointerRef)`), la carta no admite arrastre directo y el volteo está atado al gesto abajo (SPEC 04). Eso obliga a apuntar a un círculo pequeño en el centro para operar la baraja. Este spec abre el arrastre directo sobre la carta, mueve el volteo al doble toque (como ya hace la pantalla de tiradas desde SPEC 07) y libera el gesto abajo para un modo de lectura del mazo (caras o dorsos). La franja superior, hoy solo visual (`pointer-events: none`), pasa a ser la segunda vía de entrada a la tirada.
