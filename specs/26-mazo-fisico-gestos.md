@@ -199,6 +199,10 @@ const returnLastPlaced = () => {
 - `outgoingCard` conserva su `faceUp`; se elimina `outgoingFaceUp`.
 - La carta colocada copia su `faceUp`; la nueva cima trae la suya.
 - El giro del mazo no toca las cartas ya colocadas en la tirada.
+- Derecha: la carta del fondo entra desde la izquierda y se posa sobre la
+  cima; la cima anterior queda debajo, sin salir de pantalla. La entrada usa
+  un estado efímero (`isIncoming`/`incomingOffset`) y la transición de la
+  tarjeta; no reutiliza la salida de la cima.
 - El preview de abajo y el de abajo-izquierda comparten la regla de no voltear
   ni descubrir la siguiente; se distinguen por el indicador y la acción final.
 
@@ -206,9 +210,11 @@ const returnLastPlaced = () => {
 
 1. **Orientación por carta.** Copiar las cartas al construir el mazo, añadir
    `faceUp`, eliminar `deckFaceUp` y el `faceUp` global, y leer la orientación
-   de la cima, la siguiente, la descripción y la salida de la carta. Probar:
-   doble toque persistente; izquierda/derecha conservan; la siguiente asoma con
-   su orientación; el mazo de una carta se mueve a sí mismo.
+   de la cima, la siguiente, la descripción y la salida de la carta. Incluir la
+   entrada desde la izquierda en el gesto derecha. Probar: doble toque
+   persistente; izquierda/derecha conservan; la siguiente asoma con su
+   orientación; el mazo de una carta se mueve a sí mismo; derecha entra desde
+   la izquierda y la cima anterior queda debajo.
 2. **Barajado y colocación.** Mantener orientaciones al barajar; colocar con
    `faceUp` de la carta; registrar el historial en los dos caminos de
    colocación. Probar: colocar una carta volteada y verla volteada en la
@@ -235,8 +241,10 @@ const returnLastPlaced = () => {
 
 - [ ] El doble toque en la cima la voltea y la orientación persiste al navegar
       con izquierda/derecha, al barajar y al devolverla desde la tirada.
-- [ ] Izquierda manda la cima al fondo; derecha trae el fondo a la cima tal
+- [x] Izquierda manda la cima al fondo; derecha trae el fondo a la cima tal
       cual, sin voltearlo.
+- [x] Derecha: la nueva cima entra desde la izquierda; la cima anterior queda
+      debajo; no hay salida de la cima a la derecha.
 - [ ] El barajado conserva la orientación de cada carta.
 - [ ] Un mazo de una carta: izquierda/derecha la mueven a sí misma; el giro la
       voltea.
@@ -274,6 +282,9 @@ const returnLastPlaced = () => {
 - **Sí:** las cardinales mueven cartas y las esquinas hacen operaciones de mazo
   o pantalla. Arriba/abajo quedan como colocar/devolver; izquierda/derecha como
   rotar la pila.
+- **Sí:** derecha muestra la carta del fondo entrando desde la izquierda; la
+  cima anterior no sale. Es la lectura correcta de “traer del fondo” y evita
+  que la nueva cima aparezca de golpe con un volteo.
 - **Sí:** abajo devuelve la última colocada, con historial LIFO. Es el inverso
   exacto de arriba y respeta el orden en que se colocaron las cartas.
 - **Sí:** abajo-izquierda gira el mazo. La esquina estaba libre y el gesto
