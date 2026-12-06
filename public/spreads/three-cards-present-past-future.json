@@ -1,6 +1,6 @@
 {
   "id": "three-cards-present-past-future",
-  "name": "TRES CARTAS",
+  "name": "PRESENTE, PASADO Y FUTURO",
   "description": "Tirada breve y versátil de tres cartas que se leen de izquierda a derecha como una línea de tiempo: de dónde viene la situación (pasado), dónde está ahora (presente) y hacia dónde apunta (futuro). Es ideal para preguntas concretas o para una lectura rápida del día, y se presta a leer la historia que forman las tres cartas juntas, no solo cada una por separado.",
   "description-alt": "La misma disposición admite otras tríadas según la pregunta: situación, acción y resultado; mente, cuerpo y espíritu; o tú, la otra persona y la relación. Las posiciones se leen igual, de izquierda a derecha, pero cambia el sentido de cada lugar.",
   "location": { "x": 0, "y": 0 },
