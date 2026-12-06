@@ -1,6 +1,6 @@
 # SPEC 17 — Zonas de descripción contextual
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 01, SPEC 03, SPEC 06, SPEC 07, SPEC 08, SPEC 12, SPEC 13, SPEC 14, SPEC 15, SPEC 16, SPEC 18
 > **Fecha:** 2026-12-05
 > **Objetivo:** Añadir dos zonas de información contextual: una inferior con la descripción de la carta visible y otra superior con la descripción de la posición seleccionada en la pantalla de tiradas, sin interferir con los gestos, el zoom ni el pan.
