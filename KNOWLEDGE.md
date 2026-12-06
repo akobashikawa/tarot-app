@@ -133,7 +133,10 @@ normaliza: solo se comprueba la forma.
   `isExiting`). Si el usuario ya jugó, el recurso se registra pero no se
   activa.
 - **Sin descubrimiento ni manifiesto:** un mazo/tirada existe porque se pide
-  por id y el archivo está en su ruta.
+  por id y el archivo está en su ruta. Por HTTP, `PRELOAD_DECK_IDS`
+  (`french`, `marseille`) y `PRELOAD_SPREAD_IDS` (variantes `three-cards-*`)
+  se registran al arrancar para que aparezcan en el administrador, sin
+  activarse.
 - **Trampa:** por HTTP se ve un instante el onboarding embebido antes de que
   resuelva el `fetch` de `rws` / `celtic-cross`. Es aceptado; no hay estado de
   carga.

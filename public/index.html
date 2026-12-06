@@ -1452,6 +1452,15 @@
     const DEFAULT_DECK_ID = 'rws';
     // Mazo de respaldo embebido (SPEC 18): permite arrancar por file://.
     const ONBOARDING_DECK_ID = 'onboarding';
+    // Recursos externos que el administrador registra al arrancar por HTTP
+    // para que aparezcan como opciones, sin activarlos ni descubrir carpetas.
+    const PRELOAD_DECK_IDS = ['french', 'marseille'];
+    const PRELOAD_SPREAD_IDS = [
+      'three-cards-mind-body-spirit',
+      'three-cards-present-past-future',
+      'three-cards-situation-action-result',
+      'three-cards-you-them-relationship',
+    ];
 
     const isNonEmptyString = (value) => typeof value === 'string' && value.trim() !== '';
 
@@ -2845,13 +2854,38 @@
           }
         };
 
+        // Registra los recursos externos conocidos para que el administrador
+        // los ofrezca como opciones, sin activarlos. No hay descubrimiento:
+        // las listas son explícitas y solo se cargan por HTTP.
+        const preloadAdminResources = async () => {
+          if (window.location.protocol === 'file:') return;
+          for (const id of PRELOAD_DECK_IDS) {
+            if (availableDecks.value.some((candidateDeck) => candidateDeck.id === id)) continue;
+            try {
+              await loadDeck(id);
+            } catch (err) {
+              console.warn(`No se pudo registrar el mazo "${id}" para el administrador.`, err);
+            }
+          }
+          for (const id of PRELOAD_SPREAD_IDS) {
+            if (availableSpreads.value.some((candidateSpread) => candidateSpread.id === id)) continue;
+            try {
+              await loadSpread(id);
+            } catch (err) {
+              console.warn(`No se pudo registrar la tirada "${id}" para el administrador.`, err);
+            }
+          }
+        };
+
         // Arranque secuenciado (SPEC 15): primero el mazo, después la tirada.
-        // Así la tirada reinicia el mazo ya elegido y el registro del mazo por
-        // defecto no altera ninguno de los dos. No se escriben preferencias.
+        // Así la tirada reinicia el mazo ya elegido y el registro de recursos
+        // para el administrador no altera ninguno de los dos. No se escriben
+        // preferencias.
         onMounted(async () => {
           await bootDeck();
           await bootSpread();
           await preloadDefaultDeck();
+          await preloadAdminResources();
         });
 
         // Grados de rotación Y de la carta. En reposo: 0 con el dorso, 180
