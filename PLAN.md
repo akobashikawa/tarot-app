@@ -855,6 +855,8 @@ doble toque sobre la franja visible abre la pantalla de tirada.
       sigue volteando.
 - [x] Restaurar el doble toque de la franja visible, `stripRef` y sus estilos.
 - [x] Mantener `F` y el fondo de la tirada como alternancia del modo enfoque.
+- [x] Hacer que `F` muestre la franja y la descripción posible si no hay nada
+      visible, y que active el revelado del mazo.
 - [x] Volver a «Franja de tirada» en «Ajustes» y actualizar la documentación.
 
 ### Prueba manual
@@ -870,6 +872,8 @@ doble toque sobre la franja visible abre la pantalla de tirada.
 - [x] `showSpreadStrip` desmarcado oculta la franja; la descripción sigue su
       preferencia y el revelado.
 - [x] `F` y el fondo de la tirada ocultan y muestran; el revelado se conserva.
+- [x] Al presionar `F` al arrancar, sin revelado previo, se muestra la franja
+      y, si la cima está boca arriba, su descripción.
 - [x] El interruptor se llama «Franja de tirada» y conserva su valor por
       defecto/restauración en `true`.
 - [x] `spreadStripRevealed` no se persiste.
@@ -881,6 +885,7 @@ doble toque sobre la franja visible abre la pantalla de tirada.
 - Automatizada con Playwright sobre HTTP (1000×800) y `file://`: arranque sin
   franja ni descripción, revelado con tap, descripción condicionada a la cima
   boca arriba, ocultado, doble toque en la franja y en el puntero, esquina
-  superior izquierda, modo enfoque y preferencia desmarcada.
+  superior izquierda, modo enfoque, `F` mostrando lo posible al arrancar y
+  preferencia desmarcada.
 - En `file://` solo aparecen los errores esperados de CORS de los `fetch`
   externos; la app cae al onboarding.

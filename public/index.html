@@ -2278,15 +2278,30 @@
         // descripciones sin tocar las preferencias. Efímero, no se persiste.
         const overlaysHidden = ref(false);
         const overlayStatus = ref('');
-        const toggleOverlays = () => {
-          overlaysHidden.value = !overlaysHidden.value;
-          overlayStatus.value = overlaysHidden.value ? 'Franjas ocultas' : 'Franjas visibles';
-        };
 
         // Revelado a demanda de la franja y, en el mazo, de la descripción de
         // la cima (SPEC 25). Efímero: no se persiste y vuelve a false al
         // recargar.
         const spreadStripRevealed = ref(false);
+
+        // Alternancia global de overlays (SPEC 23/25): si no hay nada visible
+        // (modo enfoque activo o franja aún sin revelar en el mazo), muestra lo
+        // que sea posible; si hay algo visible, lo oculta. En el mazo, mostrar
+        // activa también el revelado de la franja y la descripción.
+        const overlaysAreHidden = computed(() =>
+          overlaysHidden.value ||
+          (activeScreen.value === 'deck' && !spreadStripRevealed.value)
+        );
+        const toggleOverlays = () => {
+          if (overlaysAreHidden.value) {
+            overlaysHidden.value = false;
+            if (activeScreen.value === 'deck') spreadStripRevealed.value = true;
+            overlayStatus.value = 'Franjas visibles';
+          } else {
+            overlaysHidden.value = true;
+            overlayStatus.value = 'Franjas ocultas';
+          }
+        };
         const toggleSpreadStripRevealed = () => {
           spreadStripRevealed.value = !spreadStripRevealed.value;
         };

@@ -376,9 +376,11 @@ hay que añadir la comprobación de `dragSource` en esa rama.
     ambas zonas hacen scroll con `max-height` y `overflow-y: auto`.
   - **Modo enfoque (SPEC 23):** `overlaysHidden` es efímero y oculta con
     `v-if` la franja de tirada y las dos descripciones. Se alterna con la
-    tecla `F` o con un tap en el fondo vacío de la tirada. El tap del puntero
-    del mazo ya no alterna este modo: revela la franja y la descripción de la
-    cima (SPEC 25). No cambia las preferencias ni se persiste.
+    tecla `F` o con un tap en el fondo vacío de la tirada. Si no hay nada
+    visible (por ejemplo, la franja aún sin revelar), `F` muestra lo posible y
+    activa el revelado del mazo. El tap del puntero del mazo ya no alterna
+    este modo: revela la franja y la descripción de la cima (SPEC 25). No
+    cambia las preferencias ni se persiste.
 
 ## 10. Imágenes y estilos
 

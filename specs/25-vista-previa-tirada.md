@@ -43,8 +43,11 @@ controlar el revelado de la franja y de la descripción de la cima.
   `touch-action: manipulation` y `cursor: pointer`.
 - Mantener el gesto de esquina superior izquierda como otra vía a la pantalla
   de tirada. Quitar el preview de la franja durante ese gesto.
-- Mantener `F` y el tap en el fondo de la tirada como alternancia del modo
-  enfoque (`overlaysHidden`); el tap del puntero ya no lo alterna.
+- Mantener `F` y el tap en el fondo de la tirada como alternancia global: si
+  no hay nada visible (modo enfoque o franja sin revelar), muestran la franja
+  y las descripciones posibles; si hay algo visible, lo ocultan. En el mazo,
+  mostrar activa `spreadStripRevealed`. El tap del puntero sigue alternando
+  solo el revelado.
 - Aplicar el fundido `fade` al aparecer y desaparecer la franja.
 - Volver a la etiqueta «Franja de tirada» en «Ajustes», conservando
   `showSpreadStrip`, su valor por defecto `true` y la restauración en `true`.
@@ -80,6 +83,12 @@ const showSpreadStripVisible = computed(() =>
   !overlaysHidden.value &&
   spreadStripRevealed.value
 );
+
+// Para que F muestre lo posible cuando todavía no hay nada visible:
+const overlaysAreHidden = computed(() =>
+  overlaysHidden.value ||
+  (activeScreen.value === 'deck' && !spreadStripRevealed.value)
+);
 ```
 
 - `showSpreadStrip` sigue siendo la preferencia persistida y el permiso de la
@@ -108,9 +117,12 @@ const showSpreadStripVisible = computed(() =>
   está oculta no existe y no bloquea nada.
 - **Esquina superior izquierda:** sigue abriendo la pantalla de tirada. Ya no
   muestra un preview de la franja durante el arrastre.
-- **Modo enfoque (`F` o tap en el fondo vacío de la tirada):** oculta de golpe
-  la franja y las descripciones. Al desactivarlo, vuelven la franja si
-  `spreadStripRevealed` está activo y las descripciones según sus preferencias.
+- **Modo enfoque (`F` o tap en el fondo vacío de la tirada):** alterna los
+  overlays. Si no hay nada visible (porque el modo enfoque está activo o
+  porque la franja aún no se reveló en el mazo), **muestra lo posible**: quita
+  `overlaysHidden`, activa `spreadStripRevealed` en el mazo y deja que las
+  preferencias y la carta decidan qué aparece. Si hay algo visible, lo oculta.
+  En la tirada, la alternancia se limita a `overlaysHidden`.
 - **Ajustes:** el interruptor vuelve a llamarse «Franja de tirada». Desmarcado,
   la franja no aparece ni con el tap; la descripción de la cima sigue su propia
   preferencia y el revelado. El texto de restauración vuelve a hablar de la
@@ -152,6 +164,8 @@ const showSpreadStripVisible = computed(() =>
 - [x] El modo enfoque (`F` y fondo de la tirada) oculta la franja y las
       descripciones; al desactivarlo vuelven según el revelado y las
       preferencias.
+- [x] Al presionar `F` al arrancar, sin revelado previo, se muestra la franja;
+      si la cima está boca arriba, también su descripción. Otro `F` las oculta.
 - [x] En la pantalla de tirada, las descripciones de posición y de carta
       mantienen su comportamiento actual.
 - [x] El estado `spreadStripRevealed` no se persiste y vuelve a `false` al
@@ -177,6 +191,9 @@ const showSpreadStripVisible = computed(() =>
 - **Sí:** el tap del puntero deja de alternar el modo enfoque. El modo enfoque
   sigue en `F` y en el fondo de la tirada; así el puntero tiene una función
   clara y no hay dos toggles compitiendo.
+- **Sí:** `F` muestra lo posible si no hay nada visible, en vez de limitarse a
+  invertir `overlaysHidden`. Al arrancar la franja está oculta por el revelado
+  pendiente; `F` debe mostrarla, no parecer que no hace nada.
 - **Sí:** volver a la etiqueta «Franja de tirada». La franja ya no es un
   preview de un gesto; es una vista que se muestra a demanda.
 - **Sí:** mantener `showSpreadStrip` como permiso persistido, por defecto
@@ -196,7 +213,7 @@ const showSpreadStripVisible = computed(() =>
 | --- | --- |
 | El tap simple se confunde con el doble toque de volteo | Mantener la ventana de ~300 ms y la detección por coordenadas; probar ambos. |
 | La descripción de la cima queda oculta hasta el tap y sorprende | Es el comportamiento pedido: primero el mazo limpio; el tap muestra la lectura. Documentarlo. |
-| El tap del puntero ya no alterna el modo enfoque | Mantener `F` y el fondo de la tirada como alternancia; actualizar SPEC 23 y la documentación. |
+| El tap del puntero ya no alterna el modo enfoque | `F` y el fondo de la tirada siguen alternando los overlays y, si no hay nada visible, muestran lo posible; actualizar SPEC 23 y la documentación. |
 | La franja visible bloquea el arrastre de carta en su banda | Es la misma consecuencia de SPEC 14; la franja ahora está oculta por defecto y solo bloquea cuando se muestra. |
 | El doble toque en la franja compite con el tap del puntero | Son objetivos distintos: puntero en el centro, franja en la banda superior. Probar ambos. |
 | El revelado se conserva al cambiar de pantalla y no se espera | Es un estado de sesión; recargar lo reinicia. Documentarlo. |

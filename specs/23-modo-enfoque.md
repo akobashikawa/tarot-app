@@ -8,7 +8,8 @@
 > **Nota (SPEC 25):** el tap simple sobre el puntero del mazo ya no alterna
 > `overlaysHidden`; revela u oculta la franja y la descripción de la cima. El
 > modo enfoque se sigue alternando con `F` y con el tap en el fondo de la
-> tirada.
+> tirada; `F`, si no hay nada visible, muestra la franja y la descripción
+> posible (activa el revelado del mazo).
 
 ## Por qué existe este spec
 
