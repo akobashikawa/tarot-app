@@ -330,14 +330,21 @@ hay que añadir la comprobación de `dragSource` en esa rama.
 
 ## 9. Franjas y administrador
 
-- **Franja de tirada:** vista reducida de la tirada; en «Ajustes» se llama
-  «Franja de tirada».
+- **Franja de tirada (SPEC 25):** vista reducida de la tirada; en «Ajustes» se
+  llama «Franja de tirada».
+  - Arranca oculta (`spreadStripRevealed` es efímero y empieza en `false`). El
+    tap simple en el puntero la muestra u oculta; el doble toque en el puntero
+    sigue volteando la cima.
+  - Se muestra con `showSpreadStrip && !overlaysHidden &&
+    spreadStripRevealed`; el doble toque sobre ella abre la tirada. Mientras
+    está visible captura punteros y bloquea el arrastre de carta en su banda.
+  - En la pantalla del mazo, la descripción de la cima solo aparece si
+    `spreadStripRevealed` está activo y la cima está boca arriba. En la tirada,
+    las descripciones conservan su regla.
   - Hasta 3 posiciones: maquetación normal con etiquetas.
   - Más de 3: modo `compact`, recuadro máximo 80vw × 18dvh, sin etiquetas,
     solo números, con `--slot-width` calculado para encajar los límites
     (`stripBounds`) y posiciones en porcentaje.
-  - La franja bloquea el arrastre de carta que empieza dentro de su banda;
-    el doble toque en ella abre la tirada.
 - **Franja de debug:** `(x, y) · nombre de la cima · [1: carta, 2: —, …]`,
   oculta por defecto (`showDebugBar: false`) y visible solo si se activa en
   «Ajustes»; se oculta con `v-if`, lleva `aria-hidden="true"` y la cima vacía
@@ -348,7 +355,8 @@ hay que añadir la comprobación de `dragSource` en esa rama.
     la única acción de tirada es «Usar esta tirada».
   - «Ajustes» alterna con `v-if` la franja de debug, la franja de tirada y
     las dos zonas de descripción, y permite restaurar los valores por defecto
-    (franja de debug oculta, franja de tirada y descripciones visibles).
+    (franja de debug oculta, franja de tirada disponible y descripciones
+    visibles).
   - Los cambios de recurso usan `restartGame`; la persistencia guarda solo
     ids y booleanos en `tarot:settings:v1`.
 - **Descripciones (SPEC 17/22):**
@@ -367,9 +375,12 @@ hay que añadir la comprobación de `dragSource` en esa rama.
   - El título superior es `N. NOMBRE`; el texto se interpola como plano y
     ambas zonas hacen scroll con `max-height` y `overflow-y: auto`.
   - **Modo enfoque (SPEC 23):** `overlaysHidden` es efímero y oculta con
-    `v-if` la franja de tirada y las dos descripciones. Se alterna con tap en
-    el puntero del mazo, tap en el fondo vacío de la tirada o la tecla `F`.
-    No cambia las preferencias ni se persiste.
+    `v-if` la franja de tirada y las dos descripciones. Se alterna con la
+    tecla `F` o con un tap en el fondo vacío de la tirada. Si no hay nada
+    visible (por ejemplo, la franja aún sin revelar), `F` muestra lo posible y
+    activa el revelado del mazo. El tap del puntero del mazo ya no alterna
+    este modo: revela la franja y la descripción de la cima (SPEC 25). No
+    cambia las preferencias ni se persiste.
 
 ## 10. Imágenes y estilos
 

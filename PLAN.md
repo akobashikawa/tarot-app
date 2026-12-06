@@ -833,3 +833,59 @@ la detección ni las acciones de los gestos.
   acciones, focus mode, «Ajustes» y zoom de tiradas.
 - Capas observadas: puntero `10`, franjas `20`, tiradas `30`, descripciones
   `35`, feedback `36`, administrador `40`.
+
+## SPEC 25 — Franja de tirada bajo demanda
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-25-vista-previa-tirada`
+> **Spec:** [`specs/25-vista-previa-tirada.md`](specs/25-vista-previa-tirada.md)
+> **Última actualización:** 2026-12-06
+
+### Objetivo
+
+Ocultar la franja al arrancar y mostrarla u ocultarla con el tap del puntero;
+si la cima está boca arriba, el mismo tap muestra u oculta su descripción. El
+doble toque sobre la franja visible abre la pantalla de tirada.
+
+### Cambios
+
+- [x] Añadir `spreadStripRevealed` y `showSpreadStripVisible`.
+- [x] Ligar la descripción de la cima en el mazo al revelado.
+- [x] Cambiar el tap del puntero para alternar el revelado; el doble toque
+      sigue volteando.
+- [x] Restaurar el doble toque de la franja visible, `stripRef` y sus estilos.
+- [x] Mantener `F` y el fondo de la tirada como alternancia del modo enfoque.
+- [x] Hacer que `F` muestre la franja y la descripción posible si no hay nada
+      visible, y que active el revelado del mazo.
+- [x] Volver a «Franja de tirada» en «Ajustes» y actualizar la documentación.
+
+### Prueba manual
+
+- [x] Al arrancar no hay franja ni descripción de la cima.
+- [x] Voltear la cima sin revelar no muestra la descripción.
+- [x] Tap en el puntero: aparece la franja; si la cima está boca arriba,
+      también su descripción.
+- [x] Otro tap oculta ambos; con la cima boca abajo, el tap muestra solo la
+      franja.
+- [x] Doble toque en el puntero voltea; doble toque en la franja visible abre
+      tiradas; la esquina superior izquierda también.
+- [x] `showSpreadStrip` desmarcado oculta la franja; la descripción sigue su
+      preferencia y el revelado.
+- [x] `F` y el fondo de la tirada ocultan y muestran; el revelado se conserva.
+- [x] Al presionar `F` al arrancar, sin revelado previo, se muestra la franja
+      y, si la cima está boca arriba, su descripción.
+- [x] El interruptor se llama «Franja de tirada» y conserva su valor por
+      defecto/restauración en `true`.
+- [x] `spreadStripRevealed` no se persiste.
+- [x] Sin errores de JavaScript; por `file://` los `fetch` externos caen al
+      fallback de onboarding.
+
+### Verificación
+
+- Automatizada con Playwright sobre HTTP (1000×800) y `file://`: arranque sin
+  franja ni descripción, revelado con tap, descripción condicionada a la cima
+  boca arriba, ocultado, doble toque en la franja y en el puntero, esquina
+  superior izquierda, modo enfoque, `F` mostrando lo posible al arrancar y
+  preferencia desmarcada.
+- En `file://` solo aparecen los errores esperados de CORS de los `fetch`
+  externos; la app cae al onboarding.

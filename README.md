@@ -37,12 +37,12 @@ Baraja de tarot virtual.
 	- Si el usuario desliza la carta hacia arriba, se coloca en la siguiente posición de la tirada activa. La siguiente carta pasa a ocupar la cima del mazo.
 	- Si el usuario desliza el puntero hacia abajo, el mazo alterna entre mostrar las caras y los dorsos de sus cartas. Las cartas ya colocadas en la tirada no cambian.
 	- Un doble toque sobre la carta muestra su cara; otro doble toque, su dorso.
-	- Un doble toque sobre la franja de tirada abre la pantalla de la tirada.
+	- La franja de tirada arranca oculta; un tap simple en el puntero la muestra u oculta. Si la cima está boca arriba, el mismo tap muestra u oculta su descripción. Un doble toque sobre la franja visible abre la pantalla de la tirada.
 	- Si el usuario mantiene pulsado el puntero, un círculo a su alrededor crece durante 2 segundos hasta completarse y titilar: si lo suelta sin mover no ocurre nada, pero si lo mueve en cualquier dirección la carta de la cima va cambiando en vivo hasta que lo suelta y el mazo queda barajado.
 - Puntero
 	- El puntero flota en el centro de la pantalla.
 - Información contextual
-	- Un tap simple sobre el puntero oculta o muestra de golpe la franja de tirada y las descripciones. La tecla `F` hace lo mismo.
+	- Un tap simple sobre el puntero muestra u oculta la franja de tirada y, si hay una carta visible, su descripción. La tecla `F` muestra la franja y las descripciones posibles si están ocultas, y las oculta si están visibles.
 	- Cuando se muestra la carta boca arriba, una zona inferior muestra su nombre y su significado.
 	- Si la carta tiene varias lecturas, la cabecera muestra una flecha `‹` y otra `›` con la etiqueta de la lectura anterior y siguiente; el título de la carta queda centrado.
 	- Durante el barajado la zona inferior se oculta para no cambiar con cada carta.
@@ -56,7 +56,7 @@ Baraja de tarot virtual.
   - Un doble toque sobre una posición vacía trae la carta de la cima del mazo tal como se estaba viendo, y la siguiente pasa a ocupar la cima. Un doble toque sobre una carta colocada la voltea, alternando dorso y cara.
   - Un botón permite pasar a la pantalla del mazo.
 - Información contextual
-  - Un tap simple sobre el fondo vacío oculta o muestra de golpe la franja de tirada y las descripciones. La tecla `F` hace lo mismo.
+  - Un tap simple sobre el fondo vacío oculta o muestra de golpe las descripciones y la franja de tirada. La tecla `F` hace lo mismo, mostrando la franja y las descripciones posibles si aún no se revelaron.
   - Al seleccionar una posición, una zona superior muestra su número, nombre y descripción, aunque el hueco esté vacío o la carta esté boca abajo.
   - Si hay lectura alternativa, la cabecera muestra flechas `‹` y `›` con las etiquetas de las lecturas anterior y siguiente.
   - Si la posición seleccionada tiene una carta boca arriba, una zona inferior muestra su nombre y su significado; si la carta tiene varias lecturas, se recorren con el mismo control.
@@ -68,9 +68,9 @@ Baraja de tarot virtual.
 - Una sola pantalla con tres pestañas:
 	- **Mazos:** lista los mazos disponibles con nombre, id, número de cartas y distintivo `ACTIVO`; por HTTP incluye `rws`, `french` y `marseille`; muestra la definición JSON del seleccionado; «Usar este mazo» lo activa y reinicia mazo y tirada; «Cargar por id» carga `decks/<id>/deck.json`, lo registra y lo selecciona sin activarlo.
 	- **Tiradas:** lista las tiradas con número de posiciones y distintivo `ACTIVA`; por HTTP incluye `celtic-cross` y las variantes `three-cards-*`; muestra su JSON; «Usar esta tirada» la activa y reinicia mazo y tirada; «Cargar por id» carga `spreads/<id>.json`, la registra y la selecciona sin activarla.
-	- **Ajustes:** muestra u oculta la franja de debug, la franja de tirada y las dos zonas de descripción; informa si `localStorage` no está disponible; permite restaurar los valores por defecto con confirmación (mazo `rws` y tirada `celtic-cross` por HTTP; mazo y tirada `onboarding` por `file://`, franja de debug oculta, franja de tirada y descripciones visibles y partida reiniciada).
+	- **Ajustes:** muestra u oculta la franja de debug, la franja de tirada y las dos zonas de descripción; informa si `localStorage` no está disponible; permite restaurar los valores por defecto con confirmación (mazo `rws` y tirada `celtic-cross` por HTTP; mazo y tirada `onboarding` por `file://`, franja de debug oculta, franja de tirada disponible y descripciones visibles y partida reiniciada).
 - Cambiar de mazo o de tirada pide confirmación solo si hay cartas colocadas; cancelar no modifica nada.
-- Las preferencias se guardan en `localStorage` con la clave `tarot:settings:v1`: mazo activo, tirada activa y visibilidad de las franjas y de las descripciones. No se persisten las cartas colocadas, el orden del mazo, el zoom, el scroll, la posición del puntero ni la pestaña del administrador.
+- Las preferencias se guardan en `localStorage` con la clave `tarot:settings:v1`: mazo activo, tirada activa, visibilidad de la franja de debug, franja de tirada y descripciones. No se persisten las cartas colocadas, el orden del mazo, el zoom, el scroll, la posición del puntero ni la pestaña del administrador.
 - El botón de volver regresa a la pantalla desde la que se abrió el administrador y muestra «← Mazo» o «← Tiradas».
 - Pendiente para SPEC 19 y posteriores: crear, copiar, editar, borrar, importar y exportar mazos, tiradas y sus descripciones; editor JSON; gestión de imágenes; mazo por defecto configurable; tema, animaciones, sonido, aspecto y liberación del puntero; disposición inicial de las ventanas flotantes.
 

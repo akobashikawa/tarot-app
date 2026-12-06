@@ -5,6 +5,12 @@
 > **Fecha:** 2026-12-05
 > **Objetivo:** Ocultar y mostrar de golpe la franja de tirada y las dos descripciones con un tap contextual y una tecla, sin tocar las preferencias individuales.
 
+> **Nota (SPEC 25):** el tap simple sobre el puntero del mazo ya no alterna
+> `overlaysHidden`; revela u oculta la franja y la descripción de la cima. El
+> modo enfoque se sigue alternando con `F` y con el tap en el fondo de la
+> tirada; `F`, si no hay nada visible, muestra la franja y la descripción
+> posible (activa el revelado del mazo).
+
 ## Por qué existe este spec
 
 La franja de tirada y las descripciones ocupan espacio útil. Hoy se ocultan una a una desde «Ajustes», lo que obliga a entrar en el administrador y cambia preferencias persistentes. Falta un gesto rápido de consulta: ocultar todo, mirar la carta o la tirada, y volver a mostrarlo.
