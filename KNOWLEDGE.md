@@ -53,7 +53,7 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 
 | `activeScreen` | Capa | z-index | Qué muestra |
 | --- | --- | --- | --- |
-| `'deck'` | Base | — | Pila de cartas, puntero, franja superior, barra de debug, indicadores. |
+| `'deck'` | Base | — | Pila de cartas, puntero, franja de tirada, franja de debug, indicadores. |
 | `'spreads'` | Overlay | 30 | Tirada completa con zoom/pan y botones «← Mazo» / «⚙ Admin». |
 | `'admin'` | Overlay | 40 | Pestañas «Mazos», «Tiradas» y «Ajustes». |
 | Descripciones | Capa global (SPEC 17) | 35 | Zona inferior de carta y zona superior de posición. |
@@ -187,7 +187,7 @@ Hay **dos instancias de Interact.js** que comparten las mismas opciones
 - `move` acumula `event.dx/dy` en `pointerX/pointerY`. Esos valores son el
   desplazamiento del gesto, venga del puntero o de la carta.
 - El puntero solo se mueve visualmente si `dragSource === 'pointer'`; al
-  arrastrar la carta se queda en reposo, pero la barra de debug y la
+  arrastrar la carta se queda en reposo, pero la franja de debug y la
   iluminación siguen el gesto.
 - `end` resuelve la dirección y aplica el gesto; después devuelve el puntero a
   `(0, 0)`.
@@ -321,24 +321,27 @@ hay que añadir la comprobación de `dragSource` en esa rama.
 - Tras un doble toque, la posición queda seleccionada.
 - `pointercancel` no cuenta como toque.
 
-## 9. Franja, barra de debug y administrador
+## 9. Franjas y administrador
 
-- **Franja superior:** vista reducida de la tirada.
+- **Franja de tirada:** vista reducida de la tirada; en «Ajustes» se llama
+  «Franja de tirada».
   - Hasta 3 posiciones: maquetación normal con etiquetas.
   - Más de 3: modo `compact`, recuadro máximo 80vw × 18dvh, sin etiquetas,
     solo números, con `--slot-width` calculado para encajar los límites
     (`stripBounds`) y posiciones en porcentaje.
   - La franja bloquea el arrastre de carta que empieza dentro de su banda;
     el doble toque en ella abre la tirada.
-- **Barra de debug inferior:** `(x, y) · nombre de la cima · [1: carta, 2: —, …]`,
-  visible según `showDebugBar`; se oculta con `v-if`, lleva `aria-hidden="true"`
-  y la cima vacía se muestra como `—`.
+- **Franja de debug:** `(x, y) · nombre de la cima · [1: carta, 2: —, …]`,
+  oculta por defecto (`showDebugBar: false`) y visible solo si se activa en
+  «Ajustes»; se oculta con `v-if`, lleva `aria-hidden="true"` y la cima vacía
+  se muestra como `—`.
 - **Administrador (`admin`):** pestañas «Mazos», «Tiradas» y «Ajustes».
   - Mazos y tiradas se listan, se previsualizan como JSON de la definición,
     se activan y se cargan por id. No hay tirada por defecto configurable:
     la única acción de tirada es «Usar esta tirada».
-  - «Ajustes» alterna con `v-if` la barra de debug, la franja superior y las
-    dos zonas de descripción, y permite restaurar los valores por defecto.
+  - «Ajustes» alterna con `v-if` la franja de debug, la franja de tirada y
+    las dos zonas de descripción, y permite restaurar los valores por defecto
+    (franja de debug oculta, franja de tirada y descripciones visibles).
   - Los cambios de recurso usan `restartGame`; la persistencia guarda solo
     ids y booleanos en `tarot:settings:v1`.
 - **Descripciones (SPEC 17):**

@@ -684,3 +684,35 @@ la única acción y el respaldo sea `celtic-cross` u onboarding.
   tirada activa era una variante; restaurar terminaba en onboarding. Se añadió
   a `PRELOAD_SPREAD_IDS` para que la restauración y la lista del administrador
   cumplan lo documentado.
+
+
+## SPEC 21 — Ajustes de visibilidad y nombres de las franjas
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-21-ajustes-franjas`
+> **Spec:** [`specs/21-ajustes-franjas.md`](specs/21-ajustes-franjas.md)
+> **Última actualización:** 2026-12-05
+
+### Objetivo
+
+Ocultar la franja de debug por defecto y simplificar los nombres de los
+interruptores de «Ajustes».
+
+### Cambios
+
+- [x] `DEFAULT_SETTINGS.showDebugBar` pasa a `false`.
+- [x] `restoreDefaults` deja `showDebugBar` en `false`.
+- [x] «Zona de debug inferior» pasa a «Franja de debug».
+- [x] «Franja superior de la tirada» pasa a «Franja de tirada».
+- [x] Actualizar la nota de restauración.
+- [x] Actualizar `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y SPEC 20.
+- [x] Verificar HTTP y `file://`.
+
+### Prueba manual
+
+- [x] Con la clave ausente, la franja de debug no aparece.
+- [x] Con `showDebugBar: true` persistido, la franja sigue apareciendo.
+- [x] Restaurar oculta la franja de debug y borra la clave.
+- [x] «Ajustes» muestra «Franja de debug» y «Franja de tirada».
+- [x] No quedan los nombres antiguos en la interfaz.
+- [x] `node --check`, `git diff --check` y `specs/.spec-config.yml` sin cambios.

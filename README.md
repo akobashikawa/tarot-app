@@ -37,7 +37,7 @@ Baraja de tarot virtual.
 	- Si el usuario desliza la carta hacia arriba, se coloca en la siguiente posición de la tirada activa. La siguiente carta pasa a ocupar la cima del mazo.
 	- Si el usuario desliza el puntero hacia abajo, el mazo alterna entre mostrar las caras y los dorsos de sus cartas. Las cartas ya colocadas en la tirada no cambian.
 	- Un doble toque sobre la carta muestra su cara; otro doble toque, su dorso.
-	- Un doble toque sobre la franja superior abre la pantalla de la tirada.
+	- Un doble toque sobre la franja de tirada abre la pantalla de la tirada.
 	- Si el usuario mantiene pulsado el puntero, un círculo a su alrededor crece durante 2 segundos hasta completarse y titilar: si lo suelta sin mover no ocurre nada, pero si lo mueve en cualquier dirección la carta de la cima va cambiando en vivo hasta que lo suelta y el mazo queda barajado.
 - Puntero
 	- El puntero flota en el centro de la pantalla.
@@ -64,7 +64,7 @@ Baraja de tarot virtual.
 - Una sola pantalla con tres pestañas:
 	- **Mazos:** lista los mazos disponibles con nombre, id, número de cartas y distintivo `ACTIVO`; por HTTP incluye `rws`, `french` y `marseille`; muestra la definición JSON del seleccionado; «Usar este mazo» lo activa y reinicia mazo y tirada; «Cargar por id» carga `decks/<id>/deck.json`, lo registra y lo selecciona sin activarlo.
 	- **Tiradas:** lista las tiradas con número de posiciones y distintivo `ACTIVA`; por HTTP incluye `celtic-cross` y las variantes `three-cards-*`; muestra su JSON; «Usar esta tirada» la activa y reinicia mazo y tirada; «Cargar por id» carga `spreads/<id>.json`, la registra y la selecciona sin activarla.
-	- **Ajustes:** muestra u oculta la barra de debug inferior, la franja superior de la tirada y las dos zonas de descripción; informa si `localStorage` no está disponible; permite restaurar los valores por defecto con confirmación (mazo `rws` y tirada `celtic-cross` por HTTP; mazo y tirada `onboarding` por `file://`, franjas y descripciones visibles y partida reiniciada).
+	- **Ajustes:** muestra u oculta la franja de debug, la franja de tirada y las dos zonas de descripción; informa si `localStorage` no está disponible; permite restaurar los valores por defecto con confirmación (mazo `rws` y tirada `celtic-cross` por HTTP; mazo y tirada `onboarding` por `file://`, franja de debug oculta, franja de tirada y descripciones visibles y partida reiniciada).
 - Cambiar de mazo o de tirada pide confirmación solo si hay cartas colocadas; cancelar no modifica nada.
 - Las preferencias se guardan en `localStorage` con la clave `tarot:settings:v1`: mazo activo, tirada activa y visibilidad de las franjas y de las descripciones. No se persisten las cartas colocadas, el orden del mazo, el zoom, el scroll, la posición del puntero ni la pestaña del administrador.
 - El botón de volver regresa a la pantalla desde la que se abrió el administrador y muestra «← Mazo» o «← Tiradas».

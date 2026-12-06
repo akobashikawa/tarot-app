@@ -46,7 +46,7 @@ const DEFAULT_SETTINGS = {
   version: 1,
   activeDeckId: DEFAULT_DECK_ID,
   activeSpreadId: DEFAULT_SPREAD_ID,
-  showDebugBar: true,
+  showDebugBar: false,
   showSpreadStrip: true,
   showCardDescription: true,
   showPositionDescription: true,

@@ -1450,14 +1450,14 @@
                   type="checkbox"
                   :checked="showDebugBar"
                   @change="setShowDebugBar($event.target.checked)" />
-                <span>Zona de debug inferior</span>
+                <span>Franja de debug</span>
               </label>
               <label class="admin-toggle">
                 <input
                   type="checkbox"
                   :checked="showSpreadStrip"
                   @change="setShowSpreadStrip($event.target.checked)" />
-                <span>Franja superior de la tirada</span>
+                <span>Franja de tirada</span>
               </label>
               <label class="admin-toggle">
                 <input
@@ -1481,7 +1481,7 @@
             </section>
             <section class="admin-section">
               <h2>Restaurar</h2>
-              <p class="admin-note">Borra las preferencias guardadas, vuelve al mazo y la tirada por defecto, muestra ambas franjas y las descripciones, y reinicia la partida.</p>
+              <p class="admin-note">Borra las preferencias guardadas, vuelve al mazo y la tirada por defecto, restaura la visibilidad por defecto de las franjas y las descripciones, y reinicia la partida.</p>
               <button
                 type="button"
                 class="admin-action danger"
@@ -1872,7 +1872,7 @@
       version: 1,
       activeDeckId: DEFAULT_DECK_ID,
       activeSpreadId: DEFAULT_SPREAD_ID,
-      showDebugBar: true,
+      showDebugBar: false,
       showSpreadStrip: true,
       showCardDescription: true,
       showPositionDescription: true,
@@ -2852,9 +2852,10 @@
         };
 
         // Restaurar valores por defecto (SPEC 15/20): confirma, borra la
-        // clave, vuelve al mazo y la tirada por defecto, muestra ambas franjas
-        // y reinicia mazo y tirada. Si `rws` no está disponible, usa el mazo
-        // incrustado; un fallo de carga se ignora con un aviso.
+        // clave, vuelve al mazo y la tirada por defecto, restaura la
+        // visibilidad por defecto de franjas y descripciones, y reinicia mazo
+        // y tirada. Si `rws` no está disponible, usa el mazo incrustado; un
+        // fallo de carga se ignora con un aviso.
         const restoreDefaults = async () => {
           if (isLoadingResource.value) return;
           if (!window.confirm('¿Restaurar los valores por defecto? Se borrarán las preferencias guardadas y se reiniciará la partida.')) {
@@ -2883,7 +2884,7 @@
           }
           clearSettings();
           currentDeckId.value = deckDefinition.id;
-          showDebugBar.value = true;
+          showDebugBar.value = false;
           showSpreadStrip.value = true;
           showCardDescription.value = true;
           showPositionDescription.value = true;
