@@ -367,9 +367,9 @@
     }
 
     /* Franja superior: vista reducida de la tirada activa, superpuesta a la
-       carta (como la barra de debug inferior). El doble toque en la
-       franja abre la pantalla de tiradas (SPEC 14); a cambio, la banda
-       bloquea el inicio del arrastre de carta que quede debajo. */
+       carta (como la barra de debug inferior). Es una vista previa
+       (SPEC 25) y solo visual: no captura punteros, así que no bloquea el
+       arrastre de la carta que queda debajo. */
     .spread-strip {
       position: fixed;
       top: 0;
@@ -385,9 +385,7 @@
       background: rgba(26, 26, 36, 0.5); /* mismo fondo tenue que la barra de debug */
       user-select: none;
       z-index: var(--z-strip);
-      /* Doble toque sin zoom ni retardo del navegador en móvil (SPEC 14) */
-      touch-action: manipulation;
-      cursor: pointer;
+      pointer-events: none; /* solo visual: el arrastre y los toques la atraviesan */
     }
 
     /* Lienzo de la tirada dentro de la franja: las posiciones se colocan
@@ -1247,7 +1245,6 @@
     <transition name="fade">
       <div
         v-if="showSpreadStripPreview"
-        ref="stripRef"
         class="spread-strip"
         :class="{ 'compact': isStripCompact, 'fit-contain': currentDeck.imageFit === 'contain' }">
         <div class="spread-view" :style="stripViewStyle">
@@ -2095,10 +2092,6 @@
 
         // Referencia al elemento DOM de la carta (para medir su ancho)
         const cardRef = ref(null);
-
-        // Referencia a la franja superior: el doble toque en ella abre la
-        // pantalla de tiradas (SPEC 14)
-        const stripRef = ref(null);
 
         // Preferencias persistentes (SPEC 15): lectura tolerante a errores.
         // `storageAvailable` distingue un localStorage bloqueado de un JSON
@@ -3449,7 +3442,7 @@
         // sobre el mismo objetivo. El primero queda pendiente ~300 ms y el
         // segundo dispara la acción; un toque simple no hace nada. Estado
         // auxiliar, no persistente.
-        const pendingDeckTap = ref(null); // 'card' | 'strip' | null
+        const pendingDeckTap = ref(null); // 'pointer' | 'card' | null
         let deckTapTimer = null;
         // Toque en curso (interno, no reactivo): punto de partida y si dejó
         // de ser un toque por arrastre o multitáctil
@@ -3462,27 +3455,23 @@
           pendingDeckTap.value = null;
         };
 
-        // Objetivo del toque por coordenadas: la franja superior (prioridad,
-        // está sobre la carta) o la cima, incluido el puntero que la cubre
+        // Objetivo del toque por coordenadas: la cima, incluido el puntero
+        // que la cubre. La franja ya no es un objetivo (SPEC 25)
         const findDeckTapTarget = (x, y) => {
           const isInside = (rect) => x >= rect.left && x <= rect.right &&
                                   y >= rect.top && y <= rect.bottom;
           if (pointerRef.value && isInside(pointerRef.value.getBoundingClientRect())) return 'pointer';
-          if (stripRef.value && isInside(stripRef.value.getBoundingClientRect())) return 'strip';
           if (cardRef.value && isInside(cardRef.value.getBoundingClientRect())) return 'card';
           return null;
         };
 
-        // Acción del doble toque: en la franja, abrir la pantalla de
-        // tiradas; en la cima, voltearla. El volteo no cambia el modo del
-        // mazo; la siguiente navegación repone su orientación (SPEC 14)
+        // Acción del doble toque: en la cima, voltearla. El volteo no cambia
+        // el modo del mazo; la siguiente navegación repone su orientación
+        // (SPEC 14). La franja ya no abre la tirada (SPEC 25): eso queda en
+        // la esquina superior izquierda.
         const applyDeckDoubleTap = (target) => {
           // Durante la salida o el barajado no hay pantalla estable
           if (isExiting.value || isShuffling.value) return;
-          if (target === 'strip') {
-            activeScreen.value = 'spreads';
-            return;
-          }
           if (target !== 'card' || !topCard.value) return;
           faceUp.value = !faceUp.value;
         };
@@ -3794,7 +3783,6 @@
         return {
           pointerRef,
           cardRef,
-          stripRef,
           pointerX,
           pointerY,
           isDragging,
