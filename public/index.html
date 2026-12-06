@@ -557,6 +557,18 @@
       z-index: 5;
     }
 
+    /* Capa de feedback de gesto (SPEC 24): agrupa cuadrantes y semicírculos
+       en un único contexto de apilado, por encima de las descripciones (35)
+       y por debajo del administrador (40). Sin transform, filter ni contain:
+       los hijos son position: fixed y deben seguir midiéndose contra la
+       ventana. */
+    .gesture-feedback-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none; /* solo visual */
+      z-index: var(--z-feedback);
+    }
+
     /* Cuadrantes de esquina y semicírculos de lado: indicadores de
        dirección durante el arrastre (cuarto de disco en cada esquina,
        semicírculo a la mitad de cada lado de la pantalla). Se enciende el
@@ -571,7 +583,6 @@
       opacity: 0; /* apagado: invisible hasta encenderse */
       transition: opacity 0.2s ease;
       pointer-events: none; /* solo visual */
-      z-index: 25; /* sobre la franja y la zona (bordes de pantalla) */
     }
 
     /* Cuarto de disco de radio 88 en cada esquina */
@@ -1275,21 +1286,27 @@
       </div>
     </div>
 
-    <!-- Cuadrantes de esquina: se enciende el de la esquina hacia la que se
-         dirige el arrastre, pasado el umbral del eje mayor. Solo iluminación
-         (vista previa): las acciones de esquina van en spec propio. -->
-    <div class="corner-zone top-left" :class="{ 'lit': litCorner === 'top-left' }"></div>
-    <div class="corner-zone top-right" :class="{ 'lit': litCorner === 'top-right' }"></div>
-    <div class="corner-zone bottom-left" :class="{ 'lit': litCorner === 'bottom-left' }"></div>
-    <div class="corner-zone bottom-right" :class="{ 'lit': litCorner === 'bottom-right' }"></div>
+    <!-- Feedback de gesto (SPEC 24): cuadrantes de esquina y semicírculos
+         de lado en una capa propia, por encima de las descripciones y las
+         franjas. El contenedor no captura punteros: solo ilumina. -->
+    <div class="gesture-feedback-layer" aria-hidden="true">
+      <!-- Cuadrantes de esquina: se enciende el de la esquina hacia la que
+           se dirige el arrastre, pasado el umbral del eje mayor. Solo
+           iluminación (vista previa): las acciones de esquina van en spec
+           propio. -->
+      <div class="corner-zone top-left" :class="{ 'lit': litCorner === 'top-left' }"></div>
+      <div class="corner-zone top-right" :class="{ 'lit': litCorner === 'top-right' }"></div>
+      <div class="corner-zone bottom-left" :class="{ 'lit': litCorner === 'bottom-left' }"></div>
+      <div class="corner-zone bottom-right" :class="{ 'lit': litCorner === 'bottom-right' }"></div>
 
-    <!-- Semicírculos de lado: se enciende el del lado cardinal dominante
-         hacia el que se dirige el arrastre, pasado el umbral. Solo
-         iluminación (vista previa) del gesto de ese lado. -->
-    <div class="semicircle left" :class="{ 'lit': litSide === 'left' }"></div>
-    <div class="semicircle right" :class="{ 'lit': litSide === 'right' }"></div>
-    <div class="semicircle top" :class="{ 'lit': litSide === 'top' }"></div>
-    <div class="semicircle bottom" :class="{ 'lit': litSide === 'bottom' }"></div>
+      <!-- Semicírculos de lado: se enciende el del lado cardinal dominante
+           hacia el que se dirige el arrastre, pasado el umbral. Solo
+           iluminación (vista previa) del gesto de ese lado. -->
+      <div class="semicircle left" :class="{ 'lit': litSide === 'left' }"></div>
+      <div class="semicircle right" :class="{ 'lit': litSide === 'right' }"></div>
+      <div class="semicircle top" :class="{ 'lit': litSide === 'top' }"></div>
+      <div class="semicircle bottom" :class="{ 'lit': litSide === 'bottom' }"></div>
+    </div>
 
     <!-- Barra fija inferior de debug: coordenadas del gesto, carta en la
          cima y estado de la tirada, en tiempo real; ocultable desde
