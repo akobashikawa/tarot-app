@@ -5,6 +5,9 @@
 > **Fecha:** 2026-09-26
 > **Objetivo:** Añadir el barajado del mazo: mantener pulsado el puntero más de 2 s sin moverse arma el gesto con un círculo que crece hasta el disco completo y titila; moverlo hace rotar la cima en vivo, y al soltar se aplica el barajado real (Fisher-Yates) al mazo restante; soltar sin mover cancela.
 
+> **Nota (SPEC 26):** el barajado conserva la orientación de cada carta; no
+> repone dorsos.
+
 ## Por qué existe este spec
 
 El barajado fue diferido como «presión larga» en SPEC 02, 03 y 04. Es el primer gesto con dimensión temporal (tiempo de pulsación) en un modelo puramente espacial (desplazamientos desde el centro), y completa el lenguaje visual de los indicadores de SPEC 04: cuarto de disco = esquina, medio disco = lado cardinal, disco completo = barajado. Además refina la línea del README: la presión pasa del mazo al puntero, con armado, cancelación y confirmación por movimiento.

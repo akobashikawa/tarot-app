@@ -5,6 +5,9 @@
 > **Fecha:** 2026-09-26
 > **Objetivo:** Añadir el doble toque en la pantalla de tiradas: sobre una posición vacía trae la carta de la cima del mazo tal cual se estaba viendo (la siguiente pasa a ocupar la cima) y sobre una posición ocupada voltea su carta, alternando dorso y cara con el volteo 3D animado del mazo.
 
+> **Nota (SPEC 26):** el doble toque sobre una carta colocada la voltea y esa
+> orientación persiste; si la carta vuelve al mazo, se conserva.
+
 ## Por qué existe este spec
 
 La interacción con las cartas colocadas fue diferida como «interacción con los huecos» en SPEC 03 y como «voltear con tap, recolocar, retirar» en SPEC 06: hasta ahora la pantalla de tiradas es solo contemplativa (zoom y scroll). Este spec aterriza la primera interacción, y la resuelve con un único gesto de doble función —colocar en el hueco vacío tocado o voltear la carta que ya está— de modo que todo arrastre de la vista sigue siendo pan (SPEC 06): no hay choque de gestos que resolver.

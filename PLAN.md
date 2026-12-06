@@ -889,3 +889,77 @@ doble toque sobre la franja visible abre la pantalla de tirada.
   preferencia desmarcada.
 - En `file://` solo aparecen los errores esperados de CORS de los `fetch`
   externos; la app cae al onboarding.
+
+## SPEC 26 — Mazo físico y mapa de gestos
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-26-mazo-fisico-gestos`
+> **Spec:** [`specs/26-mazo-fisico-gestos.md`](specs/26-mazo-fisico-gestos.md)
+> **Última actualización:** 2026-12-06
+
+### Objetivo
+
+Convertir el mazo en una pila con orientación por carta y reasignar los gestos:
+abajo devuelve la última carta colocada, abajo-izquierda gira el mazo y
+arriba-derecha lo restablece.
+
+### Cambios
+
+- [x] Añadir `faceUp` por carta y `deckIndex` de ejecución en `buildDeck`.
+- [x] Eliminar `deckFaceUp`, el `faceUp` global y `outgoingFaceUp`.
+- [x] Izquierda/derecha/barajado conservan la orientación; derecha entra desde
+      la izquierda.
+- [x] Colocar con la orientación de la carta; historial de colocaciones en los
+      dos caminos.
+- [x] Giro inferior izquierdo con `rotateY` y el intercambio en el canto.
+- [x] Devolución abajo LIFO, descenso del stack, entrada desde arriba y
+      `.settling`.
+- [x] Restablecimiento superior derecho con confirmación y mazo/tirada
+      actuales.
+- [x] Temporizadores de respaldo de salida/entrada y guardias de
+      `isIncoming`/`isTurningDeck`.
+- [x] Actualizar `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, este PLAN y notas en
+      SPEC 02/04/05/06/07/14/17.
+
+### Prueba manual
+
+- [x] Doble toque persistente; izquierda/derecha conservan; la siguiente asoma
+      con su propia orientación; mazo de una carta en `file://`.
+- [x] Barajado: conserva la orientación de cada carta.
+- [x] Arriba: coloca con su orientación; la nueva cima trae la suya; historial.
+- [x] Abajo: devuelve la última colocada (LIFO), conserva su orientación y
+      vacía la posición; sin cartas no hace nada.
+- [x] Preview abajo: el stack desciende sin voltear la cima ni descubrir la
+      siguiente; el semicírculo inferior se enciende.
+- [x] Preview abajo-izquierda: el stack baja/inclina sin voltear ni descubrir;
+      el cuadrante inferior izquierdo se enciende.
+- [x] Giro: invierte el orden y voltea todas las cartas; la nueva cima es la
+      del fondo, volteada; dos giros restauran; `rotateY`.
+- [x] Restablecimiento superior derecho: orden original, dorsos y tirada
+      vacía; conserva mazo/tirada activos y preferencias; confirma solo si hay
+      estado.
+- [x] Doble toque en una carta colocada: la voltea y la orientación persiste;
+      si vuelve al mazo, se conserva.
+- [x] Descripción inferior y carta siguiente leen el `faceUp` de su propia
+      carta.
+- [x] No quedan `deckFaceUp` ni un `faceUp` global; contrato JSON y
+      persistencia sin cambios.
+- [x] Documentación y notas de los specs revisados.
+- [x] HTTP y `file://` sin errores de JavaScript; en `file://` solo los CORS
+      esperados de los `fetch` externos.
+- [x] `specs/.spec-config.yml` sin cambios.
+
+### Verificación
+
+- Automatizada con Playwright sobre HTTP (1000×800): doble toque persistente;
+  izquierda/derecha con orientación propia; siguiente con su orientación;
+  derecha entrando desde la izquierda (x ≈ −1238 → −682 → 142 → 253);
+  colocaciones con orientación; previews; devolución LIFO con la carta
+  entrando desde arriba (`rect.y` ≈ −1046 a 90 ms); dos giros que restauran
+  orden y orientaciones; reset con y sin confirmación.
+- `file://`: onboarding de una carta; izquierda/derecha, abajo sin cartas y
+  arranque sin JavaScript roto; solo los CORS esperados de los `fetch`
+  externos.
+- El navegador headless no pinta todas las transiciones CSS de la sesión; los
+  estados inline, las posiciones y los datos finales se verificaron, y los
+  temporizadores de respaldo cubren el caso de `transitionend` perdido.

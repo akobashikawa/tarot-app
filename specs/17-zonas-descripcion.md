@@ -5,6 +5,9 @@
 > **Fecha:** 2026-12-05
 > **Objetivo:** Añadir dos zonas de información contextual: una inferior con la descripción de la carta visible y otra superior con la descripción de la posición seleccionada en la pantalla de tiradas, sin interferir con los gestos, el zoom ni el pan.
 
+> **Nota (SPEC 26):** la descripción de la cima usa el `faceUp` de la propia
+> carta; el revelado de la franja (SPEC 25) sigue mandando en el mazo.
+
 > **Nota (SPEC 22):** las zonas muestran variantes de descripción con flechas anterior/siguiente y etiquetas; el contrato sigue usando campos nombrados.
 
 ## Por qué existe este spec

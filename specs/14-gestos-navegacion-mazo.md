@@ -10,6 +10,11 @@
 > está fija, pero cuando está visible mantiene el objetivo `'strip'` y el
 > bloqueo de la banda.
 
+> **Nota (SPEC 26):** el modo del mazo (`deckFaceUp`) desaparece: la
+> orientación es por carta. El gesto abajo devuelve la última colocada, el
+> doble toque persiste y la orientación de la saliente sale de su propia
+> carta.
+
 ## Por qué existe este spec
 
 Hoy todo gesto del mazo pasa por el puntero: es el único elemento arrastrable de Interact.js (`interact(pointerRef)`), la carta no admite arrastre directo y el volteo está atado al gesto abajo (SPEC 04). Eso obliga a apuntar a un círculo pequeño en el centro para operar la baraja. Este spec abre el arrastre directo sobre la carta, mueve el volteo al doble toque (como ya hace la pantalla de tiradas desde SPEC 07) y libera el gesto abajo para un modo de lectura del mazo (caras o dorsos). La franja superior, hoy solo visual (`pointer-events: none`), pasa a ser la segunda vía de entrada a la tirada.

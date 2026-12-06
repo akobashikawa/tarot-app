@@ -1,6 +1,6 @@
 # SPEC 26 — Mazo físico y mapa de gestos
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 02, SPEC 04, SPEC 05, SPEC 06, SPEC 07, SPEC 14, SPEC 17, SPEC 25
 > **Fecha:** 2026-12-06
 > **Objetivo:** Convertir el mazo en una pila con orientación por carta y reasignar los gestos: abajo devuelve la última carta colocada, abajo-izquierda gira el mazo y arriba-derecha lo restablece.
@@ -239,41 +239,41 @@ const returnLastPlaced = () => {
 
 ## Criterios de aceptación
 
-- [ ] El doble toque en la cima la voltea y la orientación persiste al navegar
+- [x] El doble toque en la cima la voltea y la orientación persiste al navegar
       con izquierda/derecha, al barajar y al devolverla desde la tirada.
 - [x] Izquierda manda la cima al fondo; derecha trae el fondo a la cima tal
       cual, sin voltearlo.
 - [x] Derecha: la nueva cima entra desde la izquierda; la cima anterior queda
       debajo; no hay salida de la cima a la derecha.
-- [ ] El barajado conserva la orientación de cada carta.
-- [ ] Un mazo de una carta: izquierda/derecha la mueven a sí misma; el giro la
+- [x] El barajado conserva la orientación de cada carta.
+- [x] Un mazo de una carta: izquierda/derecha la mueven a sí misma; el giro la
       voltea.
-- [ ] Arriba coloca la cima con su orientación; la nueva cima trae la suya.
-- [ ] Abajo devuelve la última colocada al tope, con su orientación; repetir
+- [x] Arriba coloca la cima con su orientación; la nueva cima trae la suya.
+- [x] Abajo devuelve la última colocada al tope, con su orientación; repetir
       devuelve la anterior.
-- [ ] La posición devuelta queda vacía y vuelve a estar disponible; sin cartas
+- [x] La posición devuelta queda vacía y vuelve a estar disponible; sin cartas
       colocadas, el gesto no hace nada.
-- [ ] Durante el arrastre abajo no se voltea la cima ni se descubre la
+- [x] Durante el arrastre abajo no se voltea la cima ni se descubre la
       siguiente; se ve el fondo; el semicírculo inferior se enciende.
-- [ ] Durante el arrastre abajo-izquierda no se voltea la cima ni se descubre
+- [x] Durante el arrastre abajo-izquierda no se voltea la cima ni se descubre
       la siguiente; el cuadrante inferior izquierdo se enciende.
-- [ ] Abajo-izquierda invierte el orden y voltea todas las cartas; la nueva
+- [x] Abajo-izquierda invierte el orden y voltea todas las cartas; la nueva
       cima es la del fondo, volteada; dos giros restauran el estado.
-- [ ] El giro usa `rotateY` y no deja las cartas de cabeza.
-- [ ] Arriba-derecha restablece el mazo actual (orden original, dorsos) y vacía
+- [x] El giro usa `rotateY` y no deja las cartas de cabeza.
+- [x] Arriba-derecha restablece el mazo actual (orden original, dorsos) y vacía
       la tirada; conserva mazo/tirada activos y preferencias.
-- [ ] El restablecimiento pide confirmación si hay cartas colocadas, cartas
+- [x] El restablecimiento pide confirmación si hay cartas colocadas, cartas
       volteadas u orden alterado; si no, no pregunta.
-- [ ] El doble toque en una carta colocada la voltea; repetirlo la vuelve a
+- [x] El doble toque en una carta colocada la voltea; repetirlo la vuelve a
       voltear; si vuelve al mazo conserva esa orientación.
-- [ ] La descripción inferior y la carta siguiente siguen la orientación de su
+- [x] La descripción inferior y la carta siguiente siguen la orientación de su
       propia carta.
-- [ ] No quedan `deckFaceUp` ni un `faceUp` global; no cambia el contrato JSON
+- [x] No quedan `deckFaceUp` ni un `faceUp` global; no cambia el contrato JSON
       ni la persistencia.
-- [ ] `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, `PLAN.md` y los specs revisados
+- [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, `PLAN.md` y los specs revisados
       describen el nuevo mapa de gestos.
-- [ ] Arranque por HTTP y `file://` sin errores de JavaScript.
-- [ ] `specs/.spec-config.yml` sin cambios.
+- [x] Arranque por HTTP y `file://` sin errores de JavaScript.
+- [x] `specs/.spec-config.yml` sin cambios.
 
 ## Decisiones
 
@@ -319,7 +319,8 @@ const returnLastPlaced = () => {
 | El historial de colocaciones queda obsoleto tras un restablecimiento o un cambio de mazo/tirada | Limpiarlo en esas acciones y descartar posiciones sin carta. |
 | El gesto abajo devuelve una carta que el usuario no esperaba | LIFO estricto y animación de entrada de la carta; documentarlo. |
 | El restablecimiento se dispara por accidente desde la esquina superior derecha | Confirmación si hay algo que perder; el cuadrante solo se enciende pasado el umbral. |
-| El giro o el restablecimiento ocurren durante una salida o un barajado | Ignorar gestos mientras `isExiting`, `isShuffling` o `isTurningDeck`. |
+| El giro o el restablecimiento ocurren durante una salida, entrada o barajado | Ignorar gestos mientras `isExiting`, `isIncoming`, `isShuffling` o `isTurningDeck`. |
+| El navegador no dispara `transitionend` y una carta queda fuera de pantalla | Temporizadores de respaldo para salida (650 ms) y entrada (700 ms), idempotentes con `isExiting`/`isIncoming`; el giro usa `turnToken`. |
 | La cima cambia de identidad con el giro y sorprende | Animación de página y documentación: la nueva cima es la del fondo, volteada. |
 | El mazo de una carta se comporta de forma rara en izquierda/derecha | Aplicar la operación igual; la carta sale y vuelve con su orientación; probarlo. |
 | Sin la franja fija (SPEC 25) la pantalla de tirada es menos descubrible | Mantener la esquina superior izquierda y documentarla; la guía de onboarding puede venir después. |
