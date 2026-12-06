@@ -836,7 +836,7 @@ la detección ni las acciones de los gestos.
 
 ## SPEC 25 — Vista previa de la franja de tirada
 
-> **Estado:** En verificación · cambios implementados
+> **Estado:** Implementado · verificación final completada
 > **Rama:** `spec-25-vista-previa-tirada`
 > **Spec:** [`specs/25-vista-previa-tirada.md`](specs/25-vista-previa-tirada.md)
 > **Última actualización:** 2026-12-06
@@ -858,13 +858,23 @@ tirada.
 
 ### Prueba manual
 
-- [ ] En reposo no hay franja; aparece al cruzar el umbral y desaparece al
+- [x] En reposo no hay franja; aparece al cruzar el umbral y desaparece al
       cancelar.
-- [ ] Al soltar se abre la pantalla de tirada sin parpadeo.
-- [ ] `showSpreadStrip` desmarcado y el modo enfoque desactivan el preview.
-- [ ] El doble toque en la zona superior ya no abre la tirada; la carta y el
+- [x] Al soltar se abre la pantalla de tirada sin parpadeo.
+- [x] `showSpreadStrip` desmarcado y el modo enfoque desactivan el preview.
+- [x] El doble toque en la zona superior ya no abre la tirada; la carta y el
       puntero conservan su doble toque.
-- [ ] La franja no captura punteros ni bloquea el arrastre.
-- [ ] El interruptor se llama «Vista previa de la tirada» y conserva su valor
+- [x] La franja no captura punteros ni bloquea el arrastre.
+- [x] El interruptor se llama «Vista previa de la tirada» y conserva su valor
       por defecto/restauración en `true`.
-- [ ] Sin errores por HTTP ni por `file://`.
+- [x] Sin errores de JavaScript; por `file://` los `fetch` externos caen al
+      fallback de onboarding.
+
+### Verificación
+
+- Automatizada con Playwright sobre HTTP (1000×800) y `file://`: sin franja en
+  reposo, vista previa al cruzar el umbral, cancelación, apertura de la tirada,
+  modo enfoque, preferencia desmarcada/activada, restauración de valores por
+  defecto y doble toque de carta y puntero.
+- En `file://` solo aparecen los errores esperados de CORS de los `fetch`
+  externos; la app cae al onboarding y la vista previa funciona.

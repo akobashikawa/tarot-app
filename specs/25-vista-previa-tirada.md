@@ -1,6 +1,6 @@
 # SPEC 25 — Vista previa de la franja de tirada
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 04, SPEC 06, SPEC 14, SPEC 17, SPEC 21, SPEC 23, SPEC 24
 > **Fecha:** 2026-12-06
 > **Objetivo:** Ocultar la franja de tirada en reposo y mostrarla como vista previa al armar el gesto de esquina superior izquierda, sin cambiar la apertura de la pantalla de tirada.
@@ -122,29 +122,29 @@ const showSpreadStripPreview = computed(() =>
 
 ## Criterios de aceptación
 
-- [ ] En reposo, `.spread-strip` no está en el DOM y la pantalla del mazo
+- [x] En reposo, `.spread-strip` no está en el DOM y la pantalla del mazo
       queda limpia.
-- [ ] Arrastrar hacia la esquina superior izquierda por debajo del umbral no
+- [x] Arrastrar hacia la esquina superior izquierda por debajo del umbral no
       muestra la franja.
-- [ ] Al cruzar el umbral, la franja aparece con un fundido y el cuadrante
+- [x] Al cruzar el umbral, la franja aparece con un fundido y el cuadrante
       superior izquierdo sigue visible por encima.
-- [ ] Al soltar, se abre la pantalla de tirada y la franja no produce un
+- [x] Al soltar, se abre la pantalla de tirada y la franja no produce un
       parpadeo.
-- [ ] Al cancelar o cambiar de dirección, la franja desaparece.
-- [ ] Con `showSpreadStrip` desmarcado no aparece la vista previa; la esquina
+- [x] Al cancelar o cambiar de dirección, la franja desaparece.
+- [x] Con `showSpreadStrip` desmarcado no aparece la vista previa; la esquina
       sigue abriendo la tirada.
-- [ ] Con el modo enfoque activo no aparece la vista previa.
-- [ ] El doble toque sobre la zona superior ya no abre la tirada; el doble
+- [x] Con el modo enfoque activo no aparece la vista previa.
+- [x] El doble toque sobre la zona superior ya no abre la tirada; el doble
       toque sobre la carta y el puntero sigue volteando la cima.
-- [ ] La franja no captura punteros (`pointer-events: none`) y no bloquea el
+- [x] La franja no captura punteros (`pointer-events: none`) y no bloquea el
       arrastre ni los toques.
-- [ ] El interruptor se llama «Vista previa de la tirada», conserva
+- [x] El interruptor se llama «Vista previa de la tirada», conserva
       `showSpreadStrip` y su valor por defecto/restauración en `true`.
-- [ ] No cambian la persistencia, la versión de la clave ni el contrato JSON.
-- [ ] Arranque por HTTP y `file://` sin errores de JavaScript.
-- [ ] `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, `PLAN.md` y SPEC 14 describen
+- [x] No cambian la persistencia, la versión de la clave ni el contrato JSON.
+- [x] Arranque por HTTP y `file://` sin errores de JavaScript.
+- [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, `PLAN.md` y SPEC 14 describen
       el comportamiento.
-- [ ] `specs/.spec-config.yml` sin cambios.
+- [x] `specs/.spec-config.yml` sin cambios.
 
 ## Decisiones
 
