@@ -5,7 +5,7 @@
   "backImage": "cardback.jpg",
   "cards": [
     {
-      "id": "a00",
+      "id": "major_00",
       "name": "0: EL LOCO",
       "description": "Caminante con bastón y hatillo, sin número fijo, al que un animal muerde la pierna. Es la energía libre, la locura sagrada y el camino sin meta aparente: lo que no cabe en ninguna casilla. El animal es el instinto que muerde y despierta.",
       "description-inverted": "Desorden, huida, irresponsabilidad o paralizarse por miedo a perder el rumbo.",
@@ -13,7 +13,7 @@
       "image": "a01.jpg"
     },
     {
-      "id": "a01",
+      "id": "major_01",
       "name": "I: EL MAGO",
       "description": "Hombre de pie ante una mesa con objetos (copa, dados, monedas, cuchillo), con sombrero en forma de ocho horizontal y una vara en la mano. Es el comienzo, la iniciativa y el talento por desplegar: lo que hay sobre la mesa está disponible, pero aún no está ordenado.",
       "description-inverted": "Dispersión, charlatanería, talento sin usar o iniciativa que se pierde en trucos.",
@@ -21,7 +21,7 @@
       "image": "a02.jpg"
     },
     {
-      "id": "a02",
+      "id": "major_02",
       "name": "II: LA PAPISA",
       "description": "Mujer con tiara y velo, con un libro abierto sobre las rodillas. Es la sabiduría interior, el estudio y el secreto: el conocimiento que se recibe en silencio.",
       "description-inverted": "Conocimiento ocultado, rigidez intelectual, intuición desoída o secretos que aíslan.",
@@ -29,7 +29,7 @@
       "image": "a03.jpg"
     },
     {
-      "id": "a03",
+      "id": "major_03",
       "name": "III: LA EMPERATRIZ",
       "description": "Mujer coronada, sentada, con un escudo con un águila y un cetro con orbe. Es creatividad, fertilidad y comunicación: la potencia fecunda que sostiene ideas y vida.",
       "description-inverted": "Estancamiento creativo, sobreprotección o abuso de autoridad doméstica.",
@@ -37,7 +37,7 @@
       "image": "a04.jpg"
     },
     {
-      "id": "a04",
+      "id": "major_04",
       "name": "IV: EL EMPERADOR",
       "description": "Hombre sentado de perfil, con corona, cetro y escudo con águila a sus pies; sus piernas cruzadas indican decisión y dominio. Es estabilidad, poder terrenal, estructura y protección.",
       "description-inverted": "Autoritarismo, rigidez, dependencia de la autoridad o falta de control.",
@@ -45,7 +45,7 @@
       "image": "a05.jpg"
     },
     {
-      "id": "a05",
+      "id": "major_05",
       "name": "V: EL PAPA",
       "description": "Pontífice con triple tiara que bendice con la mano derecha ante dos monjes tonsurados. Es mediación, enseñanza y fe: el puente entre cielo y tierra a través de la palabra.",
       "description-inverted": "Dogma, ritualismo vacío, sometimiento o rebeldía por rebeldía.",
@@ -53,7 +53,7 @@
       "image": "a06.jpg"
     },
     {
-      "id": "a06",
+      "id": "major_06",
       "name": "VI: EL ENAMORADO",
       "description": "Un hombre entre dos mujeres, con Cupido sobre ellos apuntando su flecha. Es la elección entre dos caminos afectivos y el amor que obliga a decidir; la flecha apunta a lo que por dentro ya se decidió.",
       "description-inverted": "Indecisión, dispersión afectiva o elecciones hechas por presión externa.",
@@ -61,7 +61,7 @@
       "image": "a07.jpg"
     },
     {
-      "id": "a07",
+      "id": "major_07",
       "name": "VII: EL CARRO",
       "description": "Príncipe coronado en un carro tirado por dos caballos sin riendas, bajo un dosel de cuatro columnas. Es victoria, avance y dominio de fuerzas distintas mediante la voluntad.",
       "description-inverted": "Avance bloqueado, pérdida de dirección o agresividad descontrolada.",
@@ -69,7 +69,7 @@
       "image": "a08.jpg"
     },
     {
-      "id": "a08",
+      "id": "major_08",
       "name": "VIII: LA JUSTICIA",
       "description": "Mujer coronada, sentada entre columnas, con espada y balanza. Equilibrio entre el peso y el corte: ecuanimidad, ley, lógica y consecuencia.",
       "description-inverted": "Injusticia, rigidez legalista o evasión de responsabilidad.",
@@ -77,7 +77,7 @@
       "image": "a09.jpg"
     },
     {
-      "id": "a09",
+      "id": "major_09",
       "name": "IX: EL ERMITAÑO",
       "description": "Anciano encapuchado que camina con una linterna y un bastón. Es retiro, prudencia y búsqueda de la luz propia; la luz avanza con el caminante.",
       "description-inverted": "Aislamiento, miedo a mirar adentro o rechazo del consejo.",
@@ -85,7 +85,7 @@
       "image": "a10.jpg"
     },
     {
-      "id": "a10",
+      "id": "major_10",
       "name": "X: LA RUEDA DE LA FORTUNA",
       "description": "Rueda con una figura que sube a un lado, otra que baja al otro y una esfinge con espada en lo alto. Habla de cambio inevitable, de oportunidades y vaivenes; solo el centro permanece quieto.",
       "description-inverted": "Resistirse a los ciclos, mala racha o inestabilidad.",
@@ -93,7 +93,7 @@
       "image": "a11.jpg"
     },
     {
-      "id": "a11",
+      "id": "major_11",
       "name": "XI: LA FUERZA",
       "description": "Mujer con sombrero en forma de ocho horizontal que abre o cierra con calma las fauces de un león. Es fuerza serena, compasión y dominio de lo instintivo sin violencia.",
       "description-inverted": "Debilidad, miedo o impulsos descontrolados.",
@@ -101,7 +101,7 @@
       "image": "a12.jpg"
     },
     {
-      "id": "a12",
+      "id": "major_12",
       "name": "XII: EL COLGADO",
       "description": "Hombre colgado de un pie entre dos troncos, con las manos atadas a la espalda, formando un triángulo invertido. Es suspensión, entrega y una nueva mirada: el mundo visto desde otro ángulo.",
       "description-inverted": "Estancamiento, sacrificio inútil o negarse a soltar.",
@@ -109,7 +109,7 @@
       "image": "a13.jpg"
     },
     {
-      "id": "a13",
+      "id": "major_13",
       "name": "XIII: EL ARCANO SIN NOMBRE",
       "description": "Esqueleto con guadaña que siega cabezas, manos y pies sobre un campo; de la tierra brotan nuevas formas. Es la carta que tradicionalmente no lleva nombre (suele llamarse la Muerte): transformación, corte necesario y renovación.",
       "description-inverted": "Resistencia al cambio, apegos o un final que se prolonga.",
@@ -117,7 +117,7 @@
       "image": "a14.jpg"
     },
     {
-      "id": "a14",
+      "id": "major_14",
       "name": "XIV: LA TEMPLANZA",
       "description": "Ángel alado que pasa líquido de una jarra a otra sin derramar. Es moderación, fluidez, curación y comunicación entre planos.",
       "description-inverted": "Exceso, desequilibrio, falta de armonía o de paciencia.",
@@ -125,7 +125,7 @@
       "image": "a15.jpg"
     },
     {
-      "id": "a15",
+      "id": "major_15",
       "name": "XV: EL DIABLO",
       "description": "Figura de alas de murciélago, cuernos y un rostro en el vientre, sobre un pedestal con dos pequeños demonios atados. Son los instintos, el deseo, el materialismo y las ataduras que se pueden soltar.",
       "description-inverted": "Liberación, toma de conciencia o sumisión a un vicio.",
@@ -133,7 +133,7 @@
       "image": "a16.jpg"
     },
     {
-      "id": "a16",
+      "id": "major_16",
       "name": "XVI: LA CASA DE DIOS",
       "description": "Torre alcanzada por un rayo que le arranca la corona, con llamas, fragmentos y dos figuras que caen. Es el derrumbe de lo rígido, la crisis, la liberación y la revelación.",
       "description-inverted": "Evitar el colapso, miedo al cambio o una crisis latente.",
@@ -141,7 +141,7 @@
       "image": "a17.jpg"
     },
     {
-      "id": "a17",
+      "id": "major_17",
       "name": "XVII: LA ESTRELLA",
       "description": "Mujer desnuda arrodillada que vierte agua de dos jarras, bajo una gran estrella de ocho puntas rodeada de estrellas menores. Es esperanza, regeneración, generosidad y fe.",
       "description-inverted": "Desánimo, pérdida de fe o desconexión.",
@@ -149,7 +149,7 @@
       "image": "a18.jpg"
     },
     {
-      "id": "a18",
+      "id": "major_18",
       "name": "XVIII: LA LUNA",
       "description": "Luna con rostro entre dos torres; un perro y un lobo aúllan, un cangrejo asoma del agua y caen gotas del cielo. Es intuición, sueño, ilusión y miedos del inconsciente.",
       "description-inverted": "Confusión que se disipa, ansiedad o engaño.",
@@ -157,7 +157,7 @@
       "image": "a19.jpg"
     },
     {
-      "id": "a19",
+      "id": "major_19",
       "name": "XIX: EL SOL",
       "description": "Sol con rostro y rayos sobre dos niños que se abrazan o se dan la mano ante un muro. Es claridad, alegría, amistad y éxito.",
       "description-inverted": "Arrogancia, éxito aplazado o falta de claridad.",
@@ -165,7 +165,7 @@
       "image": "a20.jpg"
     },
     {
-      "id": "a20",
+      "id": "major_20",
       "name": "XX: EL JUICIO",
       "description": "Ángel que toca una trompeta de la que cuelga un estandarte; de la tierra surgen tres figuras: una mujer, un hombre y un niño de espaldas. Es despertar, llamado y resurrección.",
       "description-inverted": "Ignorar el llamado, culpa o autocrítica excesiva.",
@@ -173,7 +173,7 @@
       "image": "a21.jpg"
     },
     {
-      "id": "a21",
+      "id": "major_21",
       "name": "XXI: EL MUNDO",
       "description": "Figura danzante dentro de una corona de laurel, con los cuatro vivientes en las esquinas. Es plenitud, integración, éxito y cierre de ciclo.",
       "description-inverted": "Cierre pendiente o falta de culminación.",
