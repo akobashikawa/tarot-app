@@ -353,6 +353,20 @@
       color: rgba(255, 255, 255, 0.58);
     }
 
+    /* Etiqueta de la variante actual (SPEC 28): una línea centrada debajo
+       del título, también cuando solo hay una variante */
+    .description-current-label {
+      margin: -2px 0 6px;
+      text-align: center;
+      font-size: 0.66rem;
+      line-height: 1.3;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.62);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .description-arrow {
       flex: none;
       width: 32px;
