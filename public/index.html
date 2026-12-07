@@ -3276,6 +3276,16 @@
           // Al cambiar de pantalla se limpia cualquier toque pendiente
           // (SPEC 07): un toque que cruza de pantalla no forma doble toque
           clearPendingTap();
+          // El foco no se queda en un boton de una pantalla que se oculta:
+          // si no, Enter/Espacio se cederian a un boton invisible y los
+          // atajos dejarian de responder (SPEC 32).
+          const focused = document.activeElement;
+          if (focused && focused !== document.body) {
+            if ((screen !== 'spreads' && focused.closest?.('.spreads-screen')) ||
+                (screen !== 'admin' && focused.closest?.('.admin-screen'))) {
+              focused.blur();
+            }
+          }
           if (screen === 'spreads') scheduleFitView();
         }, { flush: 'post' });
 
@@ -4514,6 +4524,11 @@
             return;
           }
           if (isField) return;
+          // Enter/Espacio sobre un boton o enlace enfocado: manda la
+          // activacion nativa; el teclado no debe colocar o voltear ademas.
+          if ((event.code === 'Enter' || event.code === 'NumpadEnter' ||
+               event.code === 'Space') &&
+              target && target.closest?.('button, a, [role="button"]')) return;
           // Ayuda de atajos: se abre en la pestaña «Ajustes».
           if (event.key === '?' || event.code === 'F1') {
             event.preventDefault();
