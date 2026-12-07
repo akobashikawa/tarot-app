@@ -2572,15 +2572,19 @@
         const overlaysHidden = ref(false);
         const overlayStatus = ref('');
 
-        // Revelado a demanda de la franja y, en el mazo, de la descripción de
-        // la cima (SPEC 25). Efímero: no se persiste y vuelve a false al
+        // Pestillo de revelado (SPEC 25/30): arranca en false para que la
+        // franja y, en el mazo, la descripción de la cima empiecen ocultas.
+        // Solo pasa a true, nunca vuelve a false durante la sesión: el ocultar
+        // lo lleva overlaysHidden. Efímero: no se persiste y se reinicia al
         // recargar.
         const spreadStripRevealed = ref(false);
 
-        // Alternancia global de overlays (SPEC 23/25): si no hay nada visible
-        // (modo enfoque activo o franja aún sin revelar en el mazo), muestra lo
-        // que sea posible; si hay algo visible, lo oculta. En el mazo, mostrar
-        // activa también el revelado de la franja y la descripción.
+        // Alternancia global de overlays (SPEC 23/25/30): si no hay nada
+        // visible (modo enfoque activo o franja aún sin revelar en el mazo),
+        // muestra lo que sea posible; si hay algo visible, lo oculta. En el
+        // mazo, mostrar activa también el revelado de la franja y la
+        // descripción. Es el único comando de overlays: lo llaman el tap del
+        // puntero y el tap en el fondo de la tirada.
         const overlaysAreHidden = computed(() =>
           overlaysHidden.value ||
           (activeScreen.value === 'deck' && !spreadStripRevealed.value)
@@ -2594,9 +2598,6 @@
             overlaysHidden.value = true;
             overlayStatus.value = 'Franjas ocultas';
           }
-        };
-        const toggleSpreadStripRevealed = () => {
-          spreadStripRevealed.value = !spreadStripRevealed.value;
         };
         // Tirada activa (SPEC 08/15/20): el arranque la reemplaza por la
         // persistida o por el respaldo; antes de arrancar se parte de la
@@ -3995,10 +3996,11 @@
             clearPendingDeckTap();
             return;
           }
-          // El puntero revela u oculta la franja y la descripción de la cima
-          // (SPEC 25). Se espera la ventana de doble toque para no romper el
-          // volteo de la carta: un doble toque sobre el puntero sigue
-          // volteando; un toque simple alterna el revelado tras ~300 ms.
+          // Toque simple en el puntero: alterna los overlays con el mismo
+          // comando que el fondo de la tirada (SPEC 23/30). Se espera la
+          // ventana de doble toque para no romper el volteo de la carta: un
+          // doble toque sobre el puntero sigue volteando; un toque simple
+          // alterna tras ~300 ms.
           if (target === 'pointer') {
             if (isExiting.value || isIncoming.value || isTurningDeck.value || isShuffling.value) return;
             if (pendingDeckTap.value === 'pointer') {
@@ -4011,7 +4013,7 @@
             deckTapTimer = setTimeout(() => {
               pendingDeckTap.value = null;
               deckTapTimer = null;
-              toggleSpreadStripRevealed();
+              toggleOverlays();
             }, 300);
             return;
           }
