@@ -353,6 +353,28 @@
       color: rgba(255, 255, 255, 0.58);
     }
 
+    /* Etiqueta de la variante actual (SPEC 28): una línea centrada debajo
+       del título, también cuando solo hay una variante */
+    .description-current-label {
+      margin: -2px 0 6px;
+      text-align: center;
+      font-size: 0.66rem;
+      line-height: 1.3;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.62);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* En móvil las etiquetas laterales de anterior/siguiente no caben:
+       quedan solo las flechas y la etiqueta actual bajo el título */
+    @media (max-width: 600px) {
+      .description-variant-label {
+        display: none;
+      }
+    }
+
     .description-arrow {
       flex: none;
       width: 32px;
@@ -380,6 +402,7 @@
       font-size: 0.92rem;
       line-height: 1.45;
       white-space: pre-line;
+      text-align: center;
     }
 
     /* Franja superior: vista reducida de la tirada activa, superpuesta a la
@@ -1704,6 +1727,9 @@
               @click="nextPositionDescription">›</button>
           </div>
         </div>
+        <!-- Etiqueta de la variante actual (SPEC 28), visible también con una
+             sola lectura -->
+        <div class="description-current-label">{{ positionDescriptionCurrentLabel }}</div>
         <p class="description-text">{{ positionDescriptionText }}</p>
       </aside>
 
@@ -1732,6 +1758,9 @@
               @click="nextCardDescription">›</button>
           </div>
         </div>
+        <!-- Etiqueta de la variante actual (SPEC 28), visible también con una
+             sola lectura -->
+        <div class="description-current-label">{{ cardDescriptionCurrentLabel }}</div>
         <p class="description-text">{{ cardDescriptionText }}</p>
       </aside>
     </div>
@@ -3109,6 +3138,11 @@
           cardDescriptionVariants.value[cardDescriptionIndex.value] ?? null);
         const cardDescriptionText = computed(() =>
           cardDescriptionVariant.value?.text ?? '');
+        // Etiqueta de la variante actual (SPEC 28): se muestra aunque solo
+        // exista una, para saber si se está leyendo la principal, la
+        // invertida o los datos extra.
+        const cardDescriptionCurrentLabel = computed(() =>
+          cardDescriptionVariant.value?.label ?? '');
         const cardDescriptionCount = computed(() => cardDescriptionVariants.value.length);
         const cardDescriptionCanCycle = computed(() => cardDescriptionCount.value > 1);
         const cardDescriptionPreviousLabel = computed(() =>
@@ -3146,6 +3180,10 @@
           positionDescriptionVariants.value[positionDescriptionIndex.value] ?? null);
         const positionDescriptionText = computed(() =>
           positionDescriptionVariant.value?.text ?? '');
+        // Etiqueta de la variante actual (SPEC 28): misma regla que la carta,
+        // también cuando la posición solo tiene lectura principal.
+        const positionDescriptionCurrentLabel = computed(() =>
+          positionDescriptionVariant.value?.label ?? '');
         const positionDescriptionCount = computed(() => positionDescriptionVariants.value.length);
         const positionDescriptionCanCycle = computed(() => positionDescriptionCount.value > 1);
         const positionDescriptionPreviousLabel = computed(() =>
@@ -4236,6 +4274,7 @@
           selectedPosition,
           cardDescriptionCard,
           cardDescriptionText,
+          cardDescriptionCurrentLabel,
           cardDescriptionCanCycle,
           cardDescriptionPreviousLabel,
           cardDescriptionNextLabel,
@@ -4243,6 +4282,7 @@
           nextCardDescription,
           positionDescription,
           positionDescriptionText,
+          positionDescriptionCurrentLabel,
           positionDescriptionTitle,
           positionDescriptionCanCycle,
           positionDescriptionPreviousLabel,
