@@ -1286,3 +1286,44 @@ verticales, y hacer visible la posición seleccionada de la tirada.
 - `node --check` sobre el script de la app: sin errores de sintaxis.
 - Consola del navegador: 0 errores (solo el 404 de `favicon.ico`).
 - `tarot:settings:v1` y `specs/.spec-config.yml` sin cambios.
+
+
+## SPEC 33 — Mostrar con `S` y ocultar con `Esc`
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-33-mostrar-y-ocultar`
+> **Spec:** [`specs/33-mostrar-y-ocultar.md`](specs/33-mostrar-y-ocultar.md)
+> **Última actualización:** 2026-12-07
+
+### Objetivo
+
+Convertir `S` en «mostrar» y `Esc` en «ocultar», con una jerarquía de `Esc`
+que cierra primero las descripciones y después vuelve al mazo.
+
+### Cambios
+
+- [x] `showOverlays` idempotente para `S`; `KeyS` y la etiqueta de ayuda.
+- [x] `hideOverlays` idempotente para `Esc`.
+- [x] `spreadsOverlaysVisible` por textos renderizados.
+- [x] Jerarquía de `Esc`: admin, descripciones de la tirada, mazo.
+- [x] Ayuda, `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, este PLAN y SPEC 31.
+
+### Prueba manual
+
+- [x] `S` muestra; otra pulsación no oculta.
+- [x] `Esc` oculta en el mazo; con todo oculto no hace nada.
+- [x] Tirada sin selección: `Esc` vuelve al mazo a la primera.
+- [x] Tirada con selección: primer `Esc` oculta; segundo vuelve.
+- [x] Con las preferencias de descripción apagadas, `S` no muestra nada y
+      `Esc` vuelve.
+- [x] `Esc` en el administrador lo cierra.
+- [x] El tap del puntero y el fondo de la tirada siguen alternando.
+- [x] La ayuda describe mostrar/ocultar y la jerarquía.
+
+### Verificación
+
+- Playwright sobre HTTP: mostrar idempotente, ocultar con `Esc`, jerarquía de
+  capas, preferencias apagadas, administrador y taps.
+- `node --check` sobre el script de la app: sin errores de sintaxis.
+- Consola del navegador: 0 errores (solo el 404 de `favicon.ico`).
+- `tarot:settings:v1` y `specs/.spec-config.yml` sin cambios.
