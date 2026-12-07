@@ -1,6 +1,6 @@
 # SPEC 31 — Control por teclado
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 06, SPEC 07, SPEC 14, SPEC 15, SPEC 16, SPEC 17, SPEC 22, SPEC 23, SPEC 24, SPEC 25, SPEC 26, SPEC 27, SPEC 29, SPEC 30
 > **Fecha:** 2026-12-07
 > **Objetivo:** Operar el mazo y la tirada con el teclado mediante una capa de comandos compartida con los gestos, con `S` como el tap de overlays y un cursor de posición en la tirada.
