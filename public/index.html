@@ -1157,6 +1157,46 @@
       line-height: 1.5;
     }
 
+    /* Ayuda de atajos de teclado (SPEC 31): tabla generada desde KEYMAPS */
+    .admin-keys {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 16px;
+      font-size: 0.88rem;
+    }
+
+    .admin-keys caption {
+      text-align: left;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.5);
+      padding: 0 0 6px;
+    }
+
+    .admin-keys th,
+    .admin-keys td {
+      text-align: left;
+      vertical-align: top;
+      padding: 5px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .admin-keys th {
+      width: 42%;
+      font-weight: 400;
+      white-space: nowrap;
+    }
+
+    kbd {
+      font: inherit;
+      font-size: 0.85em;
+      padding: 2px 6px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
     /* Carga de un recurso por id: campo y botón compactos bajo la lista;
        el error del cargador aparece inline, sin cambiar la selección */
     .admin-load {
@@ -1397,18 +1437,18 @@
            se dirige el arrastre, pasado el umbral del eje mayor. Solo
            iluminación (vista previa): las acciones de esquina van en spec
            propio. -->
-      <div class="corner-zone top-left" :class="{ 'lit': litCorner === 'top-left' }"></div>
-      <div class="corner-zone top-right" :class="{ 'lit': litCorner === 'top-right' }"></div>
-      <div class="corner-zone bottom-left" :class="{ 'lit': litCorner === 'bottom-left' }"></div>
-      <div class="corner-zone bottom-right" :class="{ 'lit': litCorner === 'bottom-right' }"></div>
+      <div class="corner-zone top-left" :class="{ 'lit': activeCorner === 'top-left' }"></div>
+      <div class="corner-zone top-right" :class="{ 'lit': activeCorner === 'top-right' }"></div>
+      <div class="corner-zone bottom-left" :class="{ 'lit': activeCorner === 'bottom-left' }"></div>
+      <div class="corner-zone bottom-right" :class="{ 'lit': activeCorner === 'bottom-right' }"></div>
 
       <!-- Semicírculos de lado: se enciende el del lado cardinal dominante
            hacia el que se dirige el arrastre, pasado el umbral. Solo
            iluminación (vista previa) del gesto de ese lado. -->
-      <div class="semicircle left" :class="{ 'lit': litSide === 'left' }"></div>
-      <div class="semicircle right" :class="{ 'lit': litSide === 'right' }"></div>
-      <div class="semicircle top" :class="{ 'lit': litSide === 'top' }"></div>
-      <div class="semicircle bottom" :class="{ 'lit': litSide === 'bottom' }"></div>
+      <div class="semicircle left" :class="{ 'lit': activeSide === 'left' }"></div>
+      <div class="semicircle right" :class="{ 'lit': activeSide === 'right' }"></div>
+      <div class="semicircle top" :class="{ 'lit': activeSide === 'top' }"></div>
+      <div class="semicircle bottom" :class="{ 'lit': activeSide === 'bottom' }"></div>
     </div>
 
     <!-- Barra fija inferior de debug: coordenadas del gesto, carta en la
@@ -1714,6 +1754,52 @@
               <h2>Almacenamiento</h2>
               <p v-if="storageAvailable" class="admin-note">Las preferencias se guardan en este navegador.</p>
               <p v-else class="admin-warning" role="alert">No se pudieron guardar las preferencias; los cambios duran solo esta sesión.</p>
+            </section>
+            <section class="admin-section">
+              <h2>Atajos de teclado</h2>
+              <p class="admin-hint">
+                Se usa la posición física de las teclas (QWERTY). <kbd>?</kbd> o
+                <kbd>F1</kbd> abren esta sección.
+              </p>
+              <table class="admin-keys">
+                <caption>Mazo</caption>
+                <tbody>
+                  <tr v-for="row in keyboardHelp.deck" :key="row.keys">
+                    <th scope="row"><kbd>{{ row.keys }}</kbd></th>
+                    <td>{{ row.action }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <table class="admin-keys">
+                <caption>Tirada</caption>
+                <tbody>
+                  <tr v-for="row in keyboardHelp.spreads" :key="row.keys">
+                    <th scope="row"><kbd>{{ row.keys }}</kbd></th>
+                    <td>{{ row.action }}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><kbd>1–9</kbd> / <kbd>0</kbd></th>
+                    <td>Seleccionar la posición 1–10</td>
+                  </tr>
+                </tbody>
+              </table>
+              <table class="admin-keys">
+                <caption>Global</caption>
+                <tbody>
+                  <tr>
+                    <th scope="row"><kbd>?</kbd> / <kbd>F1</kbd></th>
+                    <td>Abrir esta ayuda</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><kbd>Esc</kbd></th>
+                    <td>Cerrar el administrador o volver al mazo</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>C</kbd></th>
+                    <td>Copiar la lectura en la tirada</td>
+                  </tr>
+                </tbody>
+              </table>
             </section>
             <section class="admin-section">
               <h2>Restaurar</h2>
@@ -2667,11 +2753,14 @@
             .map((position, index) => `${index + 1}: ${position.card ? position.card.name : '—'}`)
             .join(', ')}]`);
 
-        // Línea única de la barra de debug: desplazamiento, cima y estado de
-        // la tirada, con guión largo cuando el mazo está vacío
+        // Línea única de la barra de debug: desplazamiento, cima, estado de la
+        // tirada y último comando de teclado (SPEC 31), con guión largo cuando
+        // el mazo está vacío
+        const lastCommand = ref('');
         const debugLine = computed(() =>
           `(${coordinateX.value}, ${coordinateY.value}) · ` +
-          `${topCard.value?.name ?? '—'} · ${spreadStatus.value}`);
+          `${topCard.value?.name ?? '—'} · ${spreadStatus.value}` +
+          (lastCommand.value ? ` · ⌨ ${lastCommand.value}` : ''));
 
         // Franja superior adaptable (SPEC 08): tres posiciones conservan la
         // franja de siempre, con etiquetas; más de tres se escalan a un
@@ -3976,6 +4065,36 @@
           return (gesture && gesture.kind === 'corner' && gesture.strength >= 1) ? gesture.corner : null;
         });
 
+        // Reflejo del atajo de teclado (SPEC 31): ilumina durante ~180 ms la
+        // misma esquina o lado que su gesto. Es efimero y solo visual (la capa
+        // es aria-hidden). Si hay un gesto en curso, manda el gesto.
+        const flashCorner = ref(null);
+        const flashSide = ref(null);
+        let flashTimer = null;
+        const activeCorner = computed(() => litCorner.value ?? flashCorner.value);
+        const activeSide = computed(() => litSide.value ?? flashSide.value);
+        const flashZone = (zone) => {
+          if (!zone) return;
+          clearTimeout(flashTimer);
+          flashCorner.value = zone.kind === 'corner' ? zone.zone : null;
+          flashSide.value = zone.kind === 'side' ? zone.zone : null;
+          flashTimer = setTimeout(() => {
+            flashCorner.value = null;
+            flashSide.value = null;
+          }, 180);
+        };
+        // Comando del teclado -> zona iluminada (la misma que su gesto).
+        const KEY_FEEDBACK = {
+          openSpreadsScreen: { kind: 'corner', zone: 'top-left' },
+          resetDeckAndSpread: { kind: 'corner', zone: 'top-right' },
+          openAdminScreen: { kind: 'corner', zone: 'bottom-right' },
+          turnDeck: { kind: 'corner', zone: 'bottom-left' },
+          placeTopCard: { kind: 'side', zone: 'top' },
+          advanceDeck: { kind: 'side', zone: 'left' },
+          bringBottomToTop: { kind: 'side', zone: 'right' },
+          recallLastPlacedCard: { kind: 'side', zone: 'bottom' },
+        };
+
         // Transform del stack (SPEC 26): el gesto inferior izquierdo lo
         // desplaza con el puntero sin voltear ni descubrir la siguiente;
         // durante el giro rota en Y alrededor del canto.
@@ -4239,6 +4358,55 @@
           Numpad6: 5, Numpad7: 6, Numpad8: 7, Numpad9: 8, Numpad0: 9,
         };
 
+        // Texto legible de cada comando para la ayuda de «Ajustes».
+        const COMMAND_LABELS = {
+          openSpreadsScreen: 'Ir a la tirada',
+          placeTopCard: 'Colocar la cima en la posición activa',
+          resetDeckAndSpread: 'Restablecer mazo y tirada',
+          advanceDeck: 'Pasar la cima al fondo',
+          toggleOverlays: 'Mostrar u ocultar las franjas',
+          bringBottomToTop: 'Traer la carta del fondo',
+          turnDeck: 'Voltear el mazo',
+          recallLastPlacedCard: 'Devolver la última carta colocada',
+          openAdminScreen: 'Abrir el administrador',
+          shuffleDeck: 'Barajar',
+          openDeckScreen: 'Volver al mazo',
+          moveSelectionNext: 'Siguiente posición',
+          moveSelectionPrevious: 'Posición anterior',
+          confirmSelection: 'Colocar o voltear la posición',
+          copyReading: 'Copiar la lectura',
+        };
+
+        // Etiqueta de una tecla a partir de su event.code.
+        const keyLabel = (code) => {
+          if (code.startsWith('Key')) return code.slice(3);
+          if (code.startsWith('Digit')) return code.slice(5);
+          if (code === 'NumpadEnter') return 'Enter';
+          if (code.startsWith('Numpad')) return `Num ${code.slice(6)}`;
+          return {
+            ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
+            Enter: 'Enter', NumpadEnter: 'Enter', Space: 'Espacio',
+          }[code] ?? code;
+        };
+
+        // Ayuda generada desde KEYMAPS: agrupa las teclas que comparten
+        // comando. Los números y los atajos globales no viven en el mapa de
+        // pantalla y se listan aparte en la plantilla.
+        const keyboardHelp = computed(() => {
+          const rowsFor = (map) => {
+            const byCommand = new Map();
+            for (const [code, id] of Object.entries(map)) {
+              if (!byCommand.has(id)) byCommand.set(id, []);
+              byCommand.get(id).push(keyLabel(code));
+            }
+            return [...byCommand].map(([id, keys]) => ({
+              keys: [...new Set(keys)].join(' / '),
+              action: COMMAND_LABELS[id] ?? id,
+            }));
+          };
+          return { deck: rowsFor(KEYMAPS.deck), spreads: rowsFor(KEYMAPS.spreads) };
+        });
+
         // Comandos: mismo punto de entrada para el teclado y para cualquier
         // boton futuro. `guarded` exige que el mazo no este animando;
         // `queueable` guarda el ultimo intento para ejecutarlo al quedar libre.
@@ -4277,6 +4445,10 @@
             if (command.queueable) queuedIntent = { id, payload };
             return;
           }
+          lastCommand.value = id;
+          // El reflejo de la zona solo aparece si el comando llega a ejecutarse
+          // (no cuando se descarta por estar el mazo animando).
+          flashZone(KEY_FEEDBACK[id]);
           command.run(payload);
         };
 
@@ -4321,6 +4493,12 @@
             return;
           }
           if (isField) return;
+          // Ayuda de atajos: se abre en la pestaña «Ajustes».
+          if (event.key === '?' || event.code === 'F1') {
+            event.preventDefault();
+            openAdmin('settings');
+            return;
+          }
           // Numeros (solo en la tirada): seleccionan la posicion 1..10 sin
           // colocar ni voltear. Fuera de rango no hacen nada.
           if (activeScreen.value === 'spreads') {
@@ -4606,6 +4784,9 @@
           direction,
           litSide,
           litCorner,
+          activeSide,
+          activeCorner,
+          keyboardHelp,
           flipAngle,
           slideX,
           slideY,
