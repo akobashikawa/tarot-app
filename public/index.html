@@ -4327,6 +4327,9 @@
             KeyX: 'recallLastPlacedCard',   // lado inferior
             KeyC: 'openAdminScreen',        // esquina inferior derecha
             KeyB: 'shuffleDeck',            // barajar
+            Enter: 'flipTopCard',           // voltear la cima
+            NumpadEnter: 'flipTopCard',
+            Space: 'flipTopCard',
             ArrowUp: 'placeTopCard',
             ArrowLeft: 'advanceDeck',
             ArrowRight: 'bringBottomToTop',
@@ -4362,6 +4365,7 @@
         const COMMAND_LABELS = {
           openSpreadsScreen: 'Ir a la tirada',
           placeTopCard: 'Colocar la cima en la posición activa',
+          flipTopCard: 'Voltear la cima',
           resetDeckAndSpread: 'Restablecer mazo y tirada',
           advanceDeck: 'Pasar la cima al fondo',
           toggleOverlays: 'Mostrar u ocultar las franjas',
@@ -4416,6 +4420,7 @@
           bringBottomToTop:     { run: bringBottomAnimated,   guarded: true,  queueable: true  },
           recallLastPlacedCard: { run: recallLastPlaced,      guarded: true,  queueable: true  },
           turnDeck:             { run: turnDeck,              guarded: false, queueable: false },
+          flipTopCard:          { run: flipTopCard,           guarded: true,  queueable: false },
           shuffleDeck:          { run: shuffleDeckAnimated,   guarded: true,  queueable: true  },
           resetDeckAndSpread:   { run: resetGame,             guarded: true,  queueable: false },
           openSpreadsScreen:    { run: () => { activeScreen.value = 'spreads'; }, guarded: true,  queueable: false },
