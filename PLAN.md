@@ -1188,3 +1188,58 @@ de añadir el control por teclado (SPEC 31).
 - `node --check` sobre el script de la app: sin errores de sintaxis.
 - Consola del navegador: 0 errores.
 - `tarot:settings:v1` y `specs/.spec-config.yml` sin cambios.
+
+
+## SPEC 31 — Control por teclado
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-31-control-por-teclado`
+> **Spec:** [`specs/31-control-por-teclado.md`](specs/31-control-por-teclado.md)
+> **Última actualización:** 2026-12-07
+
+### Objetivo
+
+Operar el mazo y la tirada con el teclado mediante una capa de comandos
+compartida con los gestos, con `S` como el tap de overlays y un cursor de
+posición en la tirada.
+
+### Cambios
+
+- [x] Extraer las acciones de carta del gesto: `placeTopCard`,
+      `advanceDeckAnimated`, `bringBottomAnimated` y `recallLastPlaced`.
+- [x] Añadir `KEYMAPS`, `commands`, `isDeckBusy`, `dispatch`, la ranura única de
+      intención y `onKeyDown`; `restartGame` vacía la ranura.
+- [x] `S` en ambas pantallas sobre `toggleOverlays`, sin alias.
+- [x] Cursor de tirada sobre `selectedPosition`: números 1–10, `N`/`P`,
+      flechas y `Enter`/`Espacio`.
+- [x] `B` para barajar y `Ctrl`/`Cmd`+`C` para copiar.
+- [x] Reflejo del atajo, último comando en la franja de debug y ayuda generada
+      desde `KEYMAPS` en «Ajustes» con `?`/`F1`.
+- [x] Actualizar `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y este PLAN.
+
+### Prueba manual
+
+- [x] Las teclas del mazo equivalen a sus gestos; las flechas a `W`/`A`/`D`/`X`.
+- [x] `event.repeat`, modificadores y campos editables ignorados; `Esc` cierra
+      el administrador.
+- [x] `S` alterna overlays y coincide con el tap del puntero.
+- [x] `B` baraja con ciclo visual y respeta «Barajar puede invertir».
+- [x] Los números 1–10 solo seleccionan; `N`/`P` y flechas con vuelta.
+- [x] `Enter`/`Espacio` colocan o voltean y dejan la posición al frente.
+- [x] La descripción superior sigue al cursor; con overlays ocultos no aparece.
+- [x] `Ctrl`/`Cmd`+`C` copia con cartas, respeta el texto seleccionado y no
+      copia sin cartas.
+- [x] Un comando repetido se ejecuta una vez al quedar libre; los destructivos
+      se descartan.
+- [x] La ayuda se genera desde `KEYMAPS` y se abre con `?`/`F1`; la esquina o
+      el lado se iluminan con el atajo.
+
+### Verificación
+
+- Playwright sobre HTTP: navegación y acciones del mazo, cola y descartes,
+  `S` frente al tap, barajado con y sin inversión, cursor con números,
+  flechas y `Enter`/`Espacio`, copia con y sin selección, ayuda y reflejo del
+  atajo.
+- `node --check` sobre el script de la app: sin errores de sintaxis.
+- Consola del navegador: 0 errores.
+- `tarot:settings:v1` y `specs/.spec-config.yml` sin cambios.

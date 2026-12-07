@@ -1157,6 +1157,46 @@
       line-height: 1.5;
     }
 
+    /* Ayuda de atajos de teclado (SPEC 31): tabla generada desde KEYMAPS */
+    .admin-keys {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 16px;
+      font-size: 0.88rem;
+    }
+
+    .admin-keys caption {
+      text-align: left;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.5);
+      padding: 0 0 6px;
+    }
+
+    .admin-keys th,
+    .admin-keys td {
+      text-align: left;
+      vertical-align: top;
+      padding: 5px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .admin-keys th {
+      width: 42%;
+      font-weight: 400;
+      white-space: nowrap;
+    }
+
+    kbd {
+      font: inherit;
+      font-size: 0.85em;
+      padding: 2px 6px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
     /* Carga de un recurso por id: campo y botón compactos bajo la lista;
        el error del cargador aparece inline, sin cambiar la selección */
     .admin-load {
@@ -1397,18 +1437,18 @@
            se dirige el arrastre, pasado el umbral del eje mayor. Solo
            iluminación (vista previa): las acciones de esquina van en spec
            propio. -->
-      <div class="corner-zone top-left" :class="{ 'lit': litCorner === 'top-left' }"></div>
-      <div class="corner-zone top-right" :class="{ 'lit': litCorner === 'top-right' }"></div>
-      <div class="corner-zone bottom-left" :class="{ 'lit': litCorner === 'bottom-left' }"></div>
-      <div class="corner-zone bottom-right" :class="{ 'lit': litCorner === 'bottom-right' }"></div>
+      <div class="corner-zone top-left" :class="{ 'lit': activeCorner === 'top-left' }"></div>
+      <div class="corner-zone top-right" :class="{ 'lit': activeCorner === 'top-right' }"></div>
+      <div class="corner-zone bottom-left" :class="{ 'lit': activeCorner === 'bottom-left' }"></div>
+      <div class="corner-zone bottom-right" :class="{ 'lit': activeCorner === 'bottom-right' }"></div>
 
       <!-- Semicírculos de lado: se enciende el del lado cardinal dominante
            hacia el que se dirige el arrastre, pasado el umbral. Solo
            iluminación (vista previa) del gesto de ese lado. -->
-      <div class="semicircle left" :class="{ 'lit': litSide === 'left' }"></div>
-      <div class="semicircle right" :class="{ 'lit': litSide === 'right' }"></div>
-      <div class="semicircle top" :class="{ 'lit': litSide === 'top' }"></div>
-      <div class="semicircle bottom" :class="{ 'lit': litSide === 'bottom' }"></div>
+      <div class="semicircle left" :class="{ 'lit': activeSide === 'left' }"></div>
+      <div class="semicircle right" :class="{ 'lit': activeSide === 'right' }"></div>
+      <div class="semicircle top" :class="{ 'lit': activeSide === 'top' }"></div>
+      <div class="semicircle bottom" :class="{ 'lit': activeSide === 'bottom' }"></div>
     </div>
 
     <!-- Barra fija inferior de debug: coordenadas del gesto, carta en la
@@ -1714,6 +1754,52 @@
               <h2>Almacenamiento</h2>
               <p v-if="storageAvailable" class="admin-note">Las preferencias se guardan en este navegador.</p>
               <p v-else class="admin-warning" role="alert">No se pudieron guardar las preferencias; los cambios duran solo esta sesión.</p>
+            </section>
+            <section class="admin-section">
+              <h2>Atajos de teclado</h2>
+              <p class="admin-hint">
+                Se usa la posición física de las teclas (QWERTY). <kbd>?</kbd> o
+                <kbd>F1</kbd> abren esta sección.
+              </p>
+              <table class="admin-keys">
+                <caption>Mazo</caption>
+                <tbody>
+                  <tr v-for="row in keyboardHelp.deck" :key="row.keys">
+                    <th scope="row"><kbd>{{ row.keys }}</kbd></th>
+                    <td>{{ row.action }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <table class="admin-keys">
+                <caption>Tirada</caption>
+                <tbody>
+                  <tr v-for="row in keyboardHelp.spreads" :key="row.keys">
+                    <th scope="row"><kbd>{{ row.keys }}</kbd></th>
+                    <td>{{ row.action }}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><kbd>1–9</kbd> / <kbd>0</kbd></th>
+                    <td>Seleccionar la posición 1–10</td>
+                  </tr>
+                </tbody>
+              </table>
+              <table class="admin-keys">
+                <caption>Global</caption>
+                <tbody>
+                  <tr>
+                    <th scope="row"><kbd>?</kbd> / <kbd>F1</kbd></th>
+                    <td>Abrir esta ayuda</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><kbd>Esc</kbd></th>
+                    <td>Cerrar el administrador o volver al mazo</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>C</kbd></th>
+                    <td>Copiar la lectura en la tirada</td>
+                  </tr>
+                </tbody>
+              </table>
             </section>
             <section class="admin-section">
               <h2>Restaurar</h2>
@@ -2538,6 +2624,11 @@
         let armTimer = null;
         // Ciclo en vivo de la cima en modo barajado (~100 ms); no reactivo
         let shuffleInterval = null;
+        // Cierre diferido del barajado por teclado (~500 ms); no reactivo
+        let shuffleTimer = null;
+        // Ranura unica de intencion del teclado (SPEC 31): el ultimo comando
+        // encolable que llego con el mazo animando. No es reactiva.
+        let queuedIntent = null;
 
         // Fisher-Yates in situ sobre el mazo restante (incluida la cima
         // actual); se aplica una única vez, al soltar en modo barajado
@@ -2662,11 +2753,14 @@
             .map((position, index) => `${index + 1}: ${position.card ? position.card.name : '—'}`)
             .join(', ')}]`);
 
-        // Línea única de la barra de debug: desplazamiento, cima y estado de
-        // la tirada, con guión largo cuando el mazo está vacío
+        // Línea única de la barra de debug: desplazamiento, cima, estado de la
+        // tirada y último comando de teclado (SPEC 31), con guión largo cuando
+        // el mazo está vacío
+        const lastCommand = ref('');
         const debugLine = computed(() =>
           `(${coordinateX.value}, ${coordinateY.value}) · ` +
-          `${topCard.value?.name ?? '—'} · ${spreadStatus.value}`);
+          `${topCard.value?.name ?? '—'} · ${spreadStatus.value}` +
+          (lastCommand.value ? ` · ⌨ ${lastCommand.value}` : ''));
 
         // Franja superior adaptable (SPEC 08): tres posiciones conservan la
         // franja de siempre, con etiquetas; más de tres se escalan a un
@@ -2765,6 +2859,10 @@
         };
 
         const closeAdmin = () => {
+          // El foco no debe quedarse en un campo que se oculta: si no, los
+          // atajos de teclado se ignorarian al volver al mazo o a la tirada.
+          const active = document.activeElement;
+          if (active && active !== document.body && typeof active.blur === 'function') active.blur();
           activeScreen.value = adminReturnScreen.value;
         };
 
@@ -3346,11 +3444,13 @@
           const definition = getSpreadDefinition(spreadId);
           clearPendingTap();
           clearPendingDeckTap();
+          queuedIntent = null; // la partida anterior no deja comandos pendientes
           deckTapPointer = null;
           viewPointers.clear();
           pinch = null;
           clearTimeout(armTimer);
           clearInterval(shuffleInterval);
+          clearTimeout(shuffleTimer); // barajado por teclado a medias
           isCounting.value = false;
           isArmed.value = false;
           isShuffling.value = false;
@@ -3824,6 +3924,75 @@
           incomingFallbackTimer = setTimeout(finishIncoming, 700);
         };
 
+        // Acciones de carta del mazo (SPEC 31): el gesto resuelve la direccion
+        // y estas funciones ejecutan la accion, de modo que el teclado pueda
+        // reutilizarlas. Solo comprueban sus propias precondiciones; los
+        // guards de animacion los pone quien las llama.
+        const placeTopCard = () => {
+          if (!activePosition.value || deck.value.length === 0) return;
+          // La cima se coloca en la posicion activa con su propia orientacion
+          // (SPEC 26); la carta sale del mazo (no pasa al fondo) y sigue su
+          // camino hacia afuera por arriba. Con el mazo agotado no hay carta
+          // que colocar (un mazo puede tener menos cartas que posiciones).
+          outgoingCard.value = deck.value[0]; // la carta que se coloca
+          // Copia de la carta: la tirada guarda su propia copia, sin compartir
+          // el objeto de la definicion. La posicion se recuerda para el LIFO.
+          const placedPosition = activePosition.value;
+          placedPosition.card = { ...deck.value.shift() };
+          placementHistory.push(placedPosition);
+          startExit({ x: 0, y: -(window.innerHeight + cardHeight.value) });
+        };
+
+        const advanceDeckAnimated = () => {
+          if (deck.value.length === 0) return;
+          // La cima pasa al fondo y la siguiente ocupa la cima con su propia
+          // orientacion; la saliente sigue su camino hacia afuera por la
+          // izquierda.
+          outgoingCard.value = deck.value[0]; // la carta que se avanza
+          sendTopToBottom();
+          startExit({ x: -(window.innerWidth + cardWidth.value), y: 0 });
+        };
+
+        const bringBottomAnimated = () => {
+          if (deck.value.length === 0) return;
+          // La carta del fondo entra desde la izquierda y se posa en la cima;
+          // la cima anterior queda debajo, sin salir ni voltearse (SPEC 26).
+          bringBottomToTop();
+          startIncoming({ x: -(window.innerWidth + cardWidth.value), y: 0 });
+        };
+
+        const recallLastPlaced = () => {
+          // Devuelve la ultima carta colocada (LIFO) al tope con su
+          // orientacion; la cima anterior queda debajo y la devuelta entra
+          // desde arriba (SPEC 26).
+          const returnedCard = returnLastPlaced();
+          if (!returnedCard) return;
+          deck.value.unshift(returnedCard);
+          startIncoming({ x: 0, y: -(window.innerHeight + cardHeight.value) });
+        };
+
+        // Barajar por teclado (SPEC 31): mismo resultado que soltar en modo
+        // barajado. No toca isCounting/isArmed: reproduce el ciclo visual
+        // (~500 ms) y resuelve la orientacion de las cartas ocultas y el orden
+        // al terminar (SPEC 29/26). restartGame cancela el intervalo y el
+        // cierre diferido para no barajar una partida nueva.
+        const shuffleDeckAnimated = () => {
+          if (deck.value.length === 0) return;
+          clearInterval(shuffleInterval);
+          clearTimeout(shuffleTimer);
+          isShuffling.value = true;
+          shuffleInterval = setInterval(() => {
+            if (deck.value.length > 1) deck.value.push(deck.value.shift());
+          }, 100);
+          shuffleTimer = setTimeout(() => {
+            shuffleTimer = null;
+            clearInterval(shuffleInterval);
+            isShuffling.value = false;
+            applyDeckOrientation(deck.value);
+            shuffle(deck.value);
+          }, 500);
+        };
+
         // Cuando la cima termina de salir de pantalla, se recoloca en el
         // centro sin transición (es invisible: está fuera de pantalla) para
         // quedar al servicio de la nueva cima. Cuando termina de entrar la
@@ -3895,6 +4064,36 @@
           const gesture = direction.value;
           return (gesture && gesture.kind === 'corner' && gesture.strength >= 1) ? gesture.corner : null;
         });
+
+        // Reflejo del atajo de teclado (SPEC 31): ilumina durante ~180 ms la
+        // misma esquina o lado que su gesto. Es efimero y solo visual (la capa
+        // es aria-hidden). Si hay un gesto en curso, manda el gesto.
+        const flashCorner = ref(null);
+        const flashSide = ref(null);
+        let flashTimer = null;
+        const activeCorner = computed(() => litCorner.value ?? flashCorner.value);
+        const activeSide = computed(() => litSide.value ?? flashSide.value);
+        const flashZone = (zone) => {
+          if (!zone) return;
+          clearTimeout(flashTimer);
+          flashCorner.value = zone.kind === 'corner' ? zone.zone : null;
+          flashSide.value = zone.kind === 'side' ? zone.zone : null;
+          flashTimer = setTimeout(() => {
+            flashCorner.value = null;
+            flashSide.value = null;
+          }, 180);
+        };
+        // Comando del teclado -> zona iluminada (la misma que su gesto).
+        const KEY_FEEDBACK = {
+          openSpreadsScreen: { kind: 'corner', zone: 'top-left' },
+          resetDeckAndSpread: { kind: 'corner', zone: 'top-right' },
+          openAdminScreen: { kind: 'corner', zone: 'bottom-right' },
+          turnDeck: { kind: 'corner', zone: 'bottom-left' },
+          placeTopCard: { kind: 'side', zone: 'top' },
+          advanceDeck: { kind: 'side', zone: 'left' },
+          bringBottomToTop: { kind: 'side', zone: 'right' },
+          recallLastPlacedCard: { kind: 'side', zone: 'bottom' },
+        };
 
         // Transform del stack (SPEC 26): el gesto inferior izquierdo lo
         // desplaza con el puntero sin voltear ni descubrir la siguiente;
@@ -4074,6 +4273,254 @@
         // Cambiar de pantalla descarta el doble toque a medias
         watch(activeScreen, () => clearPendingDeckTap());
 
+        // --- Entrada de teclado (SPEC 31) ---
+
+        // Cursor de la tirada: reutiliza selectedPosition (anillo
+        // .slot.selected con z-index 5 y descripcion superior). Los numeros y
+        // N/P solo mueven el cursor; Enter confirma.
+        const selectPosition = (position) => {
+          // Cancela la ventana del toque simple de ~300 ms: un tap a medias no
+          // debe reescribir la seleccion que acaba de fijar el teclado.
+          clearPendingTap();
+          selectedPosition.value = position;
+        };
+
+        // Mueve el cursor en orden de lectura con vuelta. Sin seleccion previa,
+        // empieza en la posicion activa (primer hueco). No hay navegacion
+        // espacial: las posiciones cruzadas comparten location (0, 0).
+        const moveSelection = (offset) => {
+          const positions = spread.value.positions;
+          if (positions.length === 0) return;
+          const currentIndex = selectedPosition.value
+            ? positions.indexOf(selectedPosition.value)
+            : -1;
+          if (currentIndex === -1) {
+            selectPosition(activePosition.value ?? positions[0]);
+            return;
+          }
+          selectPosition(positions[(currentIndex + offset + positions.length) % positions.length]);
+        };
+
+        // Enter/Espacio: mismo efecto que el doble toque. Coloca la cima si el
+        // hueco esta vacio, voltea si esta ocupado y deja la posicion al
+        // frente. El cursor se queda en la posicion.
+        const confirmSelection = () => {
+          const position = selectedPosition.value ?? activePosition.value;
+          if (!position) return;
+          applyDoubleTap(position);
+          selectPosition(position);
+        };
+
+        // Mapa declarativo por pantalla. Se indexa por event.code (posicion
+        // fisica de la tecla): la mnemónica es el teclado QWERTY de las
+        // esquinas y los lados de la pantalla. Los comandos que aun no existen
+        // se ignoran en dispatch, asi el mapa crece por pasos.
+        const KEYMAPS = {
+          deck: {
+            KeyQ: 'openSpreadsScreen',      // esquina superior izquierda
+            KeyW: 'placeTopCard',           // lado superior
+            KeyE: 'resetDeckAndSpread',     // esquina superior derecha
+            KeyA: 'advanceDeck',            // lado izquierdo
+            KeyS: 'toggleOverlays',         // el tap del puntero
+            KeyD: 'bringBottomToTop',       // lado derecho
+            KeyZ: 'turnDeck',               // esquina inferior izquierda
+            KeyX: 'recallLastPlacedCard',   // lado inferior
+            KeyC: 'openAdminScreen',        // esquina inferior derecha
+            KeyB: 'shuffleDeck',            // barajar
+            ArrowUp: 'placeTopCard',
+            ArrowLeft: 'advanceDeck',
+            ArrowRight: 'bringBottomToTop',
+            ArrowDown: 'recallLastPlacedCard',
+          },
+          spreads: {
+            KeyS: 'toggleOverlays',         // el fondo vacío de la tirada
+            KeyQ: 'openDeckScreen',
+            KeyC: 'openAdminScreen',
+            KeyN: 'moveSelectionNext',
+            KeyP: 'moveSelectionPrevious',
+            ArrowRight: 'moveSelectionNext',
+            ArrowDown: 'moveSelectionNext',
+            ArrowLeft: 'moveSelectionPrevious',
+            ArrowUp: 'moveSelectionPrevious',
+            Enter: 'confirmSelection',
+            NumpadEnter: 'confirmSelection',
+            Space: 'confirmSelection',
+          },
+          admin: {},
+        };
+
+        // Numeros: seleccionan la posicion 1..10 (0 = decima). Teclado
+        // numerico incluido. Fuera de rango no hacen nada.
+        const DIGIT_INDEX = {
+          Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4,
+          Digit6: 5, Digit7: 6, Digit8: 7, Digit9: 8, Digit0: 9,
+          Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3, Numpad5: 4,
+          Numpad6: 5, Numpad7: 6, Numpad8: 7, Numpad9: 8, Numpad0: 9,
+        };
+
+        // Texto legible de cada comando para la ayuda de «Ajustes».
+        const COMMAND_LABELS = {
+          openSpreadsScreen: 'Ir a la tirada',
+          placeTopCard: 'Colocar la cima en la posición activa',
+          resetDeckAndSpread: 'Restablecer mazo y tirada',
+          advanceDeck: 'Pasar la cima al fondo',
+          toggleOverlays: 'Mostrar u ocultar las franjas',
+          bringBottomToTop: 'Traer la carta del fondo',
+          turnDeck: 'Voltear el mazo',
+          recallLastPlacedCard: 'Devolver la última carta colocada',
+          openAdminScreen: 'Abrir el administrador',
+          shuffleDeck: 'Barajar',
+          openDeckScreen: 'Volver al mazo',
+          moveSelectionNext: 'Siguiente posición',
+          moveSelectionPrevious: 'Posición anterior',
+          confirmSelection: 'Colocar o voltear la posición',
+          copyReading: 'Copiar la lectura',
+        };
+
+        // Etiqueta de una tecla a partir de su event.code.
+        const keyLabel = (code) => {
+          if (code.startsWith('Key')) return code.slice(3);
+          if (code.startsWith('Digit')) return code.slice(5);
+          if (code === 'NumpadEnter') return 'Enter';
+          if (code.startsWith('Numpad')) return `Num ${code.slice(6)}`;
+          return {
+            ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
+            Enter: 'Enter', NumpadEnter: 'Enter', Space: 'Espacio',
+          }[code] ?? code;
+        };
+
+        // Ayuda generada desde KEYMAPS: agrupa las teclas que comparten
+        // comando. Los números y los atajos globales no viven en el mapa de
+        // pantalla y se listan aparte en la plantilla.
+        const keyboardHelp = computed(() => {
+          const rowsFor = (map) => {
+            const byCommand = new Map();
+            for (const [code, id] of Object.entries(map)) {
+              if (!byCommand.has(id)) byCommand.set(id, []);
+              byCommand.get(id).push(keyLabel(code));
+            }
+            return [...byCommand].map(([id, keys]) => ({
+              keys: [...new Set(keys)].join(' / '),
+              action: COMMAND_LABELS[id] ?? id,
+            }));
+          };
+          return { deck: rowsFor(KEYMAPS.deck), spreads: rowsFor(KEYMAPS.spreads) };
+        });
+
+        // Comandos: mismo punto de entrada para el teclado y para cualquier
+        // boton futuro. `guarded` exige que el mazo no este animando;
+        // `queueable` guarda el ultimo intento para ejecutarlo al quedar libre.
+        const commands = {
+          placeTopCard:         { run: placeTopCard,          guarded: true,  queueable: true  },
+          advanceDeck:          { run: advanceDeckAnimated,   guarded: true,  queueable: true  },
+          bringBottomToTop:     { run: bringBottomAnimated,   guarded: true,  queueable: true  },
+          recallLastPlacedCard: { run: recallLastPlaced,      guarded: true,  queueable: true  },
+          turnDeck:             { run: turnDeck,              guarded: false, queueable: false },
+          shuffleDeck:          { run: shuffleDeckAnimated,   guarded: true,  queueable: true  },
+          resetDeckAndSpread:   { run: resetGame,             guarded: true,  queueable: false },
+          openSpreadsScreen:    { run: () => { activeScreen.value = 'spreads'; }, guarded: true,  queueable: false },
+          openDeckScreen:       { run: () => { activeScreen.value = 'deck'; },    guarded: false, queueable: false },
+          openAdminScreen:      { run: () => openAdmin(),     guarded: true,  queueable: false },
+          toggleOverlays:       { run: toggleOverlays,        guarded: false, queueable: false },
+          copyReading:          { run: copyReadingMarkdown,   guarded: false, queueable: false },
+          // Tirada
+          selectPosition:        { run: selectPosition,          guarded: false, queueable: false },
+          moveSelectionNext:     { run: () => moveSelection(1),  guarded: false, queueable: false },
+          moveSelectionPrevious: { run: () => moveSelection(-1), guarded: false, queueable: false },
+          confirmSelection:      { run: confirmSelection,        guarded: false, queueable: false },
+        };
+
+        // El mazo esta en una animacion bloqueante: salida, entrada, giro o
+        // barajado. Centraliza el guard que antes estaba repetido.
+        const isDeckBusy = computed(() =>
+          isExiting.value || isIncoming.value || isTurningDeck.value || isShuffling.value);
+
+        // Punto unico de entrada: si el comando esta guardado y el mazo esta
+        // ocupado, se descarta o se encola (el ultimo gana); los desconocidos
+        // se ignoran.
+        const dispatch = (id, payload) => {
+          const command = commands[id];
+          if (!command) return;
+          if (command.guarded && isDeckBusy.value) {
+            if (command.queueable) queuedIntent = { id, payload };
+            return;
+          }
+          lastCommand.value = id;
+          // El reflejo de la zona solo aparece si el comando llega a ejecutarse
+          // (no cuando se descarta por estar el mazo animando).
+          flashZone(KEY_FEEDBACK[id]);
+          command.run(payload);
+        };
+
+        // Al quedar libre el mazo, se ejecuta la intencion encolada.
+        watch(isDeckBusy, (busy) => {
+          if (busy || !queuedIntent) return;
+          const intent = queuedIntent;
+          queuedIntent = null;
+          dispatch(intent.id, intent.payload);
+        });
+
+        // Teclado: resuelve la tecla a un comando de la pantalla activa.
+        // Ignora eventos ya gestionados, la repeticion, la composicion de IME,
+        // los modificadores y los campos editables. Esc es global y no escribe:
+        // funciona tambien con el foco en un campo del administrador.
+        const onKeyDown = (event) => {
+          if (event.defaultPrevented || event.repeat || event.isComposing) return;
+          const target = event.target;
+          const isField = target && (target.isContentEditable ||
+              ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+          // Ctrl/Cmd+C en la tirada: copia la lectura si el foco no esta en un
+          // campo y no hay texto seleccionado (si lo hay, manda el copiar
+          // nativo). En el mazo y el administrador no hace nada.
+          const hasTextSelected = (window.getSelection()?.toString() ?? '') !== '';
+          if ((event.ctrlKey || event.metaKey) && !event.altKey &&
+              event.code === 'KeyC' && activeScreen.value === 'spreads' &&
+              !isField && !hasTextSelected) {
+            event.preventDefault();
+            clearPendingTap();
+            dispatch('copyReading');
+            return;
+          }
+          if (event.ctrlKey || event.metaKey || event.altKey) return;
+          if (event.key === 'Escape') {
+            if (activeScreen.value === 'admin') {
+              closeAdmin();
+              event.preventDefault();
+            } else if (activeScreen.value === 'spreads') {
+              activeScreen.value = 'deck';
+              event.preventDefault();
+            }
+            return;
+          }
+          if (isField) return;
+          // Ayuda de atajos: se abre en la pestaña «Ajustes».
+          if (event.key === '?' || event.code === 'F1') {
+            event.preventDefault();
+            openAdmin('settings');
+            return;
+          }
+          // Numeros (solo en la tirada): seleccionan la posicion 1..10 sin
+          // colocar ni voltear. Fuera de rango no hacen nada.
+          if (activeScreen.value === 'spreads') {
+            const index = DIGIT_INDEX[event.code];
+            if (index !== undefined) {
+              const position = spread.value.positions[index];
+              if (!position) return;
+              event.preventDefault();
+              dispatch('selectPosition', position);
+              return;
+            }
+          }
+          const id = KEYMAPS[activeScreen.value]?.[event.code];
+          if (!id) return;
+          // Todo comando de teclado cancela los toques pendientes de su
+          // pantalla: si no, un tap a medias dispara 300 ms despues.
+          if (activeScreen.value === 'deck') clearPendingDeckTap();
+          else if (activeScreen.value === 'spreads') clearPendingTap();
+          event.preventDefault();
+          dispatch(id);
+        };
+
         onMounted(() => {
           // Medimos el ancho real de la carta para calcular el umbral del gesto;
           // lo repetimos al redimensionar la ventana (la carta escala con ella)
@@ -4091,6 +4538,7 @@
             setPan(pan.value);
           };
           window.addEventListener('resize', onResize);
+          window.addEventListener('keydown', onKeyDown);
 
           // Prevenir el menú contextual sobre el puntero: en móvil, la
           // pulsación larga del barajado no debe abrirlo
@@ -4223,46 +4671,16 @@
                 } else if (corner === 'bottom-left') {
                   turnDeck();
                 }
-                if (side === 'top' && activePosition.value && deck.value.length > 0) {
-                  // Gesto arriba: la cima se coloca en la posición activa
-                  // de la tirada con su propia orientación (SPEC 26); la
-                  // carta sale del mazo (no pasa al fondo) y sigue su camino
-                  // hacia afuera por arriba. Con el mazo agotado no hay carta
-                  // que colocar y el gesto no completa nada (un mazo puede
-                  // tener menos cartas que posiciones)
-                  outgoingCard.value = deck.value[0]; // la carta que se coloca
-                  // Copia de la carta: sale del mazo y la tirada guarda su
-                  // propia copia, sin compartir el objeto de la definición.
-                  // La posición se recuerda para devolverla con el gesto abajo.
-                  const placedPosition = activePosition.value;
-                  placedPosition.card = { ...deck.value.shift() };
-                  placementHistory.push(placedPosition);
-                  startExit({ x: 0, y: -(window.innerHeight + cardHeight.value) });
-                } else if (side === 'left' && deck.value.length > 0) {
-                  // Gesto izquierda: la cima pasa al fondo del mazo y la
-                  // siguiente ocupa la cima con su propia orientación; la
-                  // carta saliente sigue su camino hacia afuera por la
-                  // izquierda. Con el mazo agotado no hay carta que avanzar
-                  outgoingCard.value = deck.value[0]; // la carta que se avanza
-                  sendTopToBottom();
-                  startExit({ x: -(window.innerWidth + cardWidth.value), y: 0 });
-                } else if (side === 'right' && deck.value.length > 0) {
-                  // Gesto derecha: la carta del fondo entra desde la izquierda
-                  // y se posa en la cima; la cima anterior queda debajo, sin
-                  // salir de pantalla. La carta entra con su propia
-                  // orientación, sin voltearla (SPEC 26).
-                  bringBottomToTop();
-                  startIncoming({ x: -(window.innerWidth + cardWidth.value), y: 0 });
+                // Las acciones de lado viven en funciones de dominio (SPEC 31);
+                // aqui solo se resuelve que gesto las dispara.
+                if (side === 'top') {
+                  placeTopCard();
+                } else if (side === 'left') {
+                  advanceDeckAnimated();
+                } else if (side === 'right') {
+                  bringBottomAnimated();
                 } else if (side === 'bottom') {
-                  // Gesto abajo: devuelve la última carta colocada (LIFO) al
-                  // tope, con su orientación. La cima anterior queda debajo;
-                  // el stack baja durante el arrastre y la carta entra desde
-                  // arriba (SPEC 26).
-                  const returnedCard = returnLastPlaced();
-                  if (returnedCard) {
-                    deck.value.unshift(returnedCard);
-                    startIncoming({ x: 0, y: -(window.innerHeight + cardHeight.value) });
-                  }
+                  recallLastPlaced();
                 }
                 // En cualquier caso, el puntero vuelve a su posición de
                 // reposo, el origen de coordenadas (0, 0).
@@ -4366,6 +4784,9 @@
           direction,
           litSide,
           litCorner,
+          activeSide,
+          activeCorner,
+          keyboardHelp,
           flipAngle,
           slideX,
           slideY,

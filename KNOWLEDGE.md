@@ -453,7 +453,36 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
     cambiar de pantalla. No hay atajo de teclado (`F` se retiró en SPEC 30).
     No cambia las preferencias ni se persiste.
 
-## 10. Imágenes y estilos
+## 10. Teclado
+
+- **Mapa (`KEYMAPS`, SPEC 31).** Tabla declarativa por pantalla indexada por
+  `event.code` (posición física, QWERTY): mazo `Q/W/E/A/S/D/Z/X/C`, flechas y
+  `B`; tirada `S`, `Q`, `C`, `N`/`P`, flechas, `Enter`/`NumpadEnter`/`Espacio`
+  y números `1`–`9`/`0`. El administrador no tiene atajos propios.
+- **Despacho.** `dispatch(id, payload)` es el punto único. `commands` declara
+  `guarded` (exige `!isDeckBusy`) y `queueable`. Si el mazo anima, el último
+  comando encolable se guarda en `queuedIntent` y se ejecuta en el `watch` de
+  `isDeckBusy`; los destructivos se descartan. `restartGame` vacía la ranura.
+- **Entrada.** `onKeyDown` ignora `defaultPrevented`, `repeat`, `isComposing`,
+  modificadores y campos editables; `Esc` actúa antes del filtro de campos.
+  Solo llama a `preventDefault` cuando resuelve un comando. `Ctrl`/`Cmd`+`C`
+  copia si no hay texto seleccionado.
+- **Cursor de la tirada.** Reutiliza `selectedPosition`: números y `N`/`P`
+  solo mueven; `Enter`/`Espacio` ejecutan `applyDoubleTap` y dejan la posición
+  al frente. `selectPosition` limpia `pendingTap` para que un tap a medias no
+  pise la selección. Orden de lectura con vuelta; sin navegación espacial.
+- **Barajado.** `shuffleDeckAnimated` usa `isShuffling`, rota la cima cada
+  100 ms y a los 500 ms aplica `applyDeckOrientation` y `shuffle`; el cierre
+  se guarda en `shuffleTimer`, que `restartGame` cancela.
+- **Feedback.** `flashCorner`/`flashSide` (180 ms) se suman a
+  `litCorner`/`litSide` en `activeCorner`/`activeSide`; la capa sigue siendo la
+  de SPEC 24. `lastCommand` se añade a `debugLine`.
+- **Ayuda.** `keyboardHelp` invierte `KEYMAPS` y agrupa teclas por comando;
+  `?`/`F1` abren «Ajustes». Los números y los atajos globales se listan a mano.
+- **Límites.** No se persisten atajos, cursor ni ayuda; no hay navegación por
+  `Tab`; las letras sueltas pueden chocar con extensiones del navegador.
+
+## 11. Imágenes y estilos
 
 - `deckBackImage = decks/[currentDeck.id]/img/[backImage]` si existe.
 - `getCardImageUrl(card) = decks/[currentDeck.id]/img/[card.image]` si la
@@ -470,7 +499,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 - `touch-action: none` en carta, puntero y pantalla de tiradas;
   `manipulation` en franja, botones y filas del administrador.
 
-## 11. Trampas y detalles delicados
+## 12. Trampas y detalles delicados
 
 1. **No compartir referencias.** Colocar copia la carta; reiniciar copia el
    array; `copySpread` copia `location` y posiciones. Si se comparte, un
@@ -551,7 +580,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
     las cartas con `faceUp: true`; una carta boca arriba conserva su `reversed`
     aunque la opción cambie. Es deliberado: no se altera lo visible.
 
-## 12. Deuda conocida y horizonte
+## 13. Deuda conocida y horizonte
 
 - **Persistencia:** implementada en SPEC 15 con `tarot:settings:v1`. Guarda
   ids activos, visibilidad de franjas y descripciones y la opción
@@ -589,7 +618,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 - **Sin gestión de errores visible al usuario:** los fallos de carga solo
   producen `console.warn`; la app sigue con el respaldo.
 
-## 13. Glosario español → inglés
+## 14. Glosario español → inglés
 
 | Español | Código |
 | --- | --- |
@@ -614,7 +643,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | seleccionada | `selected` |
 | por default | `default` |
 
-## 14. Registro de actualizaciones
+## 15. Registro de actualizaciones
 
 | Fecha | Cambio |
 | --- | --- |
@@ -624,4 +653,4 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-06 | SPEC 27: copia de la lectura en Markdown al portapapeles; formateador puro, fallback y botón en la pantalla de tiradas. |
 | 2026-12-06 | SPEC 28: etiqueta de la variante actual siempre visible en las zonas de descripción de carta y posición. |
 | 2026-12-06 | SPEC 29: cartas invertidas opt-in; `reversed` por carta, barajado que resuelve solo las ocultas, render sin espejo, descripción inicial invertida y copia Markdown con referencia al derecho. |
-
+| 2026-12-07 | SPEC 31: control por teclado con `KEYMAPS`/`dispatch`, cursor de tirada sobre `selectedPosition`, barajado con `B`, copia con `Ctrl`/`Cmd`+`C`, ayuda en «Ajustes», reflejo del atajo y último comando en la franja de debug. |
