@@ -2181,6 +2181,27 @@
         .map(({ key, label }) => ({ key, label, text: entity?.[key]?.trim() ?? '' }))
         .filter((variant) => variant.text);
 
+    // Orientación de una carta (SPEC 26/29): dorso, al derecho o invertida.
+    // `reversed` es independiente de `faceUp` y solo se ve con la cara. Son
+    // funciones puras: las usan el estado de Vue y la copia Markdown.
+    const isReversed = (card) => card?.reversed === true;
+    const orientationOf = (card) =>
+      !card?.faceUp ? 'back' : isReversed(card) ? 'reversed' : 'upright';
+
+    // Clave principal según la orientación (SPEC 29): una carta invertida
+    // usa `description-inverted`; una al derecho, `description`. Es la misma
+    // preferencia para la descripción en pantalla y para la copia Markdown.
+    const preferredDescriptionKey = (orientation) =>
+      orientation === 'reversed' ? 'description-inverted' : 'description';
+
+    // Variante inicial según la orientación (SPEC 29): una carta invertida
+    // arranca en «Invertida»; si el mazo no trae ese campo, en la primera
+    // variante disponible. El resto del ciclo de SPEC 22 no cambia.
+    const preferredDescriptionIndex = (variants, orientation) => {
+      const index = variants.findIndex((variant) => variant.key === preferredDescriptionKey(orientation));
+      return index === -1 ? 0 : index;
+    };
+
     // Variante anterior o siguiente; null si no hay ciclo posible.
     const getAdjacentDescriptionVariant = (variants, index, offset) => {
       const count = variants.length;
@@ -2202,11 +2223,12 @@
         `${pad(date.getHours())}:${pad(date.getMinutes())}`;
     };
 
-    // Variante principal por clave: hoy es `description`; si faltara, la
-    // primera disponible. No depende del orden del array (SPEC 22/27).
-    const getPrimaryDescription = (entity, definitions) => {
+    // Variante principal por clave: `description` por defecto (SPEC 22/27);
+    // una carta invertida pide `description-inverted` (SPEC 29). Si falta,
+    // la primera disponible. No depende del orden del array.
+    const getPrimaryDescription = (entity, definitions, preferredKey = 'description') => {
       const variants = buildDescriptionVariants(entity, definitions);
-      return variants.find((variant) => variant.key === 'description') ?? variants[0] ?? null;
+      return variants.find((variant) => variant.key === preferredKey) ?? variants[0] ?? null;
     };
 
     // Markdown de la lectura actual. Recibe la definición del mazo, la tirada
@@ -2237,10 +2259,21 @@
           return;
         }
 
-        const cardVariant = getPrimaryDescription(position.card, CARD_DESCRIPTION_VARIANTS);
+        const orientation = orientationOf(position.card);
+        const cardVariant = getPrimaryDescription(
+          position.card,
+          CARD_DESCRIPTION_VARIANTS,
+          preferredDescriptionKey(orientation));
         const cardLabel = cardVariant ? ` · ${cardVariant.label}` : '';
         lines.push(`**Carta:** ${position.card.name}${cardLabel}`, '');
         if (cardVariant?.text) lines.push(cardVariant.text, '');
+
+        // Referencia al derecho: la lectura principal de una carta invertida
+        // es la invertida; la al derecho se conserva como texto de apoyo.
+        if (orientation === 'reversed') {
+          const uprightText = position.card.description?.trim();
+          if (uprightText) lines.push(`[Al derecho: ${uprightText}]`, '');
+        }
 
         const cardExtra = position.card['description-extra']?.trim();
         if (cardExtra) lines.push(`[Datos: ${cardExtra}]`, '');
@@ -2430,12 +2463,6 @@
         // reposo, mientras la barra de debug sigue mostrando el gesto
         const pointerOffsetX = computed(() => dragSource.value === 'pointer' ? pointerX.value : 0);
         const pointerOffsetY = computed(() => dragSource.value === 'pointer' ? pointerY.value : 0);
-
-        // Orientación de una carta (SPEC 26/29): dorso, al derecho o invertida.
-        // `reversed` es independiente de `faceUp` y solo se ve con la cara.
-        const isReversed = (card) => card?.reversed === true;
-        const orientationOf = (card) =>
-          !card?.faceUp ? 'back' : isReversed(card) ? 'reversed' : 'upright';
 
         // Mazo en juego: copia de las cartas del mazo activo con su orientación
         // de ejecución (SPEC 26/29). La cima es deck[0]; avanzar mueve la cima
@@ -3170,9 +3197,9 @@
           return card?.faceUp ? card : null;
         });
 
-        // Variantes de la carta (SPEC 22): lista derivada de los campos
-        // nombrados del JSON. El índice es efímero y vuelve a la primera
-        // variante al cambiar de carta.
+        // Variantes de la carta (SPEC 22/29): lista derivada de los campos
+        // nombrados del JSON. El índice es efímero y arranca en la variante
+        // que corresponde a la orientación: «Al derecho» o «Invertida».
         const cardDescriptionVariants = computed(() =>
           buildDescriptionVariants(cardDescriptionCard.value, CARD_DESCRIPTION_VARIANTS));
         const cardDescriptionIndex = ref(0);
@@ -3253,10 +3280,16 @@
         });
 
         // La variante visible pertenece al contexto actual: al cambiar de
-        // carta, posición o pantalla se vuelve a la primera.
-        watch(cardDescriptionCard, () => {
-          cardDescriptionIndex.value = 0;
-        });
+        // carta, de orientación, de posición o de pantalla se vuelve a la
+        // variante que corresponde (SPEC 29: «Invertida» si está invertida).
+        const resetCardDescriptionIndex = () => {
+          const card = cardDescriptionCard.value;
+          cardDescriptionIndex.value = preferredDescriptionIndex(
+            cardDescriptionVariants.value,
+            orientationOf(card));
+        };
+        watch(cardDescriptionCard, resetCardDescriptionIndex);
+        watch(() => cardDescriptionCard.value?.reversed, resetCardDescriptionIndex);
         watch(positionDescription, () => {
           positionDescriptionIndex.value = 0;
         });
