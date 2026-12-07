@@ -1704,6 +1704,9 @@
               @click="nextPositionDescription">›</button>
           </div>
         </div>
+        <!-- Etiqueta de la variante actual (SPEC 28), visible también con una
+             sola lectura -->
+        <div class="description-current-label">{{ positionDescriptionCurrentLabel }}</div>
         <p class="description-text">{{ positionDescriptionText }}</p>
       </aside>
 
@@ -1732,6 +1735,9 @@
               @click="nextCardDescription">›</button>
           </div>
         </div>
+        <!-- Etiqueta de la variante actual (SPEC 28), visible también con una
+             sola lectura -->
+        <div class="description-current-label">{{ cardDescriptionCurrentLabel }}</div>
         <p class="description-text">{{ cardDescriptionText }}</p>
       </aside>
     </div>
