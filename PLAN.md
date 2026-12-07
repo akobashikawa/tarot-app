@@ -1243,3 +1243,46 @@ posición en la tirada.
 - `node --check` sobre el script de la app: sin errores de sintaxis.
 - Consola del navegador: 0 errores.
 - `tarot:settings:v1` y `specs/.spec-config.yml` sin cambios.
+
+
+## SPEC 32 — Pulido del control por teclado
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-32-pulido-del-teclado`
+> **Spec:** [`specs/32-pulido-del-teclado.md`](specs/32-pulido-del-teclado.md)
+> **Última actualización:** 2026-12-07
+
+### Objetivo
+
+Completar el teclado con el volteo de la cima y la inversión de las flechas
+verticales, y hacer visible la posición seleccionada de la tirada.
+
+### Cambios
+
+- [x] `Enter`, `NumpadEnter` y `Espacio` voltean la cima (`flipTopCard`).
+- [x] `↑` siguiente y `↓` anterior; `←`/`→`, `N`/`P` sin cambios.
+- [x] Anillo ámbar en `.slot.selected`, con variante para posiciones giradas
+      (`.crossed.selected::before`).
+- [x] `Enter`/`Espacio` cedidos a botones y enlaces enfocados; `blur()` del
+      foco que queda en una pantalla oculta.
+- [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, este PLAN y la nota de SPEC 31.
+
+### Prueba manual
+
+- [x] `Enter`/`Espacio`/`NumpadEnter` voltean; no durante animaciones; sin
+      scroll ni cambio de overlays.
+- [x] El doble toque sigue volteando y el tap pendiente se cancela.
+- [x] `↑` sube el número con vuelta y `↓` lo baja; `←`/`→`/`N`/`P` igual.
+- [x] Anillo visible con hueco vacío y con carta, vertical y girada; `z-index: 5`.
+- [x] Botones enfocados (Admin, Copiar, Volver) responden a `Enter`/`Espacio` y
+      los atajos vuelven tras cambiar de pantalla.
+- [x] La ayuda lista `Enter / Espacio — Voltear la cima`.
+
+### Verificación
+
+- Playwright sobre HTTP: volteo, guard durante animación, limpieza del tap,
+  flechas con vuelta, anillo (estilos computados en las cuatro combinaciones),
+  botones enfocados y recuperación de los atajos.
+- `node --check` sobre el script de la app: sin errores de sintaxis.
+- Consola del navegador: 0 errores (solo el 404 de `favicon.ico`).
+- `tarot:settings:v1` y `specs/.spec-config.yml` sin cambios.

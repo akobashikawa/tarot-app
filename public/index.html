@@ -593,11 +593,27 @@
       bottom: calc(50% + var(--slot-width) / 2 + 4px);
     }
 
-    /* Posición seleccionada (tap o doble toque): pinta encima de las
-        demás para que su carta quede visible cuando tiene otra encima
-        (ej. CORAZON y CRUZ en la cruz celta). No cambia su tamaño. */
+    /* Posición seleccionada (tap o teclado, SPEC 31/32): pinta encima de las
+        demás para que su carta quede visible cuando tiene otra encima (ej.
+        CORAZON y CRUZ en la cruz celta) y se resalta con el ámbar del feedback.
+        No cambia su tamaño. */
     .spreads-screen .slot.selected {
       z-index: 5;
+      border-color: rgba(255, 225, 150, 0.85);
+      box-shadow: 0 0 0 2px rgba(255, 225, 150, 0.4), 0 0 18px rgba(255, 225, 150, 0.3);
+    }
+
+    /* La posición girada no se ve como su caja vertical: el anillo se dibuja
+       sobre el contorno acostado de ::before, no sobre la caja invisible. */
+    .spreads-screen .slot.crossed.selected {
+      border-color: transparent;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .spreads-screen .slot.crossed.selected::before {
+      border-color: rgba(255, 225, 150, 0.85);
+      box-shadow: 0 0 0 2px rgba(255, 225, 150, 0.4), 0 0 18px rgba(255, 225, 150, 0.3);
     }
 
     /* Capa de feedback de gesto (SPEC 24): agrupa cuadrantes y semicírculos
@@ -3260,6 +3276,16 @@
           // Al cambiar de pantalla se limpia cualquier toque pendiente
           // (SPEC 07): un toque que cruza de pantalla no forma doble toque
           clearPendingTap();
+          // El foco no se queda en un boton de una pantalla que se oculta:
+          // si no, Enter/Espacio se cederian a un boton invisible y los
+          // atajos dejarian de responder (SPEC 32).
+          const focused = document.activeElement;
+          if (focused && focused !== document.body) {
+            if ((screen !== 'spreads' && focused.closest?.('.spreads-screen')) ||
+                (screen !== 'admin' && focused.closest?.('.admin-screen'))) {
+              focused.blur();
+            }
+          }
           if (screen === 'spreads') scheduleFitView();
         }, { flush: 'post' });
 
@@ -4327,6 +4353,9 @@
             KeyX: 'recallLastPlacedCard',   // lado inferior
             KeyC: 'openAdminScreen',        // esquina inferior derecha
             KeyB: 'shuffleDeck',            // barajar
+            Enter: 'flipTopCard',           // voltear la cima
+            NumpadEnter: 'flipTopCard',
+            Space: 'flipTopCard',
             ArrowUp: 'placeTopCard',
             ArrowLeft: 'advanceDeck',
             ArrowRight: 'bringBottomToTop',
@@ -4339,9 +4368,9 @@
             KeyN: 'moveSelectionNext',
             KeyP: 'moveSelectionPrevious',
             ArrowRight: 'moveSelectionNext',
-            ArrowDown: 'moveSelectionNext',
+            ArrowUp: 'moveSelectionNext',
             ArrowLeft: 'moveSelectionPrevious',
-            ArrowUp: 'moveSelectionPrevious',
+            ArrowDown: 'moveSelectionPrevious',
             Enter: 'confirmSelection',
             NumpadEnter: 'confirmSelection',
             Space: 'confirmSelection',
@@ -4362,6 +4391,7 @@
         const COMMAND_LABELS = {
           openSpreadsScreen: 'Ir a la tirada',
           placeTopCard: 'Colocar la cima en la posición activa',
+          flipTopCard: 'Voltear la cima',
           resetDeckAndSpread: 'Restablecer mazo y tirada',
           advanceDeck: 'Pasar la cima al fondo',
           toggleOverlays: 'Mostrar u ocultar las franjas',
@@ -4416,6 +4446,7 @@
           bringBottomToTop:     { run: bringBottomAnimated,   guarded: true,  queueable: true  },
           recallLastPlacedCard: { run: recallLastPlaced,      guarded: true,  queueable: true  },
           turnDeck:             { run: turnDeck,              guarded: false, queueable: false },
+          flipTopCard:          { run: flipTopCard,           guarded: true,  queueable: false },
           shuffleDeck:          { run: shuffleDeckAnimated,   guarded: true,  queueable: true  },
           resetDeckAndSpread:   { run: resetGame,             guarded: true,  queueable: false },
           openSpreadsScreen:    { run: () => { activeScreen.value = 'spreads'; }, guarded: true,  queueable: false },
@@ -4493,6 +4524,11 @@
             return;
           }
           if (isField) return;
+          // Enter/Espacio sobre un boton o enlace enfocado: manda la
+          // activacion nativa; el teclado no debe colocar o voltear ademas.
+          if ((event.code === 'Enter' || event.code === 'NumpadEnter' ||
+               event.code === 'Space') &&
+              target && target.closest?.('button, a, [role="button"]')) return;
           // Ayuda de atajos: se abre en la pestaña «Ajustes».
           if (event.key === '?' || event.code === 'F1') {
             event.preventDefault();
