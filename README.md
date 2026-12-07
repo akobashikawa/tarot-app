@@ -43,7 +43,7 @@ Baraja de tarot virtual.
 - Puntero
 	- El puntero flota en el centro de la pantalla.
 - Información contextual
-	- Un tap simple sobre el puntero muestra u oculta la franja de tirada y, si hay una carta visible, su descripción. La tecla `F` muestra la franja y las descripciones posibles si están ocultas, y las oculta si están visibles.
+	- Un tap simple sobre el puntero alterna los overlays: si no hay nada visible, muestra la franja de tirada y, cuando la cima está boca arriba, su descripción; si hay algo visible, lo oculta. La elección se conserva al cambiar de pantalla. No hay atajo de teclado.
 	- Cuando se muestra la carta boca arriba, una zona inferior muestra su nombre y su significado.
 	- Si la carta está invertida, la zona inferior arranca en la lectura «Invertida»; las flechas siguen permitiendo ver «Al derecho» y «Datos».
 	- Si la carta tiene varias lecturas, la cabecera muestra una flecha `‹` y otra `›` con la etiqueta de la lectura anterior y siguiente; el título de la carta queda centrado.
@@ -58,7 +58,7 @@ Baraja de tarot virtual.
   - Un doble toque sobre una posición vacía trae la carta de la cima del mazo tal como se estaba viendo, y la siguiente pasa a ocupar la cima con su propia orientación. Un doble toque sobre una carta colocada la voltea, alternando dorso y cara; esa orientación persiste y, si la carta vuelve al mazo, se conserva.
   - Un botón permite pasar a la pantalla del mazo.
 - Información contextual
-  - Un tap simple sobre el fondo vacío oculta o muestra de golpe las descripciones y la franja de tirada. La tecla `F` hace lo mismo, mostrando la franja y las descripciones posibles si aún no se revelaron.
+  - Un tap simple sobre el fondo vacío oculta o muestra de golpe las descripciones y la franja de tirada, igual que el tap del puntero en el mazo: ambos usan el mismo comando. No hay atajo de teclado.
   - Al seleccionar una posición, una zona superior muestra su número, nombre y descripción, aunque el hueco esté vacío o la carta esté boca abajo.
   - La cabecera de cada zona muestra siempre la etiqueta de la variante actual (`Al derecho`, `Invertida`, `Datos`, `Lectura principal` o `Lectura alternativa`), también cuando solo hay una. Las flechas `‹` y `›` siguen apareciendo solo si hay más de una, con las etiquetas de la anterior y la siguiente; en móvil esas etiquetas laterales se ocultan y quedan solo las flechas.
   - Si la posición seleccionada tiene una carta boca arriba, una zona inferior muestra su nombre y su significado; si la carta tiene varias lecturas, se recorren con el mismo control.
