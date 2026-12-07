@@ -2538,6 +2538,8 @@
         let armTimer = null;
         // Ciclo en vivo de la cima en modo barajado (~100 ms); no reactivo
         let shuffleInterval = null;
+        // Cierre diferido del barajado por teclado (~500 ms); no reactivo
+        let shuffleTimer = null;
         // Ranura unica de intencion del teclado (SPEC 31): el ultimo comando
         // encolable que llego con el mazo animando. No es reactiva.
         let queuedIntent = null;
@@ -3359,6 +3361,7 @@
           pinch = null;
           clearTimeout(armTimer);
           clearInterval(shuffleInterval);
+          clearTimeout(shuffleTimer); // barajado por teclado a medias
           isCounting.value = false;
           isArmed.value = false;
           isShuffling.value = false;
@@ -3879,6 +3882,28 @@
           startIncoming({ x: 0, y: -(window.innerHeight + cardHeight.value) });
         };
 
+        // Barajar por teclado (SPEC 31): mismo resultado que soltar en modo
+        // barajado. No toca isCounting/isArmed: reproduce el ciclo visual
+        // (~500 ms) y resuelve la orientacion de las cartas ocultas y el orden
+        // al terminar (SPEC 29/26). restartGame cancela el intervalo y el
+        // cierre diferido para no barajar una partida nueva.
+        const shuffleDeckAnimated = () => {
+          if (deck.value.length === 0) return;
+          clearInterval(shuffleInterval);
+          clearTimeout(shuffleTimer);
+          isShuffling.value = true;
+          shuffleInterval = setInterval(() => {
+            if (deck.value.length > 1) deck.value.push(deck.value.shift());
+          }, 100);
+          shuffleTimer = setTimeout(() => {
+            shuffleTimer = null;
+            clearInterval(shuffleInterval);
+            isShuffling.value = false;
+            applyDeckOrientation(deck.value);
+            shuffle(deck.value);
+          }, 500);
+        };
+
         // Cuando la cima termina de salir de pantalla, se recoloca en el
         // centro sin transición (es invisible: está fuera de pantalla) para
         // quedar al servicio de la nueva cima. Cuando termina de entrar la
@@ -4182,6 +4207,7 @@
             KeyZ: 'turnDeck',               // esquina inferior izquierda
             KeyX: 'recallLastPlacedCard',   // lado inferior
             KeyC: 'openAdminScreen',        // esquina inferior derecha
+            KeyB: 'shuffleDeck',            // barajar
             ArrowUp: 'placeTopCard',
             ArrowLeft: 'advanceDeck',
             ArrowRight: 'bringBottomToTop',
@@ -4222,6 +4248,7 @@
           bringBottomToTop:     { run: bringBottomAnimated,   guarded: true,  queueable: true  },
           recallLastPlacedCard: { run: recallLastPlaced,      guarded: true,  queueable: true  },
           turnDeck:             { run: turnDeck,              guarded: false, queueable: false },
+          shuffleDeck:          { run: shuffleDeckAnimated,   guarded: true,  queueable: true  },
           resetDeckAndSpread:   { run: resetGame,             guarded: true,  queueable: false },
           openSpreadsScreen:    { run: () => { activeScreen.value = 'spreads'; }, guarded: true,  queueable: false },
           openDeckScreen:       { run: () => { activeScreen.value = 'deck'; },    guarded: false, queueable: false },
@@ -4267,6 +4294,21 @@
         // funciona tambien con el foco en un campo del administrador.
         const onKeyDown = (event) => {
           if (event.defaultPrevented || event.repeat || event.isComposing) return;
+          const target = event.target;
+          const isField = target && (target.isContentEditable ||
+              ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+          // Ctrl/Cmd+C en la tirada: copia la lectura si el foco no esta en un
+          // campo y no hay texto seleccionado (si lo hay, manda el copiar
+          // nativo). En el mazo y el administrador no hace nada.
+          const hasTextSelected = (window.getSelection()?.toString() ?? '') !== '';
+          if ((event.ctrlKey || event.metaKey) && !event.altKey &&
+              event.code === 'KeyC' && activeScreen.value === 'spreads' &&
+              !isField && !hasTextSelected) {
+            event.preventDefault();
+            clearPendingTap();
+            dispatch('copyReading');
+            return;
+          }
           if (event.ctrlKey || event.metaKey || event.altKey) return;
           if (event.key === 'Escape') {
             if (activeScreen.value === 'admin') {
@@ -4278,9 +4320,7 @@
             }
             return;
           }
-          const target = event.target;
-          if (target && (target.isContentEditable ||
-              ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+          if (isField) return;
           // Numeros (solo en la tirada): seleccionan la posicion 1..10 sin
           // colocar ni voltear. Fuera de rango no hacen nada.
           if (activeScreen.value === 'spreads') {
