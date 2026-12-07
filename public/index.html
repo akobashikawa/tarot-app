@@ -2711,6 +2711,10 @@
         const showOverlays = () => {
           if (overlaysAreHidden.value) toggleOverlays();
         };
+        // Esc oculta (SPEC 33): idempotente; si ya estan ocultos, no hace nada.
+        const hideOverlays = () => {
+          if (!overlaysAreHidden.value) toggleOverlays();
+        };
         // Tirada activa (SPEC 08/15/20): el arranque la reemplaza por la
         // persistida o por el respaldo; antes de arrancar se parte de la
         // tirada por defecto del producto.
@@ -3403,6 +3407,13 @@
           positionDescriptionVariants.value[positionDescriptionIndex.value] ?? null);
         const positionDescriptionText = computed(() =>
           positionDescriptionVariant.value?.text ?? '');
+        // En la tirada, "hay algo que ocultar" son las descripciones realmente
+        // renderizadas, no overlaysHidden: sin seleccion no hay nada que cerrar
+        // aunque el estado diga que los overlays estan visibles (SPEC 33).
+        const spreadsOverlaysVisible = computed(() =>
+          activeScreen.value === 'spreads' &&
+          !overlaysHidden.value &&
+          !!(positionDescriptionText.value || cardDescriptionText.value));
         // Etiqueta de la variante actual (SPEC 28): misma regla que la carta,
         // también cuando la posición solo tiene lectura principal.
         const positionDescriptionCurrentLabel = computed(() =>
@@ -4521,11 +4532,15 @@
           if (event.key === 'Escape') {
             if (activeScreen.value === 'admin') {
               closeAdmin();
-              event.preventDefault();
             } else if (activeScreen.value === 'spreads') {
-              activeScreen.value = 'deck';
-              event.preventDefault();
+              // Esc cierra por capas (SPEC 33): primero las descripciones
+              // visibles; si no hay nada que ocultar, vuelve al mazo.
+              if (spreadsOverlaysVisible.value) hideOverlays();
+              else activeScreen.value = 'deck';
+            } else {
+              hideOverlays(); // mazo: franja y descripcion de la cima
             }
+            event.preventDefault();
             return;
           }
           if (isField) return;
