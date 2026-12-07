@@ -9,6 +9,10 @@
 > de overlays accionado por el tap. Aquí `S` es el atajo de ese mismo comando,
 > sin excepciones ni alias.
 
+> **Nota (SPEC 32):** añade `Enter`/`Espacio` para voltear la cima, invierte
+> `↑`/`↓` (`↑` siguiente, `↓` anterior), pinta un anillo ámbar en la posición
+> seleccionada y cede `Enter`/`Espacio` a los botones enfocados.
+
 ## Por qué existe este spec
 
 Con SPEC 30 la app se maneja solo con puntero y sin atajos: `F` ya no existe y

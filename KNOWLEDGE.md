@@ -455,10 +455,11 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 
 ## 10. Teclado
 
-- **Mapa (`KEYMAPS`, SPEC 31).** Tabla declarativa por pantalla indexada por
-  `event.code` (posición física, QWERTY): mazo `Q/W/E/A/S/D/Z/X/C`, flechas y
-  `B`; tirada `S`, `Q`, `C`, `N`/`P`, flechas, `Enter`/`NumpadEnter`/`Espacio`
-  y números `1`–`9`/`0`. El administrador no tiene atajos propios.
+- **Mapa (`KEYMAPS`, SPEC 31/32).** Tabla declarativa por pantalla indexada
+  por `event.code` (posición física, QWERTY): mazo `Q/W/E/A/S/D/Z/X/C`,
+  flechas, `Enter`/`Espacio` (voltear) y `B`; tirada `S`, `Q`, `C`, `N`/`P`,
+  flechas, `Enter`/`NumpadEnter`/`Espacio` y números `1`–`9`/`0`. El
+  administrador no tiene atajos propios.
 - **Despacho.** `dispatch(id, payload)` es el punto único. `commands` declara
   `guarded` (exige `!isDeckBusy`) y `queueable`. Si el mazo anima, el último
   comando encolable se guarda en `queuedIntent` y se ejecuta en el `watch` de
@@ -466,11 +467,15 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 - **Entrada.** `onKeyDown` ignora `defaultPrevented`, `repeat`, `isComposing`,
   modificadores y campos editables; `Esc` actúa antes del filtro de campos.
   Solo llama a `preventDefault` cuando resuelve un comando. `Ctrl`/`Cmd`+`C`
-  copia si no hay texto seleccionado.
+  copia si no hay texto seleccionado. `Enter`/`Espacio` se ceden a un botón o
+  enlace enfocado (SPEC 32) y el `watch(activeScreen)` hace `blur()` del foco
+  que queda en una pantalla que se oculta.
 - **Cursor de la tirada.** Reutiliza `selectedPosition`: números y `N`/`P`
   solo mueven; `Enter`/`Espacio` ejecutan `applyDoubleTap` y dejan la posición
   al frente. `selectPosition` limpia `pendingTap` para que un tap a medias no
-  pise la selección. Orden de lectura con vuelta; sin navegación espacial.
+  pise la selección. Orden de lectura con vuelta (`↑`/`N` siguiente, `↓`/`P`
+  anterior); sin navegación espacial. La posición se resalta con un anillo
+  ámbar; en las giradas va sobre `.crossed.selected::before`.
 - **Barajado.** `shuffleDeckAnimated` usa `isShuffling`, rota la cima cada
   100 ms y a los 500 ms aplica `applyDeckOrientation` y `shuffle`; el cierre
   se guarda en `shuffleTimer`, que `restartGame` cancela.
@@ -654,3 +659,4 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-06 | SPEC 28: etiqueta de la variante actual siempre visible en las zonas de descripción de carta y posición. |
 | 2026-12-06 | SPEC 29: cartas invertidas opt-in; `reversed` por carta, barajado que resuelve solo las ocultas, render sin espejo, descripción inicial invertida y copia Markdown con referencia al derecho. |
 | 2026-12-07 | SPEC 31: control por teclado con `KEYMAPS`/`dispatch`, cursor de tirada sobre `selectedPosition`, barajado con `B`, copia con `Ctrl`/`Cmd`+`C`, ayuda en «Ajustes», reflejo del atajo y último comando en la franja de debug. |
+| 2026-12-07 | SPEC 32: `Enter`/`Espacio` voltean la cima; `↑`/`↓` invertidas (`↑` siguiente); anillo ámbar en la posición seleccionada, con variante para giradas; `Enter`/`Espacio` cedidos a los botones enfocados y `blur()` al ocultar una pantalla. |
