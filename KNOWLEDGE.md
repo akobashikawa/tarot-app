@@ -4,8 +4,8 @@
 > aprendido leyendo e implementando el proyecto, no solo lo que dicen las
 > specs. Se actualiza al cerrar cada spec o al descubrir una trampa nueva.
 >
-> Última revisión: 2026-12-06 · Rama de referencia: `spec-27-copiar-lectura`
-> Specs implementados en el código: 01–05, 07 y 09–27. Las specs 06 y 08
+> Última revisión: 2026-12-06 · Rama de referencia: `spec-28-etiqueta-variante-actual`
+> Specs implementados en el código: 01–05, 07 y 09–28. Las specs 06 y 08
 > también están implementadas, aunque su cabecera sigue diciendo «Aprobado».
 
 ## 1. Reglas del proyecto
@@ -37,7 +37,7 @@
 | `public/decks/rws/img/` | 78 imágenes (`major_00…21`, `cups`, `pents`, `swords`, `wands` 01–14) y el dorso. |
 | `public/decks/french/deck.json` | Baraja francesa: 52 cartas sin imágenes, con símbolos Unicode. |
 | `public/spreads/` | Tiradas de producto: `celtic-cross.json` y variantes de tres cartas. |
-| `specs/` | 26 specs del producto, en español. |
+| `specs/` | 27 specs del producto, en español. |
 | `README.md` | Spec de producto (ventanas flotantes, onboarding, administrador general). Describe el horizonte, no solo lo implementado. |
 | `AGENTS.md` | Resumen operativo para agentes. |
 | `.agents/skills/spec`, `spec-impl` | Flujo para redactar e implementar specs. |
@@ -417,6 +417,10 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   - La cabecera centra el título y, si hay más de una variante, muestra una
     flecha `‹` y otra `›` con la etiqueta de la variante anterior y siguiente.
     El índice se reinicia al cambiar de carta o posición y no se persiste.
+  - La etiqueta de la variante actual se muestra siempre bajo el título
+    (`Al derecho`, `Invertida`, `Datos`, `Lectura principal` o
+    `Lectura alternativa`), también cuando solo hay una (SPEC 28). Es solo
+    presentación: no se persiste ni cambia la copia Markdown.
   - El título superior es `N. NOMBRE`; el texto se interpola como plano y
     ambas zonas hacen scroll con `max-height` y `overflow-y: auto`.
   - **Modo enfoque (SPEC 23):** `overlaysHidden` es efímero y oculta con
@@ -517,6 +521,9 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 25. **El portapapeles puede exigir contexto seguro y activación de usuario.**
     `copyTextToClipboard` intenta la API moderna y cae al `textarea`; el
     Markdown se construye de forma síncrona antes de cualquier `await`.
+26. **La etiqueta actual es solo de interfaz.** SPEC 28 muestra la variante
+    activa bajo el título, pero `formatReadingMarkdown` sigue copiando la
+    variante principal por clave `description`. No mezclar ambas cosas.
 
 ## 12. Deuda conocida y horizonte
 
@@ -588,4 +595,5 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-05 | Actualización tras SPEC 15–18: administrador con pestañas, persistencia, onboarding y zonas de descripción contextual (SPEC 17). |
 | 2026-12-05 | SPEC 20: se elimina la tirada por defecto configurable; queda solo la tirada activa y el respaldo `celtic-cross`/onboarding. |
 | 2026-12-06 | SPEC 27: copia de la lectura en Markdown al portapapeles; formateador puro, fallback y botón en la pantalla de tiradas. |
+| 2026-12-06 | SPEC 28: etiqueta de la variante actual siempre visible en las zonas de descripción de carta y posición. |
 

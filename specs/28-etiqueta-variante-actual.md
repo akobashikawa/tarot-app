@@ -1,6 +1,6 @@
 # SPEC 28 — Etiqueta de la variante actual
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 17, SPEC 22
 > **Fecha:** 2026-12-06
 > **Objetivo:** Mostrar la etiqueta de la variante actual en las zonas de descripción de carta y posición, incluso cuando solo hay una.
@@ -139,27 +139,27 @@ Las etiquetas siguen saliendo de las constantes de SPEC 22:
 
 ## Criterios de aceptación
 
-- [ ] Una carta con solo `description` muestra `Al derecho` bajo el título y no
+- [x] Una carta con solo `description` muestra `Al derecho` bajo el título y no
       muestra flechas.
-- [ ] Una carta con `description` y `description-extra` muestra `Al derecho` y
+- [x] Una carta con `description` y `description-extra` muestra `Al derecho` y
       cambia a `Datos` al usar las flechas; las flechas siguen visibles.
-- [ ] Al seleccionar la variante `description-inverted`, la etiqueta muestra
+- [x] Al seleccionar la variante `description-inverted`, la etiqueta muestra
       `Invertida`.
-- [ ] Una posición con solo `description` muestra `Lectura principal` bajo el
+- [x] Una posición con solo `description` muestra `Lectura principal` bajo el
       título y no muestra flechas.
-- [ ] Una posición con `description-alt` muestra `Lectura principal` y cambia a
+- [x] Una posición con `description-alt` muestra `Lectura principal` y cambia a
       `Lectura alternativa` al usar las flechas.
-- [ ] La etiqueta actual está centrada, entre la cabecera y el texto, y no forma
+- [x] La etiqueta actual está centrada, entre la cabecera y el texto, y no forma
       parte del párrafo de la descripción.
-- [ ] Una carta boca abajo o una posición sin descripción no muestran panel ni
+- [x] Una carta boca abajo o una posición sin descripción no muestran panel ni
       etiqueta.
-- [ ] La copia Markdown no cambia: sigue usando la variante principal y no
+- [x] La copia Markdown no cambia: sigue usando la variante principal y no
       añade una línea de etiqueta para la posición.
-- [ ] No se crea ni se modifica ninguna clave de `localStorage`.
-- [ ] Arranque por HTTP y `file://` sin errores de JavaScript; en `file://`
+- [x] No se crea ni se modifica ninguna clave de `localStorage`.
+- [x] Arranque por HTTP y `file://` sin errores de JavaScript; en `file://`
       solo los CORS esperados de los `fetch` externos.
-- [ ] `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y `PLAN.md` describen el cambio.
-- [ ] `specs/.spec-config.yml` no cambia.
+- [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y `PLAN.md` describen el cambio.
+- [x] `specs/.spec-config.yml` no cambia.
 
 ## Decisiones
 

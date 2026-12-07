@@ -1028,3 +1028,53 @@ un botón en la pantalla de tiradas y sin persistir nada.
 - `file://`: la lectura copiada desde el onboarding llegó como
   `# Lectura 2026-12-06 17:57`, mazo `VIRTUAL TAROT (onboarding)`, tirada
   `PRIMEROS PASOS (onboarding)` y `**Carta:** (boca abajo, sin revelar)`.
+
+## SPEC 28 — Etiqueta de la variante actual
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-28-etiqueta-variante-actual`
+> **Spec:** [`specs/28-etiqueta-variante-actual.md`](specs/28-etiqueta-variante-actual.md)
+> **Última actualización:** 2026-12-06
+
+### Objetivo
+
+Mostrar la etiqueta de la variante actual en las zonas de descripción de carta y
+posición, incluso cuando solo hay una.
+
+### Cambios
+
+- [x] Añadir `cardDescriptionCurrentLabel` y
+      `positionDescriptionCurrentLabel` como valores derivados.
+- [x] Exponerlos en el `return` de `setup()`.
+- [x] Añadir `.description-current-label` en las dos zonas, entre la cabecera
+      y el texto.
+- [x] Estilar la etiqueta centrada, compacta y con `ellipsis`.
+- [x] Mantener las flechas y etiquetas laterales solo con más de una variante.
+- [x] Actualizar `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y este PLAN.
+
+### Prueba manual
+
+- [x] Carta con solo `description`: `Al derecho`, sin flechas.
+- [x] Carta con `description-extra`: `Al derecho` → `Invertida` → `Datos`.
+- [x] Posición con solo `description`: `Lectura principal`, sin flechas.
+- [x] Posición con `description-alt`: `Lectura principal` ↔
+      `Lectura alternativa`.
+- [x] Carta boca abajo o sin descripción: sin panel ni etiqueta.
+- [x] A 320×568 la etiqueta no desborda y los paneles siguen con scroll.
+- [x] La copia Markdown no cambia.
+- [x] Sin claves nuevas en `localStorage`.
+- [x] `file://`: `Lectura principal` en la posición y `Al derecho` en la carta.
+- [x] `specs/.spec-config.yml` sin cambios.
+
+### Verificación
+
+- Playwright sobre HTTP: etiqueta `Al derecho` en la carta, ciclo completo
+  `Al derecho` → `Invertida` → `Datos`, `Lectura principal` ↔
+  `Lectura alternativa` en la posición, y ausencia de flechas cuando solo hay
+  una variante.
+- A 320×568: etiqueta visible, sin desbordamiento y con el panel manteniendo su
+  scroll.
+- `file://`: confirmado manualmente con el onboarding; la posición muestra
+  `Lectura principal` y la carta boca arriba `Al derecho`, sin errores de
+  JavaScript distintos de los CORS esperados.
+- La copia Markdown y la persistencia no se tocaron.
