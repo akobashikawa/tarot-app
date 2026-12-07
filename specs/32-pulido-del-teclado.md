@@ -1,6 +1,6 @@
 # SPEC 32 — Pulido del control por teclado
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 06, SPEC 07, SPEC 14, SPEC 26, SPEC 31
 > **Fecha:** 2026-12-07
 > **Objetivo:** Completar el teclado con el volteo de la cima y la inversión de las flechas verticales, y hacer visible la posición seleccionada de la tirada.
@@ -144,25 +144,25 @@ No hay estado nuevo: el anillo es CSS sobre el `.selected` que ya existe.
 
 ## Criterios de aceptación
 
-- [ ] `Enter`, `NumpadEnter` y `Espacio` voltean la cima del mazo.
-- [ ] Durante salida, entrada, giro o barajado no voltean.
-- [ ] `Espacio` no hace scroll ni alterna los overlays.
-- [ ] El doble toque sobre la carta o el puntero sigue volteando.
-- [ ] `↑` avanza a la posición siguiente (número mayor, con vuelta) y `↓` a la
+- [x] `Enter`, `NumpadEnter` y `Espacio` voltean la cima del mazo.
+- [x] Durante salida, entrada, giro o barajado no voltean.
+- [x] `Espacio` no hace scroll ni alterna los overlays.
+- [x] El doble toque sobre la carta o el puntero sigue volteando.
+- [x] `↑` avanza a la posición siguiente (número mayor, con vuelta) y `↓` a la
       anterior.
-- [ ] `←`, `→`, `N` y `P` conservan su comportamiento.
-- [ ] La posición seleccionada muestra un anillo ámbar con el hueco vacío.
-- [ ] También con una carta colocada.
-- [ ] En una posición girada el anillo sigue el contorno acostado, no la caja
+- [x] `←`, `→`, `N` y `P` conservan su comportamiento.
+- [x] La posición seleccionada muestra un anillo ámbar con el hueco vacío.
+- [x] También con una carta colocada.
+- [x] En una posición girada el anillo sigue el contorno acostado, no la caja
       vertical.
-- [ ] La selección conserva `z-index: 5` y la descripción superior la sigue.
-- [ ] Con un botón enfocado, `Enter`/`Espacio` activan el botón y no la
+- [x] La selección conserva `z-index: 5` y la descripción superior la sigue.
+- [x] Con un botón enfocado, `Enter`/`Espacio` activan el botón y no la
       posición.
-- [ ] La ayuda de «Ajustes» incluye la fila del volteo.
-- [ ] HTTP y `file://` arrancan sin errores de JavaScript.
-- [ ] `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, `PLAN.md` y SPEC 31 describen
+- [x] La ayuda de «Ajustes» incluye la fila del volteo.
+- [x] HTTP y `file://` arrancan sin errores de JavaScript.
+- [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, `PLAN.md` y SPEC 31 describen
       los cambios.
-- [ ] `tarot:settings:v1`, los contratos JSON y `specs/.spec-config.yml` no
+- [x] `tarot:settings:v1`, los contratos JSON y `specs/.spec-config.yml` no
       cambian.
 
 ## Decisiones
