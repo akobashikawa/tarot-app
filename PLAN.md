@@ -1327,3 +1327,53 @@ que cierra primero las descripciones y después vuelve al mazo.
 - `node --check` sobre el script de la app: sin errores de sintaxis.
 - Consola del navegador: 0 errores (solo el 404 de `favicon.ico`).
 - `tarot:settings:v1` y `specs/.spec-config.yml` sin cambios.
+
+## SPEC 34 — Fuente única del mapa de zonas y reasignación de esquinas
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-34-esquinas-y-fuente-unica-de-gestos`
+> **Spec:** [`specs/34-esquinas-y-fuente-unica-de-gestos.md`](specs/34-esquinas-y-fuente-unica-de-gestos.md)
+> **Última actualización:** 2026-12-07
+
+### Objetivo
+
+Una sola tabla zona→comando y esquinas reasignadas: administrador arriba a la
+derecha (donde está su botón), reset abajo a la izquierda (la menos accesible) y
+volteo del mazo abajo a la derecha (la más accesible y reversible).
+
+### Cambios
+
+- [x] `ZONE_COMMANDS` y `KEY_GRID`; `DECK_KEYMAP` y `KEY_FEEDBACK` derivados.
+- [x] `gestureCommand` y `stackTransform` por comando (no por esquina literal).
+- [x] El `pointerup` despacha por la tabla con `dispatch(..., { flash: false })`.
+- [x] Esquinas: superior derecha admin, inferior derecha volteo, inferior
+      izquierda reset; superior izquierda sin cambios.
+- [x] Teclado: `E` admin en mazo y tirada, `C` volteo y `Z` reset solo en el
+      mazo; se retira `C` de la tirada; `Ctrl`/`Cmd`+`C` intacto.
+- [x] Feedback: cuadrantes y semicírculos solo en el mazo; en la tirada `E`
+      enciende «⚙ Admin» (`FLASH_MS`, `COMMAND_BUTTONS`).
+- [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, este PLAN y las referencias
+      adelantadas de SPEC 32/33 (el barajado sostenido pasa a SPEC 36).
+
+### Prueba manual
+
+- [x] Las cuatro esquinas y los cuatro lados, por gesto y por tecla.
+- [x] El preview de arrastre sigue al volteo (inferior derecha) y la esquina
+      del reset (inferior izquierda) no desplaza el mazo.
+- [x] El reset confirma solo con estado; cancelar no cambia nada y confirmar
+      restaura el orden sin tocar preferencias.
+- [x] `C` no hace nada en la tirada y `Ctrl`/`Cmd`+`C` sigue copiando.
+- [x] La ayuda de «Ajustes» se regenera con el mapa nuevo.
+- [x] `file://` arranca con el fixture `onboarding` y sin errores de JS.
+
+### Verificación
+
+- Playwright sobre HTTP: esquinas y lados con gesto real, teclas `E`/`C`/`Z`,
+  destellos por pantalla (zona en el mazo, botón en la tirada), preview del
+  stack, confirmación del reset y ayuda generada.
+- `node --check` sobre el script de la app: sin errores de sintaxis.
+- Consola del navegador: 0 errores (solo el 404 de `favicon.ico`).
+- Chromium headless sobre `file://`: fixture `onboarding` renderizado
+  (`VIRTUAL TAROT` / `QUIEN SOY`) y sin errores de JS de la app.
+- `tarot:settings:v1`, los contratos JSON y `specs/.spec-config.yml` sin
+  cambios.

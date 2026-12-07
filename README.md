@@ -14,10 +14,10 @@ Baraja de tarot virtual.
 ## Puntero
 - El puntero es un icono que flota discretamente en una posición determinada y es el que se arrastra para hacer los gestos, volviendo a su posición al ser soltado.
 - Cuando el puntero se arrastra hacia las esquinas, se visualizan iconos que permiten acceder a otras zonas de la aplicación.
-	- En la esquina inferior derecha, para la administración.
-	- En la esquina superior derecha, para restablecer el mazo y la tirada actuales; pide confirmación si hay algo que perder.
-	- En la esquina inferior izquierda, para dar la vuelta al mazo: invierte el orden y voltea cada carta.
 	- En la esquina superior izquierda, para pasar a la pantalla de la tirada.
+	- En la esquina superior derecha, para la administración.
+	- En la esquina inferior derecha, para dar la vuelta al mazo: invierte el orden y voltea cada carta.
+	- En la esquina inferior izquierda, para restablecer el mazo y la tirada actuales; pide confirmación si hay algo que perder.
 	- La visualización previa del icono ayuda a asegurar la opción deseada.
 - Gestos
 	- En los gestos que sacan la cima (izquierda y arriba), las cartas se deslizan siguiendo el movimiento del puntero, iluminando el borde del lado hacia el que se dirigen, entonces se pueden soltarlo para completar el gesto. En el gesto derecha la cima no se mueve: al soltar aparece desde la izquierda la carta del fondo.
@@ -73,14 +73,14 @@ Baraja de tarot virtual.
 ## Teclado
 - La app se puede manejar sin puntero. Las teclas se leen por su posición física (QWERTY); en otros layouts la mnemónica cambia.
 - Pantalla del mazo:
-  - `Q` abre la pantalla de la tirada; `W` coloca la cima en la posición activa; `E` restablece mazo y tirada; `A` pasa la cima al fondo; `S` muestra la franja y la descripción de la cima; `Esc` las oculta; `D` trae la carta del fondo; `Z` voltea el mazo; `X` devuelve la última carta colocada; `C` abre el administrador; `B` baraja; `Enter` o `Espacio` voltean la cima.
+  - `Q` abre la pantalla de la tirada; `W` coloca la cima en la posición activa; `E` abre el administrador; `A` pasa la cima al fondo; `S` muestra la franja y la descripción de la cima; `Esc` las oculta; `D` trae la carta del fondo; `Z` restablece mazo y tirada; `X` devuelve la última carta colocada; `C` voltea el mazo; `B` baraja; `Enter` o `Espacio` voltean la cima.
   - Las flechas equivalen a `W`, `A`, `D` y `X`.
-  - Al pulsar una tecla se ilumina la misma esquina o lado que su gesto durante un instante. Si el mazo está animando, el comando se encola (solo el último) o se descarta si es destructivo.
+  - En el mazo, al pulsar una tecla se ilumina la misma esquina o lado que su gesto durante un instante. Si el mazo está animando, el comando se encola (solo el último) o se descarta si es destructivo.
 - Pantalla de la tirada:
   - `1`–`9` y `0` seleccionan la posición 1–10 sin colocar ni voltear; `N`, `→` y `↑` avanzan, `P`, `←` y `↓` retroceden con vuelta; `Enter` o `Espacio` colocan si el hueco está vacío y voltean si está ocupado, como el doble toque.
   - El cursor reutiliza la posición seleccionada: la trae al frente, la resalta con un anillo ámbar y la descripción superior la sigue. Con las franjas ocultas el cursor se ve, pero no la descripción.
   - `S` muestra las descripciones de la posición y de su carta boca arriba; `Esc` las oculta y, si no hay nada visible, vuelve al mazo. El tap en el fondo sigue alternando.
-  - `Q` vuelve al mazo; `C` abre el administrador; `Ctrl`/`Cmd` + `C` copia la lectura si no hay texto seleccionado.
+  - `Q` vuelve al mazo; `E` abre el administrador; `Ctrl`/`Cmd` + `C` copia la lectura si no hay texto seleccionado.
 - Global:
   - `?` o `F1` abren la ayuda de atajos en «Ajustes»; `Esc` oculta las franjas y descripciones y, si no hay nada que ocultar, cierra el administrador o vuelve de la tirada al mazo.
   - `Enter` o `Espacio` activan el botón enfocado (Copiar, Admin, Volver) en lugar de la acción de la pantalla.
@@ -88,13 +88,13 @@ Baraja de tarot virtual.
   - Los atajos no actúan al escribir en los campos del administrador.
 
 ## Administrador
-- Se abre desde la esquina inferior derecha de la pantalla del mazo o desde el botón «⚙ Admin» de la pantalla de la tirada.
+- Se abre desde la esquina superior derecha de la pantalla del mazo o desde el botón «⚙ Admin» de la pantalla de la tirada.
 - Una sola pantalla con tres pestañas:
 	- **Mazos:** lista los mazos disponibles con nombre, id, número de cartas y distintivo `ACTIVO`; por HTTP incluye `rws`, `french` y `marseille`; muestra la definición JSON del seleccionado; «Usar este mazo» lo activa y reinicia mazo y tirada; «Cargar por id» carga `decks/<id>/deck.json`, lo registra y lo selecciona sin activarlo.
 	- **Tiradas:** lista las tiradas con número de posiciones y distintivo `ACTIVA`; por HTTP incluye `celtic-cross` y las variantes `three-cards-*`; muestra su JSON; «Usar esta tirada» la activa y reinicia mazo y tirada; «Cargar por id» carga `spreads/<id>.json`, la registra y la selecciona sin activarla.
 	- **Ajustes:** muestra u oculta la franja de debug, la franja de tirada y las dos zonas de descripción; activa o desactiva «Barajar puede invertir»; informa si `localStorage` no está disponible; permite restaurar los valores por defecto con confirmación (mazo `rws` y tirada `celtic-cross` por HTTP; mazo y tirada `onboarding` por `file://`, franja de debug oculta, franja de tirada disponible, descripciones visibles, cartas invertidas desactivadas y partida reiniciada).
 - Cambiar de mazo o de tirada pide confirmación solo si hay cartas colocadas; cancelar no modifica nada.
-- La esquina superior derecha restablece el mazo y la tirada actuales (orden original, dorsos y tirada vacía) sin tocar el mazo/tirada activos ni las preferencias; pide confirmación si hay cartas colocadas, cartas volteadas, cartas invertidas u orden alterado. No es lo mismo que «Restaurar valores por defecto», que también restaura los ajustes.
+- La esquina inferior izquierda restablece el mazo y la tirada actuales (orden original, dorsos y tirada vacía) sin tocar el mazo/tirada activos ni las preferencias; pide confirmación si hay cartas colocadas, cartas volteadas, cartas invertidas u orden alterado. No es lo mismo que «Restaurar valores por defecto», que también restaura los ajustes.
 - Las preferencias se guardan en `localStorage` con la clave `tarot:settings:v1`: mazo activo, tirada activa, visibilidad de la franja de debug, franja de tirada y descripciones, y la opción de cartas invertidas. No se persisten las cartas colocadas, el orden ni las orientaciones del mazo, el historial de colocaciones, el zoom, el scroll, la posición del puntero ni la pestaña del administrador.
 - El botón de volver regresa a la pantalla desde la que se abrió el administrador y muestra «← Mazo» o «← Tiradas».
 - Pendiente para SPEC 19 y posteriores: crear, copiar, editar, borrar, importar y exportar mazos, tiradas y sus descripciones; editor JSON; gestión de imágenes; mazo por defecto configurable; tema, animaciones, sonido, aspecto y liberación del puntero; disposición inicial de las ventanas flotantes.

@@ -1,6 +1,6 @@
 # SPEC 34 — Fuente única del mapa de zonas y reasignación de esquinas
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 06, SPEC 14, SPEC 15, SPEC 24, SPEC 26, SPEC 31, SPEC 32, SPEC 33
 > **Fecha:** 2026-12-07
 > **Objetivo:** Dejar una sola tabla zona→comando y reasignar las esquinas para que el administrador viva donde está su botón (arriba derecha), el reset en la esquina menos accesible (abajo izquierda) y el volteo del mazo en la más accesible (abajo derecha), con el teclado y el feedback coherentes.
@@ -260,38 +260,39 @@ entra con `opacity` 0→1.
 
 **Fase A (comportamiento idéntico):**
 
-- [ ] Las cuatro esquinas y los cuatro lados hacen lo mismo que antes del
+- [x] Las cuatro esquinas y los cuatro lados hacen lo mismo que antes del
       refactor, por gesto y por tecla.
-- [ ] La ayuda de «Ajustes» no cambia entre antes y después de la fase A.
-- [ ] No queda ninguna copia de la relación zona→comando fuera de
+- [x] La ayuda de «Ajustes» no cambia entre antes y después de la fase A.
+- [x] No queda ninguna copia de la relación zona→comando fuera de
       `ZONE_COMMANDS` (revisar `stackTransform`, el `pointerup` y
       `KEY_FEEDBACK`).
-- [ ] El arrastre inferior izquierdo sigue moviendo el mazo (comportamiento
+- [x] El arrastre inferior izquierdo sigue moviendo el mazo (comportamiento
       previo al swap).
-- [ ] HTTP y `file://` arrancan sin errores de JavaScript.
+- [x] HTTP y `file://` arrancan sin errores de JavaScript.
 
 **Fase B (mapa nuevo):**
 
-- [ ] Superior derecha abre el administrador y vuelve a la pantalla de origen.
-- [ ] Inferior izquierda restablece mazo y tirada; confirma solo si hay algo que
+- [x] Superior derecha abre el administrador y vuelve a la pantalla de origen.
+- [x] Inferior izquierda restablece mazo y tirada; confirma solo si hay algo que
       perder y no toca preferencias.
-- [ ] Inferior derecha voltea el mazo, con el preview de arrastre del stack.
-- [ ] Arrastrar hacia inferior izquierda enciende el cuadrante y no desplaza el
+- [x] Inferior derecha voltea el mazo, con el preview de arrastre del stack.
+- [x] Arrastrar hacia inferior izquierda enciende el cuadrante y no desplaza el
       mazo.
-- [ ] `E` abre el administrador en el mazo y en la tirada.
-- [ ] `C` voltea en el mazo y no hace nada en la tirada.
-- [ ] `Z` restablece en el mazo.
-- [ ] `Ctrl`/`Cmd` + `C` sigue copiando la lectura en la tirada.
-- [ ] En el mazo, las teclas de zona encienden su cuadrante o semicírculo.
-- [ ] En la tirada no se enciende ningún cuadrante ni semicírculo.
-- [ ] En la tirada, `E` enciende el botón «⚙ Admin» y el administrador entra
+- [x] `E` abre el administrador en el mazo y en la tirada.
+- [x] `C` voltea en el mazo y no hace nada en la tirada.
+- [x] `Z` restablece en el mazo.
+- [x] `Ctrl`/`Cmd` + `C` sigue copiando la lectura en la tirada.
+- [x] En el mazo, las teclas de zona encienden su cuadrante o semicírculo.
+- [x] En la tirada no se enciende ningún cuadrante ni semicírculo.
+- [x] En la tirada, `E` enciende el botón «⚙ Admin» y el administrador entra
       sin retraso perceptible.
-- [ ] La ayuda de «Ajustes» lista `E` como admin en ambas pantallas y no lista
+- [x] La ayuda de «Ajustes» lista `E` como admin en ambas pantallas y no lista
       `C` en la tirada.
-- [ ] La franja de debug muestra los comandos disparados por gesto.
-- [ ] `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, `PLAN.md` y las referencias de
-      SPEC 32/33 describen el mapa nuevo.
-- [ ] `tarot:settings:v1`, los contratos JSON y `specs/.spec-config.yml` no
+- [x] La franja de debug muestra los comandos disparados por gesto.
+- [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, `PLAN.md` y las referencias de
+      SPEC 32/33 describen el mapa nuevo; SPEC 35 se añadirá a `AGENTS.md` al
+      implementarse.
+- [x] `tarot:settings:v1`, los contratos JSON y `specs/.spec-config.yml` no
       cambian.
 
 ## Decisiones
