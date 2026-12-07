@@ -1143,3 +1143,48 @@ alterar las lecturas ya formadas.
 - `node --check` sobre el script de la app: sin errores de sintaxis.
 - Consola del navegador: 0 errores.
 - `specs/.spec-config.yml` sin cambios.
+
+
+## SPEC 30 — Retirar el atajo `F` y unificar el toggle de overlays
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-30-retirar-atajo-f`
+> **Spec:** [`specs/30-retirar-atajo-f.md`](specs/30-retirar-atajo-f.md)
+> **Última actualización:** 2026-12-07
+
+### Objetivo
+
+Dejar el toggle de overlays con un único comando y retirar la tecla `F` antes
+de añadir el control por teclado (SPEC 31).
+
+### Cambios
+
+- [x] Borrar `onKeyDown` y su registro global de `keydown`.
+- [x] Llamar a `toggleOverlays` desde el temporizador del tap del puntero,
+      conservando la ventana de ~300 ms del doble toque.
+- [x] Retirar `toggleSpreadStripRevealed` y dejar `spreadStripRevealed` como
+      pestillo de un solo sentido.
+- [x] Anunciar el cambio desde el tap del puntero con `overlayStatus`.
+- [x] Actualizar `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, este PLAN y las
+      notas de SPEC 23 y SPEC 25.
+
+### Prueba manual
+
+- [x] `F` no hace nada en ninguna pantalla.
+- [x] Arranque con franja y descripciones ocultas.
+- [x] Tap del puntero: revela; otro tap oculta; la descripción solo aparece con
+      la cima boca arriba.
+- [x] Doble toque en el puntero voltea sin alternar los overlays.
+- [x] Doble toque en la franja visible abre la tirada.
+- [x] Ocultar en la tirada y volver al mazo: el tap recupera la visibilidad.
+- [x] Ocultar en el mazo y pasar a la tirada: las descripciones siguen ocultas.
+- [x] `spreadStripRevealed` no vuelve a `false` en la sesión.
+
+### Verificación
+
+- Playwright sobre HTTP: estados de `overlaysHidden` y de la franja tras cada
+  tap, doble toque en el puntero y en la franja, ocultar en la tirada y
+  recuperar en el mazo, descripción condicionada a la cima boca arriba.
+- `node --check` sobre el script de la app: sin errores de sintaxis.
+- Consola del navegador: 0 errores.
+- `tarot:settings:v1` y `specs/.spec-config.yml` sin cambios.

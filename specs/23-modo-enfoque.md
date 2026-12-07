@@ -11,6 +11,11 @@
 > tirada; `F`, si no hay nada visible, muestra la franja y la descripción
 > posible (activa el revelado del mazo).
 
+> **Nota (SPEC 30):** la tecla `F` se retira. El modo enfoque se alterna solo
+> con el tap del puntero en el mazo y el tap en el fondo de la tirada, que
+> comparten `toggleOverlays`; `spreadStripRevealed` pasa a ser un pestillo de
+> un solo sentido.
+
 ## Por qué existe este spec
 
 La franja de tirada y las descripciones ocupan espacio útil. Hoy se ocultan una a una desde «Ajustes», lo que obliga a entrar en el administrador y cambia preferencias persistentes. Falta un gesto rápido de consulta: ocultar todo, mirar la carta o la tirada, y volver a mostrarlo.

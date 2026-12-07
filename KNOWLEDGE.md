@@ -293,8 +293,8 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   `dblclick`): tolerancia ~10 px y ventana ~300 ms.
 - Solo con `activeScreen === 'deck'`; se ignora durante salida y barajado.
 - Objetivo resuelto por coordenadas: primero la franja (cuando está visible),
-  después el puntero y la cima. El tap simple sobre el puntero revela u oculta
-  la franja y la descripción de la cima (SPEC 25); `F` alterna el modo enfoque.
+  después el puntero y la cima. El tap simple sobre el puntero alterna los
+  overlays con `toggleOverlays` (SPEC 25/30); no hay tecla de modo enfoque.
 - Doble toque en la cima → `flipTopCard()`: la orientación persiste.
 - Doble toque en la franja visible → `activeScreen = 'spreads'`.
 - Un toque simple no hace nada salvo el revelado del puntero; cambiar de
@@ -389,8 +389,12 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 - **Franja de tirada (SPEC 25):** vista reducida de la tirada; en «Ajustes» se
   llama «Franja de tirada».
   - Arranca oculta (`spreadStripRevealed` es efímero y empieza en `false`). El
-    tap simple en el puntero la muestra u oculta; el doble toque en el puntero
-    sigue volteando la cima.
+    tap simple en el puntero alterna los overlays con `toggleOverlays` (SPEC
+    30), el mismo comando que el tap en el fondo de la tirada; el doble toque
+    en el puntero sigue volteando la cima.
+  - `spreadStripRevealed` es un pestillo de un solo sentido: solo pasa de
+    `false` a `true` al revelar. Ocultar lo lleva `overlaysHidden` y la
+    elección se conserva al cambiar de pantalla.
   - Se muestra con `showSpreadStrip && !overlaysHidden &&
     spreadStripRevealed`; el doble toque sobre ella abre la tirada. Mientras
     está visible captura punteros y bloquea el arrastre de carta en su banda.
@@ -439,13 +443,15 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
     las flechas y la etiqueta actual permanecen.
   - El título superior es `N. NOMBRE`; el texto se interpola como plano y
     ambas zonas hacen scroll con `max-height` y `overflow-y: auto`.
-  - **Modo enfoque (SPEC 23):** `overlaysHidden` es efímero y oculta con
-    `v-if` la franja de tirada y las dos descripciones. Se alterna con la
-    tecla `F` o con un tap en el fondo vacío de la tirada. Si no hay nada
-    visible (por ejemplo, la franja aún sin revelar), `F` muestra lo posible y
-    activa el revelado del mazo. El tap del puntero del mazo ya no alterna
-    este modo: revela la franja y la descripción de la cima (SPEC 25). No
-    cambia las preferencias ni se persiste.
+  - **Modo enfoque (SPEC 23/30):** `overlaysHidden` es efímero y oculta con
+    `v-if` la franja de tirada y las dos descripciones. Se alterna con un tap
+    en el fondo vacío de la tirada y con el tap del puntero en el mazo: ambos
+    llaman a `toggleOverlays`, el único comando de overlays. Si no hay nada
+    visible (por ejemplo, la franja aún sin revelar), muestra lo posible y
+    activa el revelado del mazo. `spreadStripRevealed` solo pasa de `false` a
+    `true`; el ocultar lo lleva `overlaysHidden` y la elección se conserva al
+    cambiar de pantalla. No hay atajo de teclado (`F` se retiró en SPEC 30).
+    No cambia las preferencias ni se persiste.
 
 ## 10. Imágenes y estilos
 

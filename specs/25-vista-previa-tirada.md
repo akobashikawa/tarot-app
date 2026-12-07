@@ -5,6 +5,10 @@
 > **Fecha:** 2026-12-06
 > **Objetivo:** Ocultar la franja de tirada al arrancar y mostrarla u ocultarla con un tap en el puntero; si la cima está boca arriba, el mismo tap muestra u oculta su descripción.
 
+> **Nota (SPEC 30):** el tap del puntero deja de alternar `spreadStripRevealed`
+> y pasa a llamar a `toggleOverlays`; el pestillo solo pasa de `false` a `true`,
+> `toggleSpreadStripRevealed` desaparece y `F` se retira. Ver SPEC 30.
+
 ## Por qué existe este spec
 
 La franja de tirada conviene oculta por defecto para dejar la pantalla del mazo
