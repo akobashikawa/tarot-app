@@ -1,6 +1,6 @@
 # SPEC 29 — Cartas invertidas
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 02, SPEC 04, SPEC 05, SPEC 06, SPEC 07, SPEC 14, SPEC 17, SPEC 22, SPEC 26, SPEC 27, SPEC 28
 > **Fecha:** 2026-12-06
 > **Objetivo:** Soportar cartas invertidas de forma opt-in, con la orientación como estado de cada carta y el barajado como único punto de re-orientación del mazo, sin alterar las lecturas ya formadas.
@@ -328,42 +328,42 @@ Referencias al momento de redactar; pueden desplazarse al implementar.
 
 ## Criterios de aceptación
 
-- [ ] Con la opción desactivada (defecto), arrancar, barajar, colocar y
+- [x] Con la opción desactivada (defecto), arrancar, barajar, colocar y
       voltear no produce ninguna carta invertida.
-- [ ] Activar «Barajar puede invertir» no altera por sí solo el mazo ni la
+- [x] Activar «Barajar puede invertir» no altera por sí solo el mazo ni la
       tirada; el cambio se aplica en el siguiente barajado.
-- [ ] Con la opción activada, barajar reparte orientaciones al azar solo entre las
+- [x] Con la opción activada, barajar reparte orientaciones al azar solo entre las
       cartas ocultas; las boca arriba conservan la suya y la inversión no se ve
       hasta que la cara está boca arriba.
-- [ ] Colocar una carta copia su orientación; la tirada no cambia al activar o
+- [x] Colocar una carta copia su orientación; la tirada no cambia al activar o
       desactivar la opción ni al barajar.
-- [ ] Desactivar la opción durante una lectura no endereza lo que ya hay en el
+- [x] Desactivar la opción durante una lectura no endereza lo que ya hay en el
       mazo ni en la tirada.
-- [ ] Desactivar la opción y barajar deja al derecho todas las cartas ocultas del
+- [x] Desactivar la opción y barajar deja al derecho todas las cartas ocultas del
       mazo; las boca arriba conservan su orientación y las colocadas permanecen
       tal cual.
-- [ ] Devolver una carta al mazo conserva su orientación; el siguiente barajado
+- [x] Devolver una carta al mazo conserva su orientación; el siguiente barajado
       le aplica la política.
-- [ ] El giro de mazo conserva `reversed` y alterna `faceUp`; dos giros
+- [x] El giro de mazo conserva `reversed` y alterna `faceUp`; dos giros
       restauran orden y orientaciones.
-- [ ] Restablecer deja el mazo al derecho y la tirada vacía, y pide
+- [x] Restablecer deja el mazo al derecho y la tirada vacía, y pide
       confirmación si hay orientaciones que perder.
-- [ ] La carta invertida se ve al revés sin efecto espejo, también en una
+- [x] La carta invertida se ve al revés sin efecto espejo, también en una
       posición cruzada (90° + 180° = 270°).
-- [ ] El dorso no gira ni delata la orientación.
-- [ ] La zona de descripción arranca en «Invertida» para una carta invertida y
+- [x] El dorso no gira ni delata la orientación.
+- [x] La zona de descripción arranca en «Invertida» para una carta invertida y
       las flechas siguen ciclando las variantes.
-- [ ] La copia Markdown marca la orientación y añade `[Al derecho: …]`; las
+- [x] La copia Markdown marca la orientación y añade `[Al derecho: …]`; las
       cartas boca abajo siguen ocultas.
-- [ ] La preferencia se persiste, se valida como booleana y «Restaurar valores
+- [x] La preferencia se persiste, se valida como booleana y «Restaurar valores
       por defecto» la deja en `false`; una instalación sin la clave arranca con
       todo al derecho.
-- [ ] No cambia el contrato JSON de mazos o tiradas, ni se persiste la partida.
-- [ ] Arranque por HTTP y `file://` sin errores de JavaScript; en `file://`
+- [x] No cambia el contrato JSON de mazos o tiradas, ni se persiste la partida.
+- [x] Arranque por HTTP y `file://` sin errores de JavaScript; en `file://`
       solo los CORS esperados de los `fetch` externos.
-- [ ] `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y `PLAN.md` describen la opción,
+- [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y `PLAN.md` describen la opción,
       el barajado y la inmutabilidad de la tirada.
-- [ ] `specs/.spec-config.yml` no cambia.
+- [x] `specs/.spec-config.yml` no cambia.
 
 ## Decisiones
 

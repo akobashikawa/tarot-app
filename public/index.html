@@ -3397,11 +3397,12 @@
           if (spread.value.positions.some((position) => position.card)) return true;
           if (placementHistory.length) return true;
           if (deck.value.some((card) => card.faceUp)) return true;
+          if (deck.value.some(isReversed)) return true;
           return deck.value.some((card, index) => card.deckIndex !== index);
         };
         const resetGame = () => {
           if (hasGameStateToLose() &&
-              !window.confirm('¿Restablecer el mazo y la tirada? Se perderán las cartas colocadas y el orden actual.')) {
+              !window.confirm('¿Restablecer el mazo y la tirada? Se perderán las cartas colocadas, el orden y las orientaciones actuales.')) {
             return;
           }
           restartGame(currentDeckId.value, spread.value.id);
