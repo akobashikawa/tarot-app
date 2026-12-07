@@ -3824,6 +3824,53 @@
           incomingFallbackTimer = setTimeout(finishIncoming, 700);
         };
 
+        // Acciones de carta del mazo (SPEC 31): el gesto resuelve la direccion
+        // y estas funciones ejecutan la accion, de modo que el teclado pueda
+        // reutilizarlas. Solo comprueban sus propias precondiciones; los
+        // guards de animacion los pone quien las llama.
+        const placeTopCard = () => {
+          if (!activePosition.value || deck.value.length === 0) return;
+          // La cima se coloca en la posicion activa con su propia orientacion
+          // (SPEC 26); la carta sale del mazo (no pasa al fondo) y sigue su
+          // camino hacia afuera por arriba. Con el mazo agotado no hay carta
+          // que colocar (un mazo puede tener menos cartas que posiciones).
+          outgoingCard.value = deck.value[0]; // la carta que se coloca
+          // Copia de la carta: la tirada guarda su propia copia, sin compartir
+          // el objeto de la definicion. La posicion se recuerda para el LIFO.
+          const placedPosition = activePosition.value;
+          placedPosition.card = { ...deck.value.shift() };
+          placementHistory.push(placedPosition);
+          startExit({ x: 0, y: -(window.innerHeight + cardHeight.value) });
+        };
+
+        const advanceDeckAnimated = () => {
+          if (deck.value.length === 0) return;
+          // La cima pasa al fondo y la siguiente ocupa la cima con su propia
+          // orientacion; la saliente sigue su camino hacia afuera por la
+          // izquierda.
+          outgoingCard.value = deck.value[0]; // la carta que se avanza
+          sendTopToBottom();
+          startExit({ x: -(window.innerWidth + cardWidth.value), y: 0 });
+        };
+
+        const bringBottomAnimated = () => {
+          if (deck.value.length === 0) return;
+          // La carta del fondo entra desde la izquierda y se posa en la cima;
+          // la cima anterior queda debajo, sin salir ni voltearse (SPEC 26).
+          bringBottomToTop();
+          startIncoming({ x: -(window.innerWidth + cardWidth.value), y: 0 });
+        };
+
+        const recallLastPlaced = () => {
+          // Devuelve la ultima carta colocada (LIFO) al tope con su
+          // orientacion; la cima anterior queda debajo y la devuelta entra
+          // desde arriba (SPEC 26).
+          const returnedCard = returnLastPlaced();
+          if (!returnedCard) return;
+          deck.value.unshift(returnedCard);
+          startIncoming({ x: 0, y: -(window.innerHeight + cardHeight.value) });
+        };
+
         // Cuando la cima termina de salir de pantalla, se recoloca en el
         // centro sin transición (es invisible: está fuera de pantalla) para
         // quedar al servicio de la nueva cima. Cuando termina de entrar la
@@ -4223,46 +4270,16 @@
                 } else if (corner === 'bottom-left') {
                   turnDeck();
                 }
-                if (side === 'top' && activePosition.value && deck.value.length > 0) {
-                  // Gesto arriba: la cima se coloca en la posición activa
-                  // de la tirada con su propia orientación (SPEC 26); la
-                  // carta sale del mazo (no pasa al fondo) y sigue su camino
-                  // hacia afuera por arriba. Con el mazo agotado no hay carta
-                  // que colocar y el gesto no completa nada (un mazo puede
-                  // tener menos cartas que posiciones)
-                  outgoingCard.value = deck.value[0]; // la carta que se coloca
-                  // Copia de la carta: sale del mazo y la tirada guarda su
-                  // propia copia, sin compartir el objeto de la definición.
-                  // La posición se recuerda para devolverla con el gesto abajo.
-                  const placedPosition = activePosition.value;
-                  placedPosition.card = { ...deck.value.shift() };
-                  placementHistory.push(placedPosition);
-                  startExit({ x: 0, y: -(window.innerHeight + cardHeight.value) });
-                } else if (side === 'left' && deck.value.length > 0) {
-                  // Gesto izquierda: la cima pasa al fondo del mazo y la
-                  // siguiente ocupa la cima con su propia orientación; la
-                  // carta saliente sigue su camino hacia afuera por la
-                  // izquierda. Con el mazo agotado no hay carta que avanzar
-                  outgoingCard.value = deck.value[0]; // la carta que se avanza
-                  sendTopToBottom();
-                  startExit({ x: -(window.innerWidth + cardWidth.value), y: 0 });
-                } else if (side === 'right' && deck.value.length > 0) {
-                  // Gesto derecha: la carta del fondo entra desde la izquierda
-                  // y se posa en la cima; la cima anterior queda debajo, sin
-                  // salir de pantalla. La carta entra con su propia
-                  // orientación, sin voltearla (SPEC 26).
-                  bringBottomToTop();
-                  startIncoming({ x: -(window.innerWidth + cardWidth.value), y: 0 });
+                // Las acciones de lado viven en funciones de dominio (SPEC 31);
+                // aqui solo se resuelve que gesto las dispara.
+                if (side === 'top') {
+                  placeTopCard();
+                } else if (side === 'left') {
+                  advanceDeckAnimated();
+                } else if (side === 'right') {
+                  bringBottomAnimated();
                 } else if (side === 'bottom') {
-                  // Gesto abajo: devuelve la última carta colocada (LIFO) al
-                  // tope, con su orientación. La cima anterior queda debajo;
-                  // el stack baja durante el arrastre y la carta entra desde
-                  // arriba (SPEC 26).
-                  const returnedCard = returnLastPlaced();
-                  if (returnedCard) {
-                    deck.value.unshift(returnedCard);
-                    startIncoming({ x: 0, y: -(window.innerHeight + cardHeight.value) });
-                  }
+                  recallLastPlaced();
                 }
                 // En cualquier caso, el puntero vuelve a su posición de
                 // reposo, el origen de coordenadas (0, 0).
