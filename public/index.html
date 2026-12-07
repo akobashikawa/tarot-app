@@ -905,6 +905,15 @@
       background: rgba(255, 255, 255, 0.25);
     }
 
+    /* Destello breve del botón «⚙ Admin» al pulsar E en la pantalla de tiradas
+       (SPEC 34): allí no hay cuadrantes que iluminar, así que el feedback del
+       comando es su propio botón. Se ve durante el fundido de la pantalla. */
+    .spreads-screen .admin-button.flash {
+      background: rgba(255, 255, 255, 0.3);
+      border-color: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
+    }
+
     /* Sin cartas no hay lectura que copiar */
     .spreads-screen .copy-button:disabled {
       opacity: 0.45;
@@ -1510,7 +1519,10 @@
             @click="copyReadingMarkdown">
             {{ copyStatus || '📋 Copiar' }}
           </button>
-          <button class="admin-button" @click="openAdmin('spreads')">⚙ Admin</button>
+          <button
+            class="admin-button"
+            :class="{ flash: buttonFlash === 'openAdminScreen' }"
+            @click="openAdmin('spreads')">⚙ Admin</button>
         </div>
         <span class="sr-only" role="status" aria-live="polite">{{ copyStatus }}</span>
         <!-- Lienzo de la tirada: la ubicación de la tirada es absoluta
@@ -4111,9 +4123,9 @@
         // esquina y cada lado. El teclado y el gesto se derivan de aquí.
         const ZONE_COMMANDS = {
           'top-left':     'openSpreadsScreen',
-          'top-right':    'resetDeckAndSpread',
-          'bottom-right': 'openAdminScreen',
-          'bottom-left':  'turnDeck',
+          'top-right':    'openAdminScreen',
+          'bottom-right': 'turnDeck',
+          'bottom-left':  'resetDeckAndSpread',
           top:            'placeTopCard',
           left:           'advanceDeck',
           right:          'bringBottomToTop',
@@ -4148,9 +4160,13 @@
           return zone ? ZONE_COMMANDS[zone] ?? null : null;
         };
 
-        // Reflejo del atajo de teclado (SPEC 31): ilumina durante ~180 ms la
-        // misma esquina o lado que su gesto. Es efimero y solo visual (la capa
-        // es aria-hidden). Si hay un gesto en curso, manda el gesto.
+        // Reflejo del atajo de teclado (SPEC 31/34): ilumina durante ~180 ms
+        // la misma zona que su gesto, solo en la pantalla del mazo (allí viven
+        // las esquinas). En la tirada no hay zonas: si el comando tiene botón,
+        // se enciende el botón. Es efímero y solo visual (la capa es
+        // aria-hidden). Si hay un gesto en curso, manda el gesto.
+        const FLASH_MS = 180;
+        const COMMAND_BUTTONS = { openAdminScreen: 'admin-button' };
         const flashCorner = ref(null);
         const flashSide = ref(null);
         let flashTimer = null;
@@ -4164,7 +4180,22 @@
           flashTimer = setTimeout(() => {
             flashCorner.value = null;
             flashSide.value = null;
-          }, 180);
+          }, FLASH_MS);
+        };
+
+        // Destello del botón que representa al comando cuando la pantalla no
+        // tiene zonas (SPEC 34): en la tirada, `E` enciende «⚙ Admin» antes de
+        // que el administrador termine de entrar.
+        const buttonFlash = ref(null);
+        let buttonTimer = null;
+        const flashButton = (id) => {
+          buttonFlash.value = id;
+          clearTimeout(buttonTimer);
+          buttonTimer = setTimeout(() => { buttonFlash.value = null; }, FLASH_MS);
+        };
+        const flashFeedback = (id) => {
+          if (activeScreen.value === 'deck') flashZone(KEY_FEEDBACK[id]);
+          else if (activeScreen.value === 'spreads' && COMMAND_BUTTONS[id]) flashButton(id);
         };
 
         // Transform del stack (SPEC 26/34): la esquina del comando de volteo
@@ -4403,7 +4434,7 @@
           spreads: {
             KeyS: 'showOverlays',           // mostrar descripciones
             KeyQ: 'openDeckScreen',
-            KeyC: 'openAdminScreen',
+            KeyE: 'openAdminScreen',
             KeyN: 'moveSelectionNext',
             KeyP: 'moveSelectionPrevious',
             ArrowRight: 'moveSelectionNext',
@@ -4517,9 +4548,10 @@
             return;
           }
           lastCommand.value = id;
-          // El reflejo de la zona solo aparece si el comando llega a ejecutarse
-          // (no cuando se descarta por estar el mazo animando).
-          if (flash) flashZone(KEY_FEEDBACK[id]);
+          // El reflejo solo aparece si el comando llega a ejecutarse (no cuando
+          // se descarta por estar el mazo animando) y depende de la pantalla:
+          // zona en el mazo, botón en la tirada (SPEC 34).
+          if (flash) flashFeedback(id);
           command.run(payload);
         };
 
@@ -4843,6 +4875,7 @@
           litCorner,
           activeSide,
           activeCorner,
+          buttonFlash,
           keyboardHelp,
           flipAngle,
           slideX,
