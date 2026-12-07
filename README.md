@@ -70,6 +70,22 @@ Baraja de tarot virtual.
 	- Las cartas boca arriba incluyen nombre, variante principal y significado; si están invertidas, la línea lo indica y se añade la lectura al derecho entre corchetes. Sus datos extra van entre corchetes. Las cartas boca abajo se copian como «boca abajo, sin revelar» y las posiciones vacías como «—».
 	- El botón se deshabilita sin cartas y muestra «✓ Copiado» durante unos segundos. No guarda nada: el portapapeles es el único destino.
 
+## Teclado
+- La app se puede manejar sin puntero. Las teclas se leen por su posición física (QWERTY); en otros layouts la mnemónica cambia.
+- Pantalla del mazo:
+  - `Q` abre la pantalla de la tirada; `W` coloca la cima en la posición activa; `E` restablece mazo y tirada; `A` pasa la cima al fondo; `S` muestra u oculta las franjas; `D` trae la carta del fondo; `Z` voltea el mazo; `X` devuelve la última carta colocada; `C` abre el administrador; `B` baraja.
+  - Las flechas equivalen a `W`, `A`, `D` y `X`.
+  - Al pulsar una tecla se ilumina la misma esquina o lado que su gesto durante un instante. Si el mazo está animando, el comando se encola (solo el último) o se descarta si es destructivo.
+- Pantalla de la tirada:
+  - `1`–`9` y `0` seleccionan la posición 1–10 sin colocar ni voltear; `N`, `→` y `↓` avanzan, `P`, `←` y `↑` retroceden con vuelta; `Enter` o `Espacio` colocan si el hueco está vacío y voltean si está ocupado, como el doble toque.
+  - El cursor reutiliza la posición seleccionada: la trae al frente y la descripción superior la sigue. Con las franjas ocultas el cursor se ve, pero no la descripción.
+  - `S` muestra u oculta las franjas, igual que el tap del puntero en el mazo o el tap en el fondo de la tirada.
+  - `Q` vuelve al mazo; `C` abre el administrador; `Ctrl`/`Cmd` + `C` copia la lectura si no hay texto seleccionado.
+- Global:
+  - `?` o `F1` abren la ayuda de atajos en «Ajustes»; `Esc` cierra el administrador o vuelve de la tirada al mazo.
+  - El último comando ejecutado se ve en la franja de debug, si está activa.
+  - Los atajos no actúan al escribir en los campos del administrador.
+
 ## Administrador
 - Se abre desde la esquina inferior derecha de la pantalla del mazo o desde el botón «⚙ Admin» de la pantalla de la tirada.
 - Una sola pantalla con tres pestañas:
