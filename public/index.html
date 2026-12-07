@@ -593,11 +593,27 @@
       bottom: calc(50% + var(--slot-width) / 2 + 4px);
     }
 
-    /* Posición seleccionada (tap o doble toque): pinta encima de las
-        demás para que su carta quede visible cuando tiene otra encima
-        (ej. CORAZON y CRUZ en la cruz celta). No cambia su tamaño. */
+    /* Posición seleccionada (tap o teclado, SPEC 31/32): pinta encima de las
+        demás para que su carta quede visible cuando tiene otra encima (ej.
+        CORAZON y CRUZ en la cruz celta) y se resalta con el ámbar del feedback.
+        No cambia su tamaño. */
     .spreads-screen .slot.selected {
       z-index: 5;
+      border-color: rgba(255, 225, 150, 0.85);
+      box-shadow: 0 0 0 2px rgba(255, 225, 150, 0.4), 0 0 18px rgba(255, 225, 150, 0.3);
+    }
+
+    /* La posición girada no se ve como su caja vertical: el anillo se dibuja
+       sobre el contorno acostado de ::before, no sobre la caja invisible. */
+    .spreads-screen .slot.crossed.selected {
+      border-color: transparent;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .spreads-screen .slot.crossed.selected::before {
+      border-color: rgba(255, 225, 150, 0.85);
+      box-shadow: 0 0 0 2px rgba(255, 225, 150, 0.4), 0 0 18px rgba(255, 225, 150, 0.3);
     }
 
     /* Capa de feedback de gesto (SPEC 24): agrupa cuadrantes y semicírculos
