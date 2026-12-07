@@ -830,6 +830,14 @@
       user-select: none;
     }
 
+    /* Carta invertida (SPEC 29): la cara pre-rotada se compone con un giro en
+       el plano. El resultado es un giro puro de 180° (sin espejo), también en
+       las posiciones cruzadas; el dorso no se toca. */
+    .card.is-reversed .face,
+    .spreads-screen .slot .placed-card.is-reversed .face {
+      transform: rotateY(180deg) rotate(180deg);
+    }
+
     /* Botones de esquina de la pantalla de tiradas: «← Mazo» arriba a la
        izquierda (espejo del gesto que llega a esta pantalla) y el grupo
        «📋 Copiar» + «⚙ Admin» arriba a la derecha (SPEC 27) */
@@ -1133,6 +1141,15 @@
       line-height: 1.5;
     }
 
+    /* Ayuda de una opción de Ajustes (SPEC 29): texto pequeño bajo el toggle,
+       alineado con la etiqueta, no con la casilla. */
+    .admin-hint {
+      margin: 2px 0 0 30px;
+      color: rgba(255, 255, 255, 0.52);
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
     .admin-warning {
       margin: 0;
       color: rgba(255, 190, 120, 0.95);
@@ -1261,6 +1278,7 @@
            desliza fuera (SPEC 14). En modo caras muestra su cara. -->
       <div
         class="card next-card"
+        :class="{ 'is-reversed': underCard?.reversed }"
         :style="{ transform: `rotateY(${underCard && underCard.faceUp ? 180 : 0}deg)` }">
         <div class="back">
           <img v-if="deckBackImage" :src="deckBackImage" class="card-image" alt="" @error="hideFailedImage" />
@@ -1280,7 +1298,7 @@
       <div
         ref="cardRef"
         class="card"
-        :class="{ 'dragging': isDragging, 'no-transition': noTransition }"
+        :class="{ 'dragging': isDragging, 'no-transition': noTransition, 'is-reversed': (isExiting ? outgoingCard : topCard)?.reversed }"
         :style="{ transform: `translate(${slideX}px, ${slideY}px) rotateY(${flipAngle}deg)` }"
         @transitionend="onTransitionEnd">
         <div class="back">
@@ -1346,7 +1364,7 @@
               v-if="position.card"
               class="mini-card"
               :class="{ 'face-up': position.card.faceUp }"
-              :style="{ transform: `rotate(${position.rotation}deg)` }">
+              :style="{ transform: `rotate(${position.rotation + (position.card.faceUp && position.card.reversed ? 180 : 0)}deg)` }">
               <img
                 v-if="position.card.faceUp && getCardImageUrl(position.card)"
                 :src="getCardImageUrl(position.card)"
@@ -1470,6 +1488,7 @@
               :style="{ transform: `rotate(${position.rotation}deg)` }">
               <div
                 class="placed-card"
+                :class="{ 'is-reversed': position.card.reversed }"
                 :style="{ transform: `rotateY(${position.card.faceUp ? 180 : 0}deg)` }">
                 <div class="back">
                   <img v-if="deckBackImage" :src="deckBackImage" class="card-image" alt="" @error="hideFailedImage" />
@@ -1677,13 +1696,28 @@
               </label>
             </section>
             <section class="admin-section">
+              <h2>Cartas</h2>
+              <label class="admin-toggle">
+                <input
+                  type="checkbox"
+                  :checked="reversedCards"
+                  @change="setReversedCards($event.target.checked)" />
+                <span>Barajar puede invertir</span>
+              </label>
+              <p class="admin-hint">
+                Activado: el próximo barajado reparte orientaciones al azar entre las
+                cartas ocultas. Desactivado: el próximo barajado las deja al derecho.
+                Las cartas ya colocadas no cambian.
+              </p>
+            </section>
+            <section class="admin-section">
               <h2>Almacenamiento</h2>
               <p v-if="storageAvailable" class="admin-note">Las preferencias se guardan en este navegador.</p>
               <p v-else class="admin-warning" role="alert">No se pudieron guardar las preferencias; los cambios duran solo esta sesión.</p>
             </section>
             <section class="admin-section">
               <h2>Restaurar</h2>
-              <p class="admin-note">Borra las preferencias guardadas, vuelve al mazo y la tirada por defecto, restaura la visibilidad por defecto de las franjas y las descripciones, y reinicia la partida.</p>
+              <p class="admin-note">Borra las preferencias guardadas, vuelve al mazo y la tirada por defecto, restaura la visibilidad por defecto de las franjas y las descripciones, desactiva las cartas invertidas y reinicia la partida.</p>
               <button
                 type="button"
                 class="admin-action danger"
@@ -2132,6 +2166,7 @@
       showSpreadStrip: true,
       showCardDescription: true,
       showPositionDescription: true,
+      reversedCards: false, // SPEC 29: por defecto, todas al derecho
     };
 
     // Definición de una tirada por id; si el id no existe, la inicial
@@ -2170,6 +2205,27 @@
         .map(({ key, label }) => ({ key, label, text: entity?.[key]?.trim() ?? '' }))
         .filter((variant) => variant.text);
 
+    // Orientación de una carta (SPEC 26/29): dorso, al derecho o invertida.
+    // `reversed` es independiente de `faceUp` y solo se ve con la cara. Son
+    // funciones puras: las usan el estado de Vue y la copia Markdown.
+    const isReversed = (card) => card?.reversed === true;
+    const orientationOf = (card) =>
+      !card?.faceUp ? 'back' : isReversed(card) ? 'reversed' : 'upright';
+
+    // Clave principal según la orientación (SPEC 29): una carta invertida
+    // usa `description-inverted`; una al derecho, `description`. Es la misma
+    // preferencia para la descripción en pantalla y para la copia Markdown.
+    const preferredDescriptionKey = (orientation) =>
+      orientation === 'reversed' ? 'description-inverted' : 'description';
+
+    // Variante inicial según la orientación (SPEC 29): una carta invertida
+    // arranca en «Invertida»; si el mazo no trae ese campo, en la primera
+    // variante disponible. El resto del ciclo de SPEC 22 no cambia.
+    const preferredDescriptionIndex = (variants, orientation) => {
+      const index = variants.findIndex((variant) => variant.key === preferredDescriptionKey(orientation));
+      return index === -1 ? 0 : index;
+    };
+
     // Variante anterior o siguiente; null si no hay ciclo posible.
     const getAdjacentDescriptionVariant = (variants, index, offset) => {
       const count = variants.length;
@@ -2191,11 +2247,12 @@
         `${pad(date.getHours())}:${pad(date.getMinutes())}`;
     };
 
-    // Variante principal por clave: hoy es `description`; si faltara, la
-    // primera disponible. No depende del orden del array (SPEC 22/27).
-    const getPrimaryDescription = (entity, definitions) => {
+    // Variante principal por clave: `description` por defecto (SPEC 22/27);
+    // una carta invertida pide `description-inverted` (SPEC 29). Si falta,
+    // la primera disponible. No depende del orden del array.
+    const getPrimaryDescription = (entity, definitions, preferredKey = 'description') => {
       const variants = buildDescriptionVariants(entity, definitions);
-      return variants.find((variant) => variant.key === 'description') ?? variants[0] ?? null;
+      return variants.find((variant) => variant.key === preferredKey) ?? variants[0] ?? null;
     };
 
     // Markdown de la lectura actual. Recibe la definición del mazo, la tirada
@@ -2226,10 +2283,21 @@
           return;
         }
 
-        const cardVariant = getPrimaryDescription(position.card, CARD_DESCRIPTION_VARIANTS);
+        const orientation = orientationOf(position.card);
+        const cardVariant = getPrimaryDescription(
+          position.card,
+          CARD_DESCRIPTION_VARIANTS,
+          preferredDescriptionKey(orientation));
         const cardLabel = cardVariant ? ` · ${cardVariant.label}` : '';
         lines.push(`**Carta:** ${position.card.name}${cardLabel}`, '');
         if (cardVariant?.text) lines.push(cardVariant.text, '');
+
+        // Referencia al derecho: la lectura principal de una carta invertida
+        // es la invertida; la al derecho se conserva como texto de apoyo.
+        if (orientation === 'reversed') {
+          const uprightText = position.card.description?.trim();
+          if (uprightText) lines.push(`[Al derecho: ${uprightText}]`, '');
+        }
 
         const cardExtra = position.card['description-extra']?.trim();
         if (cardExtra) lines.push(`[Datos: ${cardExtra}]`, '');
@@ -2339,6 +2407,9 @@
           if (typeof parsed.showPositionDescription === 'boolean') {
             settings.showPositionDescription = parsed.showPositionDescription;
           }
+          if (typeof parsed.reversedCards === 'boolean') {
+            settings.reversedCards = parsed.reversedCards;
+          }
           return settings;
         };
 
@@ -2418,11 +2489,17 @@
         const pointerOffsetY = computed(() => dragSource.value === 'pointer' ? pointerY.value : 0);
 
         // Mazo en juego: copia de las cartas del mazo activo con su orientación
-        // de ejecución (SPEC 26). La cima es deck[0]; avanzar mueve la cima al
-        // fondo (ciclo infinito). Barajar reordena esta copia y conserva la
-        // orientación de cada carta; nunca toca la definición de currentDeck
+        // de ejecución (SPEC 26/29). La cima es deck[0]; avanzar mueve la cima
+        // al fondo (ciclo infinito). Barajar reordena esta copia y conserva
+        // `faceUp`; la inversión se resuelve aparte al barajar. Nunca toca la
+        // definición de currentDeck
         const buildDeck = (deckDefinition) =>
-          (deckDefinition?.cards ?? []).map((card, index) => ({ ...card, faceUp: false, deckIndex: index }));
+          (deckDefinition?.cards ?? []).map((card, index) => ({
+            ...card,
+            faceUp: false,
+            reversed: false,
+            deckIndex: index,
+          }));
         const deck = ref(buildDeck(currentDeck.value));
         // Carta en la cima del mazo (objeto carta); null con el mazo vacío
         const topCard = computed(() => deck.value[0] ?? null);
@@ -2440,6 +2517,9 @@
         const bringBottomToTop = () => {
           if (deck.value.length) deck.value.unshift(deck.value.pop());
         };
+        // El giro de página alterna `faceUp` pero conserva `reversed`: es un
+        // giro sobre el eje vertical y no cambia la verticalidad de la cara
+        // (SPEC 26/29).
         const turnDeckOver = () => {
           deck.value.reverse();
           deck.value.forEach((card) => { card.faceUp = !card.faceUp; });
@@ -2474,6 +2554,19 @@
         const showSpreadStrip = ref(initialSettings.showSpreadStrip);
         const showCardDescription = ref(initialSettings.showCardDescription);
         const showPositionDescription = ref(initialSettings.showPositionDescription);
+        // Cartas invertidas (SPEC 29): preferencia del próximo barajado.
+        // Apagada por defecto; no transforma cartas por sí sola.
+        const reversedCards = ref(initialSettings.reversedCards);
+        const drawReversed = () => Math.random() < 0.5;
+        // Resuelve la orientación de las cartas ocultas del mazo. Las que ya
+        // están boca arriba conservan su orientación visible, como en un mazo
+        // físico; la tirada no se toca porque no forma parte de `cards`.
+        const applyDeckOrientation = (cards) => {
+          for (const card of cards) {
+            if (card.faceUp) continue;
+            card.reversed = reversedCards.value ? drawReversed() : false;
+          }
+        };
         // Modo enfoque (SPEC 23): oculta de golpe la franja de tirada y las
         // descripciones sin tocar las preferencias. Efímero, no se persiste.
         const overlaysHidden = ref(false);
@@ -3128,9 +3221,9 @@
           return card?.faceUp ? card : null;
         });
 
-        // Variantes de la carta (SPEC 22): lista derivada de los campos
-        // nombrados del JSON. El índice es efímero y vuelve a la primera
-        // variante al cambiar de carta.
+        // Variantes de la carta (SPEC 22/29): lista derivada de los campos
+        // nombrados del JSON. El índice es efímero y arranca en la variante
+        // que corresponde a la orientación: «Al derecho» o «Invertida».
         const cardDescriptionVariants = computed(() =>
           buildDescriptionVariants(cardDescriptionCard.value, CARD_DESCRIPTION_VARIANTS));
         const cardDescriptionIndex = ref(0);
@@ -3211,10 +3304,16 @@
         });
 
         // La variante visible pertenece al contexto actual: al cambiar de
-        // carta, posición o pantalla se vuelve a la primera.
-        watch(cardDescriptionCard, () => {
-          cardDescriptionIndex.value = 0;
-        });
+        // carta, de orientación, de posición o de pantalla se vuelve a la
+        // variante que corresponde (SPEC 29: «Invertida» si está invertida).
+        const resetCardDescriptionIndex = () => {
+          const card = cardDescriptionCard.value;
+          cardDescriptionIndex.value = preferredDescriptionIndex(
+            cardDescriptionVariants.value,
+            orientationOf(card));
+        };
+        watch(cardDescriptionCard, resetCardDescriptionIndex);
+        watch(() => cardDescriptionCard.value?.reversed, resetCardDescriptionIndex);
         watch(positionDescription, () => {
           positionDescriptionIndex.value = 0;
         });
@@ -3298,11 +3397,12 @@
           if (spread.value.positions.some((position) => position.card)) return true;
           if (placementHistory.length) return true;
           if (deck.value.some((card) => card.faceUp)) return true;
+          if (deck.value.some(isReversed)) return true;
           return deck.value.some((card, index) => card.deckIndex !== index);
         };
         const resetGame = () => {
           if (hasGameStateToLose() &&
-              !window.confirm('¿Restablecer el mazo y la tirada? Se perderán las cartas colocadas y el orden actual.')) {
+              !window.confirm('¿Restablecer el mazo y la tirada? Se perderán las cartas colocadas, el orden y las orientaciones actuales.')) {
             return;
           }
           restartGame(currentDeckId.value, spread.value.id);
@@ -3428,6 +3528,13 @@
           writeSettings({ showPositionDescription: value });
         };
 
+        // Cartas invertidas (SPEC 29): solo persiste la preferencia. No toca
+        // el mazo ni la tirada; la política se aplica al barajar.
+        const setReversedCards = (value) => {
+          reversedCards.value = value;
+          writeSettings({ reversedCards: value });
+        };
+
         // Restaurar valores por defecto (SPEC 15/20): confirma, borra la
         // clave, vuelve al mazo y la tirada por defecto, restaura la
         // visibilidad por defecto de franjas y descripciones, y reinicia mazo
@@ -3465,6 +3572,7 @@
           showSpreadStrip.value = true;
           showCardDescription.value = true;
           showPositionDescription.value = true;
+          reversedCards.value = false;
           selectedDeckId.value = deckDefinition.id;
           selectedSpreadId.value = spreadDefinition.id;
           deckIdInput.value = '';
@@ -4093,14 +4201,15 @@
                 // siguen sin acción (solo iluminación)
                 const corner = (gesture && gesture.kind === 'corner' && gesture.strength >= 1) ? gesture.corner : null;
 
-                // Modo barajado: el ciclo en vivo termina al soltar y se
-                // aplica el barajado real (Fisher-Yates) al mazo restante
-                // (la cima actual incluida); cada carta conserva su
-                // orientación (SPEC 26)
+                // Modo barajado: el ciclo en vivo termina al soltar. Primero
+                // se resuelve la orientación de las cartas ocultas y después
+                // se barajan las posiciones (SPEC 29/26), como en un mazo
+                // físico; las cartas boca arriba no se tocan.
                 if (isShuffling.value) {
                   clearInterval(shuffleInterval);
                   isShuffling.value = false;
-                  shuffle(deck.value); // el orden real del mazo restante
+                  applyDeckOrientation(deck.value);
+                  shuffle(deck.value);
                 }
 
                 // Mientras la cima sale, la carta del fondo entra o el mazo
@@ -4221,6 +4330,8 @@
           setShowSpreadStrip,
           setShowCardDescription,
           setShowPositionDescription,
+          reversedCards,
+          setReversedCards,
           restoreDefaults,
           storageAvailable,
           spreads,

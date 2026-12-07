@@ -161,8 +161,8 @@ normaliza: solo se comprueba la forma.
 
 - `currentDeck` es el mazo activo (derivado de `currentDeckId`).
 - `deck` es una **copia** de `currentDeck.cards`; la cima es `deck[0]`.
-  Cada carta copiada lleva `faceUp: false` y `deckIndex` (orden original de
-  ejecución; no está en el JSON).
+  Cada carta copiada lleva `faceUp: false`, `reversed: false` y `deckIndex`
+  (orden original de ejecución; no está en el JSON).
 - Operaciones:
   - izquierda: `sendTopToBottom()` (la cima va al fondo, conserva `faceUp`);
   - derecha: `bringBottomToTop()` (el fondo sube a la cima tal cual; entra
@@ -172,19 +172,25 @@ normaliza: solo se comprueba la forma.
   - abajo: `returnLastPlaced()` (LIFO sobre `placementHistory`); la carta
     vuelve al tope con la orientación que tenía en la tirada; la posición
     queda vacía;
-  - barajado: Fisher-Yates in situ sobre `deck`; conserva `faceUp`;
+  - barajado: Fisher-Yates in situ sobre `deck`; conserva `faceUp` y después
+    `applyDeckOrientation` resuelve `reversed` solo en las cartas ocultas (al
+    azar si `reversedCards` está activo; al derecho si no);
   - abajo-izquierda: `turnDeckOver()` (`reverse()` + `faceUp = !faceUp` en
     todas) con animación `rotateY` 0→90, intercambio en el canto, -90→0.
 - `topCard = deck[0]`, `nextCard = deck[1]`, `underCard` = `topCard` durante
   la salida y `nextCard` en reposo/arrastre.
-- **Una sola orientación por carta:** `card.faceUp`. No hay `deckFaceUp` ni un
-  `faceUp` global. El doble toque cambia solo la cima y persiste.
+- **Dos ejes por carta:** `faceUp` (dorso/cara) y `reversed` (al derecho o
+  invertida). `isReversed` y `orientationOf` son funciones puras de módulo. No
+  hay `deckFaceUp` ni un `faceUp` global. El doble toque cambia solo `faceUp` y
+  persiste; `turnDeckOver` conserva `reversed`.
 - **La tirada activa** (`spread`) es una copia de la definición; cada
-  posición guarda `card: null` o una copia `{ ...card }` (incluye `faceUp` y
-  `deckIndex`). `placementHistory` guarda las posiciones colocadas en orden.
-- **Regla de oro:** ni el barajado ni los volteos ni la colocación mutan la
-  definición del mazo ni la de la tirada. Se copia al colocar y se copia el
-  array al reiniciar.
+  posición guarda `card: null` o una copia `{ ...card }` (incluye `faceUp`,
+  `reversed` y `deckIndex`). `placementHistory` guarda las posiciones colocadas
+  en orden.
+- **Regla de oro:** ni el barajado, ni los volteos, ni la colocación, ni la
+  política de invertidas mutan la definición del mazo ni la de la tirada. Se
+  copia al colocar y se copia el array al reiniciar; `reversed` vive en las
+  copias.
 - El giro del mazo no toca las cartas colocadas. El restablecimiento (esquina
   superior derecha) reinicia el mazo/tirada actuales y limpia el historial;
   conserva mazo/tirada activos y preferencias.
@@ -274,8 +280,10 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   vivo cada **100 ms** y los gestos quedan suspendidos (`direction` null).
 - Al soltar:
   - armado y sin mover → no pasa nada;
-  - en modo barajado → se detiene el ciclo, se aplica Fisher-Yates; cada
-    carta conserva su `faceUp`.
+  - en modo barajado → se detiene el ciclo, `applyDeckOrientation(deck.value)`
+    resuelve `reversed` solo en las cartas ocultas (`reversedCards` ? 50 % :
+    `false`) y después se aplica Fisher-Yates; las boca arriba conservan tanto
+    `faceUp` como `reversed`, y la tirada no se toca.
 - El círculo es hijo del puntero (`.armed-circle`), crece de 48 a 176 px con
   `ease-in` durante 2 s y titila con `blink 0.1s alternate`.
 
@@ -355,15 +363,19 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   zoom ni doble toque.
 - `formatReadingMarkdown({ deck, spread, at })` es puro y no toca estado ni
   DOM. `formatReadingDate` genera `YYYY-MM-DD HH:mm` en hora local.
-- `getPrimaryDescription` elige la variante por clave `description`; si no
-  existe, la primera disponible. No usa el índice del array.
+- `getPrimaryDescription(entity, definitions, preferredKey = 'description')`
+  elige la variante por clave; si no existe, la primera disponible. La carta
+  invertida pide `description-inverted` (SPEC 29); las posiciones mantienen
+  `description`. No usa el índice del array.
 - El Markdown incluye título, mazo y tirada con ids, y todas las posiciones.
   - Posición vacía: `**Carta:** —`.
-  - Carta boca arriba: nombre, `· Al derecho` y descripción principal.
+  - Carta boca arriba: nombre, `· Al derecho` o `· Invertida`, y descripción
+    principal (la invertida si está invertida).
   - `description-extra`: línea `[Datos: ...]`.
   - `description-alt`: línea `[Alternativa: ...]`.
   - Carta boca abajo: `(boca abajo, sin revelar)`, sin nombre ni significado.
-  - `description-inverted` no se copia.
+  - Carta invertida: además `[Al derecho: ...]` con la `description` al
+    derecho.
 - `copyTextToClipboard` usa `navigator.clipboard.writeText`; si no existe o
   falla, `fallbackCopyToClipboard` usa un `textarea` temporal y
   `document.execCommand('copy')`. El Markdown se construye antes del primer
@@ -416,7 +428,9 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
     `description-alt`. El JSON no se normaliza.
   - La cabecera centra el título y, si hay más de una variante, muestra una
     flecha `‹` y otra `›` con la etiqueta de la variante anterior y siguiente.
-    El índice se reinicia al cambiar de carta o posición y no se persiste.
+    El índice se reinicia al cambiar de carta, de orientación o de posición y
+    no se persiste; arranca en `description-inverted` si la carta está
+    invertida (SPEC 29).
   - La etiqueta de la variante actual se muestra siempre bajo el título
     (`Al derecho`, `Invertida`, `Datos`, `Lectura principal` o
     `Lectura alternativa`), también cuando solo hay una (SPEC 28). Es solo
@@ -523,15 +537,20 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 25. **El portapapeles puede exigir contexto seguro y activación de usuario.**
     `copyTextToClipboard` intenta la API moderna y cae al `textarea`; el
     Markdown se construye de forma síncrona antes de cualquier `await`.
-26. **La etiqueta actual es solo de interfaz.** SPEC 28 muestra la variante
-    activa bajo el título, pero `formatReadingMarkdown` sigue copiando la
-    variante principal por clave `description`. No mezclar ambas cosas.
+26. **La etiqueta actual y la copia usan la orientación.** SPEC 28 muestra la
+    variante activa bajo el título; SPEC 29 hace que la copia use
+    `description-inverted` para una carta invertida y añada `[Al derecho: …]`.
+    La etiqueta de la variante actual no cambia el ciclo.
+27. **El barajado solo re-orienta cartas ocultas.** `applyDeckOrientation` salta
+    las cartas con `faceUp: true`; una carta boca arriba conserva su `reversed`
+    aunque la opción cambie. Es deliberado: no se altera lo visible.
 
 ## 12. Deuda conocida y horizonte
 
 - **Persistencia:** implementada en SPEC 15 con `tarot:settings:v1`. Guarda
-  ids activos y visibilidad de franjas y descripciones; no guarda partida,
-  orden ni orientaciones del mazo, historial de colocaciones, zoom, scroll,
+  ids activos, visibilidad de franjas y descripciones y la opción
+  `reversedCards`; no guarda partida, orden ni orientaciones del mazo,
+  historial de colocaciones, zoom, scroll,
   puntero ni pestaña. SPEC 20 elimina `defaultSpreadId`: el respaldo de tirada
   es `DEFAULT_SPREAD_ID` u onboarding.
 - **Administrador general:** SPEC 15 cubre mazos, tiradas, ajustes y
@@ -598,4 +617,5 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-05 | SPEC 20: se elimina la tirada por defecto configurable; queda solo la tirada activa y el respaldo `celtic-cross`/onboarding. |
 | 2026-12-06 | SPEC 27: copia de la lectura en Markdown al portapapeles; formateador puro, fallback y botón en la pantalla de tiradas. |
 | 2026-12-06 | SPEC 28: etiqueta de la variante actual siempre visible en las zonas de descripción de carta y posición. |
+| 2026-12-06 | SPEC 29: cartas invertidas opt-in; `reversed` por carta, barajado que resuelve solo las ocultas, render sin espejo, descripción inicial invertida y copia Markdown con referencia al derecho. |
 

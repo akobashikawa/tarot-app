@@ -1083,3 +1083,63 @@ posición, incluso cuando solo hay una.
 
 - [x] Ocultar en móvil (≤600 px) las etiquetas laterales de
       anterior/siguiente; las flechas y la etiqueta actual permanecen.
+
+## SPEC 29 — Cartas invertidas
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-29-cartas-invertidas`
+> **Spec:** [`specs/29-cartas-invertidas.md`](specs/29-cartas-invertidas.md)
+> **Última actualización:** 2026-12-06
+
+### Objetivo
+
+Soportar cartas invertidas de forma opt-in, con la orientación como estado de
+cada carta y el barajado como único punto de re-orientación del mazo, sin
+alterar las lecturas ya formadas.
+
+### Cambios
+
+- [x] `reversed: false` en `buildDeck`; `isReversed` y `orientationOf` puros.
+- [x] `reversedCards` booleano, por defecto `false`, validado, persistido y
+      restaurado a `false`.
+- [x] `applyDeckOrientation` en el barajado: solo cartas ocultas, al azar o al
+      derecho; después Fisher-Yates. La tirada no se toca.
+- [x] Render `.is-reversed` sin espejo en mazo, siguiente y cartas colocadas;
+      180° extra en la mini-carta, incluidas las posiciones cruzadas.
+- [x] Descripción inicial según orientación y watcher de `reversed`.
+- [x] Markdown con `· Invertida` y `[Al derecho: …]`.
+- [x] Checkbox «Barajar puede invertir» con ayuda en «Ajustes».
+- [x] `hasGameStateToLose` incluye `reversed` y el mensaje de confirmación.
+- [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y este PLAN actualizados.
+
+### Prueba manual
+
+- [x] Opción apagada: barajar no invierte ninguna carta.
+- [x] Opción activada: barajar invierte solo cartas ocultas (33/78 en la prueba).
+- [x] Boca arriba conserva su orientación al barajar; la tirada permanece vacía.
+- [x] Colocar una carta invertida la copia con su orientación; desactivar la
+      opción no la cambia; el gesto abajo la devuelve con la misma orientación.
+- [x] Desactivar + barajar deja las ocultas al derecho; la boca arriba conserva
+      `reversed`.
+- [x] Checkbox persiste tras recargar; `restoreDefaults` lo deja en `false` y
+      borra la clave.
+- [x] Descripción: etiqueta «Invertida» y texto `description-inverted`.
+- [x] Markdown: `· Invertida`, `[Al derecho: …]`, `[Datos: …]`; boca abajo oculta.
+- [x] Render: matriz determinante +1; «THE FOOL» del revés sin espejo.
+- [x] Posición cruzada: `rotate(90deg)` exterior + cara invertida, 270°.
+- [x] Giro de mazo: un giro invierte orden y `faceUp` y conserva `reversed`;
+      dos giros restauran todo.
+- [x] Restablecer pide confirmación con una carta invertida y no la pide sin
+      estado.
+- [x] HTTP sin errores de JavaScript. `file://` revisado por código: no añade
+      `fetch` ni rutas nuevas y el onboarding pasa por `buildDeck`.
+
+### Verificación
+
+- Playwright sobre HTTP: barajado con opción activada (33/78 invertidas),
+  barajado con opción apagada (0 ocultas invertidas, 1 boca arriba conservada),
+  descripción «Invertida», Markdown con referencia al derecho, checkbox y
+  persistencia, `restoreDefaults`, giro doble y confirmación de restablecer.
+- `node --check` sobre el script de la app: sin errores de sintaxis.
+- Consola del navegador: 0 errores.
+- `specs/.spec-config.yml` sin cambios.
