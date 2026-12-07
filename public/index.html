@@ -1141,6 +1141,15 @@
       line-height: 1.5;
     }
 
+    /* Ayuda de una opción de Ajustes (SPEC 29): texto pequeño bajo el toggle,
+       alineado con la etiqueta, no con la casilla. */
+    .admin-hint {
+      margin: 2px 0 0 30px;
+      color: rgba(255, 255, 255, 0.52);
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
     .admin-warning {
       margin: 0;
       color: rgba(255, 190, 120, 0.95);
@@ -1687,13 +1696,28 @@
               </label>
             </section>
             <section class="admin-section">
+              <h2>Cartas</h2>
+              <label class="admin-toggle">
+                <input
+                  type="checkbox"
+                  :checked="reversedCards"
+                  @change="setReversedCards($event.target.checked)" />
+                <span>Barajar puede invertir</span>
+              </label>
+              <p class="admin-hint">
+                Activado: el próximo barajado reparte orientaciones al azar entre las
+                cartas ocultas. Desactivado: el próximo barajado las deja al derecho.
+                Las cartas ya colocadas no cambian.
+              </p>
+            </section>
+            <section class="admin-section">
               <h2>Almacenamiento</h2>
               <p v-if="storageAvailable" class="admin-note">Las preferencias se guardan en este navegador.</p>
               <p v-else class="admin-warning" role="alert">No se pudieron guardar las preferencias; los cambios duran solo esta sesión.</p>
             </section>
             <section class="admin-section">
               <h2>Restaurar</h2>
-              <p class="admin-note">Borra las preferencias guardadas, vuelve al mazo y la tirada por defecto, restaura la visibilidad por defecto de las franjas y las descripciones, y reinicia la partida.</p>
+              <p class="admin-note">Borra las preferencias guardadas, vuelve al mazo y la tirada por defecto, restaura la visibilidad por defecto de las franjas y las descripciones, desactiva las cartas invertidas y reinicia la partida.</p>
               <button
                 type="button"
                 class="admin-action danger"
@@ -3503,6 +3527,13 @@
           writeSettings({ showPositionDescription: value });
         };
 
+        // Cartas invertidas (SPEC 29): solo persiste la preferencia. No toca
+        // el mazo ni la tirada; la política se aplica al barajar.
+        const setReversedCards = (value) => {
+          reversedCards.value = value;
+          writeSettings({ reversedCards: value });
+        };
+
         // Restaurar valores por defecto (SPEC 15/20): confirma, borra la
         // clave, vuelve al mazo y la tirada por defecto, restaura la
         // visibilidad por defecto de franjas y descripciones, y reinicia mazo
@@ -3540,6 +3571,7 @@
           showSpreadStrip.value = true;
           showCardDescription.value = true;
           showPositionDescription.value = true;
+          reversedCards.value = false;
           selectedDeckId.value = deckDefinition.id;
           selectedSpreadId.value = spreadDefinition.id;
           deckIdInput.value = '';
@@ -4297,6 +4329,8 @@
           setShowSpreadStrip,
           setShowCardDescription,
           setShowPositionDescription,
+          reversedCards,
+          setReversedCards,
           restoreDefaults,
           storageAvailable,
           spreads,
