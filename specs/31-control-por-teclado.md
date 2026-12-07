@@ -13,6 +13,10 @@
 > `↑`/`↓` (`↑` siguiente, `↓` anterior), pinta un anillo ámbar en la posición
 > seleccionada y cede `Enter`/`Espacio` a los botones enfocados.
 
+> **Nota (SPEC 33):** `S` pasa a mostrar (idempotente) y `Esc` a ocultar; en la
+> tirada `Esc` cierra primero las descripciones visibles y solo después vuelve
+> al mazo. El tap del puntero y el fondo de la tirada siguen alternando.
+
 ## Por qué existe este spec
 
 Con SPEC 30 la app se maneja solo con puntero y sin atajos: `F` ya no existe y

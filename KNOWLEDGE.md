@@ -484,6 +484,12 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   de SPEC 24. `lastCommand` se añade a `debugLine`.
 - **Ayuda.** `keyboardHelp` invierte `KEYMAPS` y agrupa teclas por comando;
   `?`/`F1` abren «Ajustes». Los números y los atajos globales se listan a mano.
+- **Mostrar y ocultar (SPEC 33).** `S` llama a `showOverlays` y `Esc` a
+  `hideOverlays`, ambos idempotentes; el tap del puntero y el fondo de la
+  tirada siguen usando `toggleOverlays`. `Esc` cierra por capas:
+  administrador, descripciones visibles de la tirada y vuelta al mazo. En la
+  tirada «hay algo que ocultar» se decide por `spreadsOverlaysVisible` (textos
+  renderizados), no por `overlaysHidden`: sin selección no hay nada que cerrar.
 - **Límites.** No se persisten atajos, cursor ni ayuda; no hay navegación por
   `Tab`; las letras sueltas pueden chocar con extensiones del navegador.
 
@@ -660,3 +666,4 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-06 | SPEC 29: cartas invertidas opt-in; `reversed` por carta, barajado que resuelve solo las ocultas, render sin espejo, descripción inicial invertida y copia Markdown con referencia al derecho. |
 | 2026-12-07 | SPEC 31: control por teclado con `KEYMAPS`/`dispatch`, cursor de tirada sobre `selectedPosition`, barajado con `B`, copia con `Ctrl`/`Cmd`+`C`, ayuda en «Ajustes», reflejo del atajo y último comando en la franja de debug. |
 | 2026-12-07 | SPEC 32: `Enter`/`Espacio` voltean la cima; `↑`/`↓` invertidas (`↑` siguiente); anillo ámbar en la posición seleccionada, con variante para giradas; `Enter`/`Espacio` cedidos a los botones enfocados y `blur()` al ocultar una pantalla. |
+| 2026-12-07 | SPEC 33: `S` muestra (idempotente) y `Esc` oculta; `Esc` cierra por capas (admin, descripciones de la tirada, vuelta al mazo) y decide por `spreadsOverlaysVisible`, no por `overlaysHidden`. El tap sigue alternando. |
