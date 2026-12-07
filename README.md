@@ -58,7 +58,7 @@ Baraja de tarot virtual.
 - Información contextual
   - Un tap simple sobre el fondo vacío oculta o muestra de golpe las descripciones y la franja de tirada. La tecla `F` hace lo mismo, mostrando la franja y las descripciones posibles si aún no se revelaron.
   - Al seleccionar una posición, una zona superior muestra su número, nombre y descripción, aunque el hueco esté vacío o la carta esté boca abajo.
-  - La cabecera de cada zona muestra siempre la etiqueta de la variante actual (`Al derecho`, `Invertida`, `Datos`, `Lectura principal` o `Lectura alternativa`), también cuando solo hay una. Las flechas `‹` y `›` siguen apareciendo solo si hay más de una, con las etiquetas de la anterior y la siguiente.
+  - La cabecera de cada zona muestra siempre la etiqueta de la variante actual (`Al derecho`, `Invertida`, `Datos`, `Lectura principal` o `Lectura alternativa`), también cuando solo hay una. Las flechas `‹` y `›` siguen apareciendo solo si hay más de una, con las etiquetas de la anterior y la siguiente; en móvil esas etiquetas laterales se ocultan y quedan solo las flechas.
   - Si la posición seleccionada tiene una carta boca arriba, una zona inferior muestra su nombre y su significado; si la carta tiene varias lecturas, se recorren con el mismo control.
   - Sin selección no se muestra ninguna de las dos zonas.
   - Ambas zonas se pueden ocultar por separado desde el administrador.

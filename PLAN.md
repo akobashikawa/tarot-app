@@ -1078,3 +1078,8 @@ posición, incluso cuando solo hay una.
   `Lectura principal` y la carta boca arriba `Al derecho`, sin errores de
   JavaScript distintos de los CORS esperados.
 - La copia Markdown y la persistencia no se tocaron.
+
+### Ajuste posterior
+
+- [x] Ocultar en móvil (≤600 px) las etiquetas laterales de
+      anterior/siguiente; las flechas y la etiqueta actual permanecen.

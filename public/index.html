@@ -367,6 +367,14 @@
       text-overflow: ellipsis;
     }
 
+    /* En móvil las etiquetas laterales de anterior/siguiente no caben:
+       quedan solo las flechas y la etiqueta actual bajo el título */
+    @media (max-width: 600px) {
+      .description-variant-label {
+        display: none;
+      }
+    }
+
     .description-arrow {
       flex: none;
       width: 32px;

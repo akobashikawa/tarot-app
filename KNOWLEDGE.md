@@ -420,7 +420,9 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   - La etiqueta de la variante actual se muestra siempre bajo el título
     (`Al derecho`, `Invertida`, `Datos`, `Lectura principal` o
     `Lectura alternativa`), también cuando solo hay una (SPEC 28). Es solo
-    presentación: no se persiste ni cambia la copia Markdown.
+    presentación: no se persiste ni cambia la copia Markdown. En pantallas de
+    hasta 600 px se ocultan las etiquetas laterales de anterior/siguiente;
+    las flechas y la etiqueta actual permanecen.
   - El título superior es `N. NOMBRE`; el texto se interpola como plano y
     ambas zonas hacen scroll con `max-height` y `overflow-y: auto`.
   - **Modo enfoque (SPEC 23):** `overlaysHidden` es efímero y oculta con
