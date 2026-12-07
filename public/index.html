@@ -830,6 +830,14 @@
       user-select: none;
     }
 
+    /* Carta invertida (SPEC 29): la cara pre-rotada se compone con un giro en
+       el plano. El resultado es un giro puro de 180° (sin espejo), también en
+       las posiciones cruzadas; el dorso no se toca. */
+    .card.is-reversed .face,
+    .spreads-screen .slot .placed-card.is-reversed .face {
+      transform: rotateY(180deg) rotate(180deg);
+    }
+
     /* Botones de esquina de la pantalla de tiradas: «← Mazo» arriba a la
        izquierda (espejo del gesto que llega a esta pantalla) y el grupo
        «📋 Copiar» + «⚙ Admin» arriba a la derecha (SPEC 27) */
@@ -1261,6 +1269,7 @@
            desliza fuera (SPEC 14). En modo caras muestra su cara. -->
       <div
         class="card next-card"
+        :class="{ 'is-reversed': underCard?.reversed }"
         :style="{ transform: `rotateY(${underCard && underCard.faceUp ? 180 : 0}deg)` }">
         <div class="back">
           <img v-if="deckBackImage" :src="deckBackImage" class="card-image" alt="" @error="hideFailedImage" />
@@ -1280,7 +1289,7 @@
       <div
         ref="cardRef"
         class="card"
-        :class="{ 'dragging': isDragging, 'no-transition': noTransition }"
+        :class="{ 'dragging': isDragging, 'no-transition': noTransition, 'is-reversed': (isExiting ? outgoingCard : topCard)?.reversed }"
         :style="{ transform: `translate(${slideX}px, ${slideY}px) rotateY(${flipAngle}deg)` }"
         @transitionend="onTransitionEnd">
         <div class="back">
@@ -1346,7 +1355,7 @@
               v-if="position.card"
               class="mini-card"
               :class="{ 'face-up': position.card.faceUp }"
-              :style="{ transform: `rotate(${position.rotation}deg)` }">
+              :style="{ transform: `rotate(${position.rotation + (position.card.faceUp && position.card.reversed ? 180 : 0)}deg)` }">
               <img
                 v-if="position.card.faceUp && getCardImageUrl(position.card)"
                 :src="getCardImageUrl(position.card)"
@@ -1470,6 +1479,7 @@
               :style="{ transform: `rotate(${position.rotation}deg)` }">
               <div
                 class="placed-card"
+                :class="{ 'is-reversed': position.card.reversed }"
                 :style="{ transform: `rotateY(${position.card.faceUp ? 180 : 0}deg)` }">
                 <div class="back">
                   <img v-if="deckBackImage" :src="deckBackImage" class="card-image" alt="" @error="hideFailedImage" />
