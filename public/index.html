@@ -4131,6 +4131,42 @@
 
         // --- Entrada de teclado (SPEC 31) ---
 
+        // Cursor de la tirada: reutiliza selectedPosition (anillo
+        // .slot.selected con z-index 5 y descripcion superior). Los numeros y
+        // N/P solo mueven el cursor; Enter confirma.
+        const selectPosition = (position) => {
+          // Cancela la ventana del toque simple de ~300 ms: un tap a medias no
+          // debe reescribir la seleccion que acaba de fijar el teclado.
+          clearPendingTap();
+          selectedPosition.value = position;
+        };
+
+        // Mueve el cursor en orden de lectura con vuelta. Sin seleccion previa,
+        // empieza en la posicion activa (primer hueco). No hay navegacion
+        // espacial: las posiciones cruzadas comparten location (0, 0).
+        const moveSelection = (offset) => {
+          const positions = spread.value.positions;
+          if (positions.length === 0) return;
+          const currentIndex = selectedPosition.value
+            ? positions.indexOf(selectedPosition.value)
+            : -1;
+          if (currentIndex === -1) {
+            selectPosition(activePosition.value ?? positions[0]);
+            return;
+          }
+          selectPosition(positions[(currentIndex + offset + positions.length) % positions.length]);
+        };
+
+        // Enter/Espacio: mismo efecto que el doble toque. Coloca la cima si el
+        // hueco esta vacio, voltea si esta ocupado y deja la posicion al
+        // frente. El cursor se queda en la posicion.
+        const confirmSelection = () => {
+          const position = selectedPosition.value ?? activePosition.value;
+          if (!position) return;
+          applyDoubleTap(position);
+          selectPosition(position);
+        };
+
         // Mapa declarativo por pantalla. Se indexa por event.code (posicion
         // fisica de la tecla): la mnemónica es el teclado QWERTY de las
         // esquinas y los lados de la pantalla. Los comandos que aun no existen
@@ -4155,8 +4191,26 @@
             KeyS: 'toggleOverlays',         // el fondo vacío de la tirada
             KeyQ: 'openDeckScreen',
             KeyC: 'openAdminScreen',
+            KeyN: 'moveSelectionNext',
+            KeyP: 'moveSelectionPrevious',
+            ArrowRight: 'moveSelectionNext',
+            ArrowDown: 'moveSelectionNext',
+            ArrowLeft: 'moveSelectionPrevious',
+            ArrowUp: 'moveSelectionPrevious',
+            Enter: 'confirmSelection',
+            NumpadEnter: 'confirmSelection',
+            Space: 'confirmSelection',
           },
           admin: {},
+        };
+
+        // Numeros: seleccionan la posicion 1..10 (0 = decima). Teclado
+        // numerico incluido. Fuera de rango no hacen nada.
+        const DIGIT_INDEX = {
+          Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4,
+          Digit6: 5, Digit7: 6, Digit8: 7, Digit9: 8, Digit0: 9,
+          Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3, Numpad5: 4,
+          Numpad6: 5, Numpad7: 6, Numpad8: 7, Numpad9: 8, Numpad0: 9,
         };
 
         // Comandos: mismo punto de entrada para el teclado y para cualquier
@@ -4174,6 +4228,11 @@
           openAdminScreen:      { run: () => openAdmin(),     guarded: true,  queueable: false },
           toggleOverlays:       { run: toggleOverlays,        guarded: false, queueable: false },
           copyReading:          { run: copyReadingMarkdown,   guarded: false, queueable: false },
+          // Tirada
+          selectPosition:        { run: selectPosition,          guarded: false, queueable: false },
+          moveSelectionNext:     { run: () => moveSelection(1),  guarded: false, queueable: false },
+          moveSelectionPrevious: { run: () => moveSelection(-1), guarded: false, queueable: false },
+          confirmSelection:      { run: confirmSelection,        guarded: false, queueable: false },
         };
 
         // El mazo esta en una animacion bloqueante: salida, entrada, giro o
@@ -4222,6 +4281,18 @@
           const target = event.target;
           if (target && (target.isContentEditable ||
               ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+          // Numeros (solo en la tirada): seleccionan la posicion 1..10 sin
+          // colocar ni voltear. Fuera de rango no hacen nada.
+          if (activeScreen.value === 'spreads') {
+            const index = DIGIT_INDEX[event.code];
+            if (index !== undefined) {
+              const position = spread.value.positions[index];
+              if (!position) return;
+              event.preventDefault();
+              dispatch('selectPosition', position);
+              return;
+            }
+          }
           const id = KEYMAPS[activeScreen.value]?.[event.code];
           if (!id) return;
           // Todo comando de teclado cancela los toques pendientes de su
