@@ -1,6 +1,6 @@
 # SPEC 30 — Retirar el atajo `F` y unificar el toggle de overlays
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 14, SPEC 17, SPEC 23, SPEC 25
 > **Fecha:** 2026-12-07
 > **Objetivo:** Dejar el toggle de overlays con un único comando, accionado por el tap de cada pantalla, y retirar la tecla `F` antes de añadir el control por teclado (SPEC 31).
@@ -145,26 +145,26 @@ Estados resultantes:
 
 ## Criterios de aceptación
 
-- [ ] `F` no hace nada en el mazo, la tirada ni el administrador.
-- [ ] No queda ningún listener global de `keydown` (los `@keydown.enter` de
+- [x] `F` no hace nada en el mazo, la tirada ni el administrador.
+- [x] No queda ningún listener global de `keydown` (los `@keydown.enter` de
       los campos del administrador no cuentan).
-- [ ] Al arrancar, la franja del mazo y las descripciones siguen ocultas.
-- [ ] Un tap simple en el puntero las muestra; otro las oculta.
-- [ ] Con la cima boca abajo, el tap muestra la franja y no una descripción
+- [x] Al arrancar, la franja del mazo y las descripciones siguen ocultas.
+- [x] Un tap simple en el puntero las muestra; otro las oculta.
+- [x] Con la cima boca abajo, el tap muestra la franja y no una descripción
       vacía.
-- [ ] Ocultar desde la tirada y volver al mazo: el tap recupera la visibilidad.
-- [ ] Ocultar en el mazo y pasar a la tirada: las descripciones siguen ocultas.
-- [ ] El doble toque en el puntero sigue volteando la cima (~300 ms).
-- [ ] El doble toque sobre la franja visible sigue abriendo la tirada.
-- [ ] `spreadStripRevealed` no vuelve a `false` en la sesión; recargar lo
+- [x] Ocultar desde la tirada y volver al mazo: el tap recupera la visibilidad.
+- [x] Ocultar en el mazo y pasar a la tirada: las descripciones siguen ocultas.
+- [x] El doble toque en el puntero sigue volteando la cima (~300 ms).
+- [x] El doble toque sobre la franja visible sigue abriendo la tirada.
+- [x] `spreadStripRevealed` no vuelve a `false` en la sesión; recargar lo
       reinicia.
-- [ ] `overlayStatus` anuncia desde el tap del puntero.
-- [ ] «Franja de tirada» desmarcada sigue impidiendo la franja.
-- [ ] `restartGame` no reinicia los overlays.
-- [ ] HTTP y `file://` arrancan sin errores de JavaScript.
-- [ ] `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, `PLAN.md`, SPEC 23 y SPEC 25
+- [x] `overlayStatus` anuncia desde el tap del puntero.
+- [x] «Franja de tirada» desmarcada sigue impidiendo la franja.
+- [x] `restartGame` no reinicia los overlays.
+- [x] HTTP y `file://` arrancan sin errores de JavaScript.
+- [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, `PLAN.md`, SPEC 23 y SPEC 25
       describen el toggle único y la retirada de `F`.
-- [ ] `tarot:settings:v1`, los contratos JSON y `specs/.spec-config.yml` no
+- [x] `tarot:settings:v1`, los contratos JSON y `specs/.spec-config.yml` no
       cambian.
 
 ## Decisiones
