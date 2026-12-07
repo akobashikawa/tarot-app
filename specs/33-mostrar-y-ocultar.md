@@ -43,7 +43,7 @@ interruptores: el táctil no tiene `Esc` y no conviene cambiarlo.
 - Cambiar el tap del puntero, el tap en el fondo, el modo enfoque o sus
   preferencias (SPEC 23, 25).
 - Cambiar el contenido o el aspecto de la franja y de las descripciones.
-- El barajado sostenido con su feedback (SPEC 34).
+- El barajado sostenido con su feedback (SPEC 36).
 - Persistir el estado de los overlays o la selección.
 - Reasignar teclas, desactivar atajos o navegar por `Tab`.
 - Cambiar `tarot:settings:v1`, los contratos JSON o `specs/.spec-config.yml`.
@@ -177,7 +177,7 @@ desde `Esc`, como `closeAdmin`.
   apagados ni textos sin carta.
 - **No:** tocar el modo enfoque, la franja o las descripciones.
 - **No:** persistir el estado ni reasignar teclas.
-- **No:** el barajado sostenido (SPEC 34).
+- **No:** el barajado sostenido (SPEC 36).
 
 ## Riesgos
 
@@ -192,7 +192,7 @@ desde `Esc`, como `closeAdmin`.
 
 ## Lo que **no** está en este spec
 
-- El barajado sostenido y su feedback (SPEC 34).
+- El barajado sostenido y su feedback (SPEC 36).
 - El modo enfoque, sus preferencias y el tap del puntero (SPEC 23, 25).
 - El contenido, el ciclo y el aspecto de las descripciones (SPEC 17, 22).
 - El resto del teclado (SPEC 31, 32).

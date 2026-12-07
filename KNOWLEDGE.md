@@ -192,7 +192,7 @@ normaliza: solo se comprueba la forma.
   copia al colocar y se copia el array al reiniciar; `reversed` vive en las
   copias.
 - El giro del mazo no toca las cartas colocadas. El restablecimiento (esquina
-  superior derecha) reinicia el mazo/tirada actuales y limpia el historial;
+  inferior izquierda) reinicia el mazo/tirada actuales y limpia el historial;
   conserva mazo/tirada activos y preferencias.
 - Un mazo puede tener menos cartas que posiciones: los huecos restantes
   quedan vacíos y colocar con el mazo agotado no hace nada.
@@ -237,9 +237,9 @@ Hay **dos instancias de Interact.js** que comparten las mismas opciones
 | arriba | La cima se coloca en la primera posición vacía con su orientación y sale del mazo. |
 | abajo | Devuelve la última carta colocada al tope (LIFO), con su orientación; la posición queda vacía. |
 | esquina superior izquierda | Abre la pantalla de tiradas. |
-| esquina superior derecha | Restablece el mazo y la tirada actuales; confirma si hay estado. |
-| esquina inferior izquierda | Gira el mazo: invierte el orden y voltea cada carta. |
-| esquina inferior derecha | Abre el administrador. |
+| esquina superior derecha | Abre el administrador. |
+| esquina inferior derecha | Gira el mazo: invierte el orden y voltea cada carta. |
+| esquina inferior izquierda | Restablece el mazo y la tirada actuales; confirma si hay estado. |
 
 Nota de implementación: el gesto abajo comparte el manejador del puntero y la
 carta; el retorno se alcanza desde cualquiera de los dos. Si se quiere
@@ -253,7 +253,8 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 - `slideX/slideY`: izquierda y arriba acompañan al puntero por el eje
   correspondiente; derecha no mueve la cima; en una esquina valen 0. El gesto
   abajo mueve el **stack entero** con `stackTransform` (translateY) sin tocar
-  la cima; el giro inferior izquierdo desplaza el stack y luego lo rota.
+  la cima; la esquina del comando de volteo (inferior derecha) desplaza el
+  stack y luego lo rota.
 - `flipAngle`: 0/180 según `card.faceUp`; en la salida usa
   `outgoingCard.faceUp`. El gesto abajo ya no interpola.
 - Izquierda/arriba: `startExit` captura `outgoingCard` (su `faceUp` ya está en
@@ -455,15 +456,19 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 
 ## 10. Teclado
 
-- **Mapa (`KEYMAPS`, SPEC 31/32).** Tabla declarativa por pantalla indexada
+- **Mapa (`KEYMAPS`, SPEC 31/32/34).** Tabla declarativa por pantalla indexada
   por `event.code` (posición física, QWERTY): mazo `Q/W/E/A/S/D/Z/X/C`,
-  flechas, `Enter`/`Espacio` (voltear) y `B`; tirada `S`, `Q`, `C`, `N`/`P`,
+  flechas, `Enter`/`Espacio` (voltear) y `B`; tirada `S`, `Q`, `E`, `N`/`P`,
   flechas, `Enter`/`NumpadEnter`/`Espacio` y números `1`–`9`/`0`. El
-  administrador no tiene atajos propios.
-- **Despacho.** `dispatch(id, payload)` es el punto único. `commands` declara
-  `guarded` (exige `!isDeckBusy`) y `queueable`. Si el mazo anima, el último
-  comando encolable se guarda en `queuedIntent` y se ejecuta en el `watch` de
-  `isDeckBusy`; los destructivos se descartan. `restartGame` vacía la ranura.
+  administrador no tiene atajos propios. Las ocho teclas de zona no se
+  declaran a mano: `KEY_GRID` (tecla→zona) y `ZONE_COMMANDS` (zona→comando)
+  generan `DECK_KEYMAP` y `KEY_FEEDBACK`; el gesto y la tecla comparten comando.
+- **Despacho.** `dispatch(id, payload, { flash })` es el punto único; los
+  gestos de la pantalla del mazo también pasan por él con `flash: false`.
+  `commands` declara `guarded` (exige `!isDeckBusy`) y `queueable`. Si el mazo
+  anima, el último comando encolable se guarda en `queuedIntent` y se ejecuta
+  en el `watch` de `isDeckBusy`; los destructivos se descartan. `restartGame`
+  vacía la ranura.
 - **Entrada.** `onKeyDown` ignora `defaultPrevented`, `repeat`, `isComposing`,
   modificadores y campos editables; `Esc` actúa antes del filtro de campos.
   Solo llama a `preventDefault` cuando resuelve un comando. `Ctrl`/`Cmd`+`C`
@@ -481,7 +486,10 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   se guarda en `shuffleTimer`, que `restartGame` cancela.
 - **Feedback.** `flashCorner`/`flashSide` (180 ms) se suman a
   `litCorner`/`litSide` en `activeCorner`/`activeSide`; la capa sigue siendo la
-  de SPEC 24. `lastCommand` se añade a `debugLine`.
+  de SPEC 24. `flashFeedback` decide el destino por pantalla: zonas solo en el
+  mazo y, en la tirada, el botón del comando si existe (`E` enciende
+  `.admin-button` con `COMMAND_BUTTONS` y `FLASH_MS`). `lastCommand` se añade a
+  `debugLine` y ahora también registra los gestos.
 - **Ayuda.** `keyboardHelp` invierte `KEYMAPS` y agrupa teclas por comando;
   `?`/`F1` abren «Ajustes». Los números y los atajos globales se listan a mano.
 - **Mostrar y ocultar (SPEC 33).** `S` llama a `showOverlays` y `Esc` a
@@ -615,8 +623,8 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   Solo existe el fixture `onboarding` (una carta y una posición) como respaldo
   offline y recurso de aprendizaje.
 - **Acciones de las esquinas:** superior izquierda abre la tirada; superior
-  derecha restablece mazo y tirada; inferior izquierda gira el mazo; inferior
-  derecha abre el administrador.
+  derecha abre el administrador; inferior derecha gira el mazo; inferior
+  izquierda restablece mazo y tirada.
 - **Información contextual:** SPEC 17 implementa la zona inferior de carta y
   la superior de posición. Queda pendiente mostrar la descripción del mazo
   cuando la carta está boca abajo, y editar descripciones desde el
@@ -667,3 +675,4 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-07 | SPEC 31: control por teclado con `KEYMAPS`/`dispatch`, cursor de tirada sobre `selectedPosition`, barajado con `B`, copia con `Ctrl`/`Cmd`+`C`, ayuda en «Ajustes», reflejo del atajo y último comando en la franja de debug. |
 | 2026-12-07 | SPEC 32: `Enter`/`Espacio` voltean la cima; `↑`/`↓` invertidas (`↑` siguiente); anillo ámbar en la posición seleccionada, con variante para giradas; `Enter`/`Espacio` cedidos a los botones enfocados y `blur()` al ocultar una pantalla. |
 | 2026-12-07 | SPEC 33: `S` muestra (idempotente) y `Esc` oculta; `Esc` cierra por capas (admin, descripciones de la tirada, vuelta al mazo) y decide por `spreadsOverlaysVisible`, no por `overlaysHidden`. El tap sigue alternando. |
+| 2026-12-07 | SPEC 34: `ZONE_COMMANDS`/`KEY_GRID` como fuente única; admin arriba derecha, volteo abajo derecha y reset abajo izquierda; `E` admin en ambas pantallas, `C` voltea y `Z` restablece solo en el mazo; feedback de zonas solo en el mazo y destello del botón «⚙ Admin» en la tirada; los gestos pasan por `dispatch` con `flash: false`. |

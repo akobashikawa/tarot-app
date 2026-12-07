@@ -67,8 +67,8 @@
 
     /* Giro del mazo (SPEC 26): rotateY de página con intercambio en el canto.
        La transición solo existe mientras se gira; el desplazamiento del
-       preview inferior izquierdo sigue al puntero sin transición. Al soltar
-       un gesto, .settling devuelve el stack a su sitio con suavidad. */
+       preview de la esquina del volteo sigue al puntero sin transición. Al
+       soltar un gesto, .settling devuelve el stack a su sitio con suavidad. */
     .stack.turning {
       transition: transform 0.2s ease;
     }
@@ -632,8 +632,8 @@
        dirección durante el arrastre (cuarto de disco en cada esquina,
        semicírculo a la mitad de cada lado de la pantalla). Se enciende el
        de la dirección hacia la que se dirige el arrastre, pasado el umbral
-       del eje mayor; solo iluminación (vista previa): las acciones de
-       esquina van en spec propio */
+       del eje mayor; solo iluminación: la acción de cada zona vive en
+       ZONE_COMMANDS (SPEC 34) */
     .corner-zone,
     .semicircle {
       position: fixed;
@@ -903,6 +903,15 @@
     .spreads-screen .copy-button:not(:disabled):hover,
     .admin-screen .back-button:hover {
       background: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Destello breve del botón «⚙ Admin» al pulsar E en la pantalla de tiradas
+       (SPEC 34): allí no hay cuadrantes que iluminar, así que el feedback del
+       comando es su propio botón. Se ve durante el fundido de la pantalla. */
+    .spreads-screen .admin-button.flash {
+      background: rgba(255, 255, 255, 0.3);
+      border-color: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
     }
 
     /* Sin cartas no hay lectura que copiar */
@@ -1451,8 +1460,8 @@
     <div class="gesture-feedback-layer" aria-hidden="true">
       <!-- Cuadrantes de esquina: se enciende el de la esquina hacia la que
            se dirige el arrastre, pasado el umbral del eje mayor. Solo
-           iluminación (vista previa): las acciones de esquina van en spec
-           propio. -->
+           iluminación: la acción de cada zona vive en ZONE_COMMANDS
+           (SPEC 34). -->
       <div class="corner-zone top-left" :class="{ 'lit': activeCorner === 'top-left' }"></div>
       <div class="corner-zone top-right" :class="{ 'lit': activeCorner === 'top-right' }"></div>
       <div class="corner-zone bottom-left" :class="{ 'lit': activeCorner === 'bottom-left' }"></div>
@@ -1510,7 +1519,10 @@
             @click="copyReadingMarkdown">
             {{ copyStatus || '📋 Copiar' }}
           </button>
-          <button class="admin-button" @click="openAdmin('spreads')">⚙ Admin</button>
+          <button
+            class="admin-button"
+            :class="{ flash: buttonFlash === 'openAdminScreen' }"
+            @click="openAdmin('spreads')">⚙ Admin</button>
         </div>
         <span class="sr-only" role="status" aria-live="polite">{{ copyStatus }}</span>
         <!-- Lienzo de la tirada: la ubicación de la tirada es absoluta
@@ -4107,9 +4119,54 @@
           return (gesture && gesture.kind === 'corner' && gesture.strength >= 1) ? gesture.corner : null;
         });
 
-        // Reflejo del atajo de teclado (SPEC 31): ilumina durante ~180 ms la
-        // misma esquina o lado que su gesto. Es efimero y solo visual (la capa
-        // es aria-hidden). Si hay un gesto en curso, manda el gesto.
+        // Mapa de zonas (SPEC 34): única fuente de verdad de lo que hace cada
+        // esquina y cada lado. El teclado y el gesto se derivan de aquí.
+        const ZONE_COMMANDS = {
+          'top-left':     'openSpreadsScreen',
+          'top-right':    'openAdminScreen',
+          'bottom-right': 'turnDeck',
+          'bottom-left':  'resetDeckAndSpread',
+          top:            'placeTopCard',
+          left:           'advanceDeck',
+          right:          'bringBottomToTop',
+          bottom:         'recallLastPlacedCard',
+        };
+
+        // Tecla = posición física: la rejilla QWERTY (Q W E / A S D / Z X C)
+        // es la rejilla de zonas de la pantalla. KeyS no es zona: muestra
+        // franjas y descripciones.
+        const KEY_GRID = {
+          KeyQ: { kind: 'corner', zone: 'top-left' },
+          KeyW: { kind: 'side',   zone: 'top' },
+          KeyE: { kind: 'corner', zone: 'top-right' },
+          KeyA: { kind: 'side',   zone: 'left' },
+          KeyD: { kind: 'side',   zone: 'right' },
+          KeyZ: { kind: 'corner', zone: 'bottom-left' },
+          KeyX: { kind: 'side',   zone: 'bottom' },
+          KeyC: { kind: 'corner', zone: 'bottom-right' },
+        };
+
+        // Teclas de zona derivadas: el mapa de la pantalla del mazo y el
+        // reflejo visual (comando -> zona) no se declaran por separado.
+        const DECK_KEYMAP = Object.fromEntries(
+          Object.entries(KEY_GRID).map(([code, z]) => [code, ZONE_COMMANDS[z.zone]]));
+        const KEY_FEEDBACK = Object.fromEntries(
+          Object.entries(KEY_GRID).map(([code, z]) => [ZONE_COMMANDS[z.zone], z]));
+
+        // Zona resuelta de un gesto (esquina o lado) y su comando
+        const gestureZone = (g) => !g ? null : g.kind === 'corner' ? g.corner : g.side;
+        const gestureCommand = (g) => {
+          const zone = gestureZone(g);
+          return zone ? ZONE_COMMANDS[zone] ?? null : null;
+        };
+
+        // Reflejo del atajo de teclado (SPEC 31/34): ilumina durante ~180 ms
+        // la misma zona que su gesto, solo en la pantalla del mazo (allí viven
+        // las esquinas). En la tirada no hay zonas: si el comando tiene botón,
+        // se enciende el botón. Es efímero y solo visual (la capa es
+        // aria-hidden). Si hay un gesto en curso, manda el gesto.
+        const FLASH_MS = 180;
+        const COMMAND_BUTTONS = { openAdminScreen: 'admin-button' };
         const flashCorner = ref(null);
         const flashSide = ref(null);
         let flashTimer = null;
@@ -4123,27 +4180,31 @@
           flashTimer = setTimeout(() => {
             flashCorner.value = null;
             flashSide.value = null;
-          }, 180);
-        };
-        // Comando del teclado -> zona iluminada (la misma que su gesto).
-        const KEY_FEEDBACK = {
-          openSpreadsScreen: { kind: 'corner', zone: 'top-left' },
-          resetDeckAndSpread: { kind: 'corner', zone: 'top-right' },
-          openAdminScreen: { kind: 'corner', zone: 'bottom-right' },
-          turnDeck: { kind: 'corner', zone: 'bottom-left' },
-          placeTopCard: { kind: 'side', zone: 'top' },
-          advanceDeck: { kind: 'side', zone: 'left' },
-          bringBottomToTop: { kind: 'side', zone: 'right' },
-          recallLastPlacedCard: { kind: 'side', zone: 'bottom' },
+          }, FLASH_MS);
         };
 
-        // Transform del stack (SPEC 26): el gesto inferior izquierdo lo
-        // desplaza con el puntero sin voltear ni descubrir la siguiente;
-        // durante el giro rota en Y alrededor del canto.
+        // Destello del botón que representa al comando cuando la pantalla no
+        // tiene zonas (SPEC 34): en la tirada, `E` enciende «⚙ Admin» antes de
+        // que el administrador termine de entrar.
+        const buttonFlash = ref(null);
+        let buttonTimer = null;
+        const flashButton = (id) => {
+          buttonFlash.value = id;
+          clearTimeout(buttonTimer);
+          buttonTimer = setTimeout(() => { buttonFlash.value = null; }, FLASH_MS);
+        };
+        const flashFeedback = (id) => {
+          if (activeScreen.value === 'deck') flashZone(KEY_FEEDBACK[id]);
+          else if (activeScreen.value === 'spreads' && COMMAND_BUTTONS[id]) flashButton(id);
+        };
+
+        // Transform del stack (SPEC 26/34): la esquina del comando de volteo
+        // desplaza el mazo con el puntero sin voltear ni descubrir la
+        // siguiente; durante el giro rota en Y alrededor del canto.
         const stackTransform = computed(() => {
           if (isTurningDeck.value) return `rotateY(${turnAngle.value}deg)`;
           const gesture = direction.value;
-          if (gesture && gesture.kind === 'corner' && gesture.corner === 'bottom-left') {
+          if (gesture && gestureCommand(gesture) === 'turnDeck') {
             return `translate(${pointerX.value * 0.25}px, ${pointerY.value * 0.25}px)`;
           }
           if (gesture && gesture.kind === 'cardinal' && gesture.side === 'bottom') {
@@ -4355,19 +4416,12 @@
 
         // Mapa declarativo por pantalla. Se indexa por event.code (posicion
         // fisica de la tecla): la mnemónica es el teclado QWERTY de las
-        // esquinas y los lados de la pantalla. Los comandos que aun no existen
-        // se ignoran en dispatch, asi el mapa crece por pasos.
+        // esquinas y los lados de la pantalla. Las teclas de zona se derivan
+        // de ZONE_COMMANDS + KEY_GRID (SPEC 34); el resto se declara aqui.
         const KEYMAPS = {
           deck: {
-            KeyQ: 'openSpreadsScreen',      // esquina superior izquierda
-            KeyW: 'placeTopCard',           // lado superior
-            KeyE: 'resetDeckAndSpread',     // esquina superior derecha
-            KeyA: 'advanceDeck',            // lado izquierdo
+            ...DECK_KEYMAP,                 // Q W E A D Z X C: zonas de la tabla
             KeyS: 'showOverlays',           // mostrar franjas y descripciones
-            KeyD: 'bringBottomToTop',       // lado derecho
-            KeyZ: 'turnDeck',               // esquina inferior izquierda
-            KeyX: 'recallLastPlacedCard',   // lado inferior
-            KeyC: 'openAdminScreen',        // esquina inferior derecha
             KeyB: 'shuffleDeck',            // barajar
             Enter: 'flipTopCard',           // voltear la cima
             NumpadEnter: 'flipTopCard',
@@ -4380,7 +4434,7 @@
           spreads: {
             KeyS: 'showOverlays',           // mostrar descripciones
             KeyQ: 'openDeckScreen',
-            KeyC: 'openAdminScreen',
+            KeyE: 'openAdminScreen',
             KeyN: 'moveSelectionNext',
             KeyP: 'moveSelectionPrevious',
             ArrowRight: 'moveSelectionNext',
@@ -4484,8 +4538,9 @@
 
         // Punto unico de entrada: si el comando esta guardado y el mazo esta
         // ocupado, se descarta o se encola (el ultimo gana); los desconocidos
-        // se ignoran.
-        const dispatch = (id, payload) => {
+        // se ignoran. `flash` permite desactivar el reflejo de zona cuando el
+        // comando viene de un gesto (la zona ya esta encendida).
+        const dispatch = (id, payload, { flash = true } = {}) => {
           const command = commands[id];
           if (!command) return;
           if (command.guarded && isDeckBusy.value) {
@@ -4493,9 +4548,10 @@
             return;
           }
           lastCommand.value = id;
-          // El reflejo de la zona solo aparece si el comando llega a ejecutarse
-          // (no cuando se descarta por estar el mazo animando).
-          flashZone(KEY_FEEDBACK[id]);
+          // El reflejo solo aparece si el comando llega a ejecutarse (no cuando
+          // se descarta por estar el mazo animando) y depende de la pantalla:
+          // zona en el mazo, botón en la tirada (SPEC 34).
+          if (flash) flashFeedback(id);
           command.run(payload);
         };
 
@@ -4687,12 +4743,6 @@
                 // barajado: mientras barajando, direction es null y no se
                 // completa ningún gesto de carta
                 const gesture = direction.value;
-                const side = (gesture && gesture.kind === 'cardinal' && gesture.strength >= 1) ? gesture.side : null;
-                // Esquina con su cuadrante encendido al soltar (SPEC 06/15):
-                // superior izquierda abre la pantalla de tiradas; inferior
-                // derecha abre el administrador general; las otras dos
-                // siguen sin acción (solo iluminación)
-                const corner = (gesture && gesture.kind === 'corner' && gesture.strength >= 1) ? gesture.corner : null;
 
                 // Modo barajado: el ciclo en vivo termina al soltar. Primero
                 // se resuelve la orientación de las cartas ocultas y después
@@ -4713,30 +4763,13 @@
                   pointerY.value = 0;
                   return;
                 }
-                // Gesto de esquina superior izquierda (SPEC 06): se pasa a
-                // la pantalla de tiradas al soltar con el cuadrante
-                // encendido; la cima queda neutra (hacia esquina no se
-                // completa ningún gesto de carta) y el puntero regresa al
-                // centro como siempre
-                if (corner === 'top-left') {
-                  activeScreen.value = 'spreads';
-                } else if (corner === 'top-right') {
-                  resetGame();
-                } else if (corner === 'bottom-right') {
-                  openAdmin();
-                } else if (corner === 'bottom-left') {
-                  turnDeck();
-                }
-                // Las acciones de lado viven en funciones de dominio (SPEC 31);
-                // aqui solo se resuelve que gesto las dispara.
-                if (side === 'top') {
-                  placeTopCard();
-                } else if (side === 'left') {
-                  advanceDeckAnimated();
-                } else if (side === 'right') {
-                  bringBottomAnimated();
-                } else if (side === 'bottom') {
-                  recallLastPlaced();
+                // El gesto se resuelve con la tabla de zonas (SPEC 34): gesto y
+                // teclado comparten comando y no hay cadena de condiciones. Sin
+                // destello de tecla: la esquina o el lado ya están encendidos
+                // mientras se arrastra.
+                if (gesture && gesture.strength >= 1) {
+                  const commandId = gestureCommand(gesture);
+                  if (commandId) dispatch(commandId, undefined, { flash: false });
                 }
                 // En cualquier caso, el puntero vuelve a su posición de
                 // reposo, el origen de coordenadas (0, 0).
@@ -4842,6 +4875,7 @@
           litCorner,
           activeSide,
           activeCorner,
+          buttonFlash,
           keyboardHelp,
           flipAngle,
           slideX,

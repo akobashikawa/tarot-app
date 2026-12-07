@@ -39,7 +39,7 @@ El barajado sostenido con `B` y su feedback visual quedan para su propia spec.
 
 **Fuera de alcance:**
 
-- Barajar sosteniendo `B`, el anillo girando y su feedback (SPEC 33).
+- Barajar sosteniendo `B`, el anillo girando y su feedback (SPEC 36).
 - Cambiar el doble toque, el arrastre, el barajado o el giro del mazo.
 - Otras teclas nuevas, reasignación o desactivación de atajos.
 - Navegación por `Tab`, `tabindex` o roles.
@@ -177,7 +177,7 @@ No hay estado nuevo: el anillo es CSS sobre el `.selected` que ya existe.
 - **Sí:** respetar los botones enfocados; el teclado no debe apropiarse de
   `Enter`/`Espacio` cuando el navegador ya tiene un destino.
 - **No:** tocar el doble toque, el barajado o el giro.
-- **No:** barajar sosteniendo `B` (SPEC 33).
+- **No:** barajar sosteniendo `B` (SPEC 36).
 - **No:** persistir la selección ni reasignar teclas.
 
 ## Riesgos
@@ -193,7 +193,7 @@ No hay estado nuevo: el anillo es CSS sobre el `.selected` que ya existe.
 
 ## Lo que **no** está en este spec
 
-- El barajado por teclado sostenido y su feedback (SPEC 33).
+- El barajado por teclado sostenido y su feedback (SPEC 36).
 - El mapa de gestos, el doble toque y el barajado (SPEC 05, 14, 26).
 - Otras teclas, reasignación o desactivación de atajos.
 - Navegación por foco y accesibilidad completa.
