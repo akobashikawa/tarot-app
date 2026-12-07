@@ -2132,6 +2132,7 @@
       showSpreadStrip: true,
       showCardDescription: true,
       showPositionDescription: true,
+      reversedCards: false, // SPEC 29: por defecto, todas al derecho
     };
 
     // Definición de una tirada por id; si el id no existe, la inicial
@@ -2339,6 +2340,9 @@
           if (typeof parsed.showPositionDescription === 'boolean') {
             settings.showPositionDescription = parsed.showPositionDescription;
           }
+          if (typeof parsed.reversedCards === 'boolean') {
+            settings.reversedCards = parsed.reversedCards;
+          }
           return settings;
         };
 
@@ -2417,12 +2421,24 @@
         const pointerOffsetX = computed(() => dragSource.value === 'pointer' ? pointerX.value : 0);
         const pointerOffsetY = computed(() => dragSource.value === 'pointer' ? pointerY.value : 0);
 
+        // Orientación de una carta (SPEC 26/29): dorso, al derecho o invertida.
+        // `reversed` es independiente de `faceUp` y solo se ve con la cara.
+        const isReversed = (card) => card?.reversed === true;
+        const orientationOf = (card) =>
+          !card?.faceUp ? 'back' : isReversed(card) ? 'reversed' : 'upright';
+
         // Mazo en juego: copia de las cartas del mazo activo con su orientación
-        // de ejecución (SPEC 26). La cima es deck[0]; avanzar mueve la cima al
-        // fondo (ciclo infinito). Barajar reordena esta copia y conserva la
-        // orientación de cada carta; nunca toca la definición de currentDeck
+        // de ejecución (SPEC 26/29). La cima es deck[0]; avanzar mueve la cima
+        // al fondo (ciclo infinito). Barajar reordena esta copia y conserva
+        // `faceUp`; la inversión se resuelve aparte al barajar. Nunca toca la
+        // definición de currentDeck
         const buildDeck = (deckDefinition) =>
-          (deckDefinition?.cards ?? []).map((card, index) => ({ ...card, faceUp: false, deckIndex: index }));
+          (deckDefinition?.cards ?? []).map((card, index) => ({
+            ...card,
+            faceUp: false,
+            reversed: false,
+            deckIndex: index,
+          }));
         const deck = ref(buildDeck(currentDeck.value));
         // Carta en la cima del mazo (objeto carta); null con el mazo vacío
         const topCard = computed(() => deck.value[0] ?? null);
@@ -2440,6 +2456,9 @@
         const bringBottomToTop = () => {
           if (deck.value.length) deck.value.unshift(deck.value.pop());
         };
+        // El giro de página alterna `faceUp` pero conserva `reversed`: es un
+        // giro sobre el eje vertical y no cambia la verticalidad de la cara
+        // (SPEC 26/29).
         const turnDeckOver = () => {
           deck.value.reverse();
           deck.value.forEach((card) => { card.faceUp = !card.faceUp; });
@@ -2474,6 +2493,19 @@
         const showSpreadStrip = ref(initialSettings.showSpreadStrip);
         const showCardDescription = ref(initialSettings.showCardDescription);
         const showPositionDescription = ref(initialSettings.showPositionDescription);
+        // Cartas invertidas (SPEC 29): preferencia del próximo barajado.
+        // Apagada por defecto; no transforma cartas por sí sola.
+        const reversedCards = ref(initialSettings.reversedCards);
+        const drawReversed = () => Math.random() < 0.5;
+        // Resuelve la orientación de las cartas ocultas del mazo. Las que ya
+        // están boca arriba conservan su orientación visible, como en un mazo
+        // físico; la tirada no se toca porque no forma parte de `cards`.
+        const applyDeckOrientation = (cards) => {
+          for (const card of cards) {
+            if (card.faceUp) continue;
+            card.reversed = reversedCards.value ? drawReversed() : false;
+          }
+        };
         // Modo enfoque (SPEC 23): oculta de golpe la franja de tirada y las
         // descripciones sin tocar las preferencias. Efímero, no se persiste.
         const overlaysHidden = ref(false);
@@ -4093,14 +4125,15 @@
                 // siguen sin acción (solo iluminación)
                 const corner = (gesture && gesture.kind === 'corner' && gesture.strength >= 1) ? gesture.corner : null;
 
-                // Modo barajado: el ciclo en vivo termina al soltar y se
-                // aplica el barajado real (Fisher-Yates) al mazo restante
-                // (la cima actual incluida); cada carta conserva su
-                // orientación (SPEC 26)
+                // Modo barajado: el ciclo en vivo termina al soltar. Primero
+                // se resuelve la orientación de las cartas ocultas y después
+                // se barajan las posiciones (SPEC 29/26), como en un mazo
+                // físico; las cartas boca arriba no se tocan.
                 if (isShuffling.value) {
                   clearInterval(shuffleInterval);
                   isShuffling.value = false;
-                  shuffle(deck.value); // el orden real del mazo restante
+                  applyDeckOrientation(deck.value);
+                  shuffle(deck.value);
                 }
 
                 // Mientras la cima sale, la carta del fondo entra o el mazo
