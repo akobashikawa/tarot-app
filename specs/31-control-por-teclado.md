@@ -1,6 +1,6 @@
 # SPEC 31 — Control por teclado
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 06, SPEC 07, SPEC 14, SPEC 15, SPEC 16, SPEC 17, SPEC 22, SPEC 23, SPEC 24, SPEC 25, SPEC 26, SPEC 27, SPEC 29, SPEC 30
 > **Fecha:** 2026-12-07
 > **Objetivo:** Operar el mazo y la tirada con el teclado mediante una capa de comandos compartida con los gestos, con `S` como el tap de overlays y un cursor de posición en la tirada.
@@ -339,43 +339,43 @@ no comerse el scroll del navegador fuera de la app.
 
 ## Criterios de aceptación
 
-- [ ] `Q`, `W`, `E`, `A`, `S`, `D`, `Z`, `X`, `C` y `B` en el mazo producen
+- [x] `Q`, `W`, `E`, `A`, `S`, `D`, `Z`, `X`, `C` y `B` en el mazo producen
       exactamente el efecto de su gesto o acción equivalente.
-- [ ] Las flechas en el mazo equivalen a `W`, `A`, `D` y `X`.
-- [ ] Mantener una tecla no repite la acción (`event.repeat` ignorado).
-- [ ] `Ctrl`, `Cmd` y `Alt` no disparan atajos; `Ctrl+W` no cierra nada desde
+- [x] Las flechas en el mazo equivalen a `W`, `A`, `D` y `X`.
+- [x] Mantener una tecla no repite la acción (`event.repeat` ignorado).
+- [x] `Ctrl`, `Cmd` y `Alt` no disparan atajos; `Ctrl+W` no cierra nada desde
       la app y `Alt+S` no abre menús.
-- [ ] Escribir en los campos del administrador no dispara atajos, y `Esc`
+- [x] Escribir en los campos del administrador no dispara atajos, y `Esc`
       cierra el administrador.
-- [ ] `S` alterna los overlays en el mazo y en la tirada; al arrancar los
+- [x] `S` alterna los overlays en el mazo y en la tirada; al arrancar los
       muestra por primera vez.
-- [ ] El tap del puntero del mazo y `S` dejan el mismo estado (el toggle único
+- [x] El tap del puntero del mazo y `S` dejan el mismo estado (el toggle único
       de SPEC 30).
-- [ ] `B` baraja con ciclo visual, aplica `applyDeckOrientation` y `shuffle`,
+- [x] `B` baraja con ciclo visual, aplica `applyDeckOrientation` y `shuffle`,
       y respeta «Barajar puede invertir».
-- [ ] Los números `1`–`9` y `0` seleccionan posiciones 1–10 sin colocar ni
+- [x] Los números `1`–`9` y `0` seleccionan posiciones 1–10 sin colocar ni
       voltear; un número fuera de rango no hace nada.
-- [ ] `N`, `P` y las flechas mueven el cursor en orden de lectura con vuelta,
+- [x] `N`, `P` y las flechas mueven el cursor en orden de lectura con vuelta,
       empezando en la posición activa si no había selección.
-- [ ] `Enter` y `Espacio` colocan en un hueco vacío y voltean en uno ocupado,
+- [x] `Enter` y `Espacio` colocan en un hueco vacío y voltean en uno ocupado,
       con el mismo efecto que el doble toque, y dejan la posición al frente.
-- [ ] La descripción superior sigue al cursor y el anillo `.slot.selected` se
+- [x] La descripción superior sigue al cursor y el anillo `.slot.selected` se
       ve por encima de la carta cruzada.
-- [ ] Con los overlays ocultos el cursor se ve, pero no aparece la
+- [x] Con los overlays ocultos el cursor se ve, pero no aparece la
       descripción ni se revela sola.
-- [ ] `Ctrl`/`Cmd` + `C` copia con cartas colocadas, respeta el texto
+- [x] `Ctrl`/`Cmd` + `C` copia con cartas colocadas, respeta el texto
       seleccionado y no copia sin cartas.
-- [ ] Un comando repetido con una animación en curso se ejecuta una sola vez,
+- [x] Un comando repetido con una animación en curso se ejecuta una sola vez,
       al quedar libre; los destructivos no se encolan.
-- [ ] `restartGame` deja la ranura de intención vacía y el cursor en `null`.
-- [ ] La ayuda de atajos se genera desde `KEYMAPS`, coincide con el
+- [x] `restartGame` deja la ranura de intención vacía y el cursor en `null`.
+- [x] La ayuda de atajos se genera desde `KEYMAPS`, coincide con el
       comportamiento y se abre con `?` y `F1`.
-- [ ] La iluminación de esquina/lado aparece al usar el teclado y no añade
+- [x] La iluminación de esquina/lado aparece al usar el teclado y no añade
       capas nuevas.
-- [ ] `file://` y HTTP arrancan sin errores de JavaScript.
-- [ ] `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y `PLAN.md` describen el mapa,
+- [x] `file://` y HTTP arrancan sin errores de JavaScript.
+- [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y `PLAN.md` describen el mapa,
       el cursor y la copia.
-- [ ] `tarot:settings:v1`, el contrato JSON y `specs/.spec-config.yml` no
+- [x] `tarot:settings:v1`, el contrato JSON y `specs/.spec-config.yml` no
       cambian.
 
 ## Decisiones
