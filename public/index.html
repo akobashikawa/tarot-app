@@ -2538,6 +2538,9 @@
         let armTimer = null;
         // Ciclo en vivo de la cima en modo barajado (~100 ms); no reactivo
         let shuffleInterval = null;
+        // Ranura unica de intencion del teclado (SPEC 31): el ultimo comando
+        // encolable que llego con el mazo animando. No es reactiva.
+        let queuedIntent = null;
 
         // Fisher-Yates in situ sobre el mazo restante (incluida la cima
         // actual); se aplica una única vez, al soltar en modo barajado
@@ -2765,6 +2768,10 @@
         };
 
         const closeAdmin = () => {
+          // El foco no debe quedarse en un campo que se oculta: si no, los
+          // atajos de teclado se ignorarian al volver al mazo o a la tirada.
+          const active = document.activeElement;
+          if (active && active !== document.body && typeof active.blur === 'function') active.blur();
           activeScreen.value = adminReturnScreen.value;
         };
 
@@ -3346,6 +3353,7 @@
           const definition = getSpreadDefinition(spreadId);
           clearPendingTap();
           clearPendingDeckTap();
+          queuedIntent = null; // la partida anterior no deja comandos pendientes
           deckTapPointer = null;
           viewPointers.clear();
           pinch = null;
@@ -4121,6 +4129,107 @@
         // Cambiar de pantalla descarta el doble toque a medias
         watch(activeScreen, () => clearPendingDeckTap());
 
+        // --- Entrada de teclado (SPEC 31) ---
+
+        // Mapa declarativo por pantalla. Se indexa por event.code (posicion
+        // fisica de la tecla): la mnemónica es el teclado QWERTY de las
+        // esquinas y los lados de la pantalla. Los comandos que aun no existen
+        // se ignoran en dispatch, asi el mapa crece por pasos.
+        const KEYMAPS = {
+          deck: {
+            KeyQ: 'openSpreadsScreen',      // esquina superior izquierda
+            KeyW: 'placeTopCard',           // lado superior
+            KeyE: 'resetDeckAndSpread',     // esquina superior derecha
+            KeyA: 'advanceDeck',            // lado izquierdo
+            KeyD: 'bringBottomToTop',       // lado derecho
+            KeyZ: 'turnDeck',               // esquina inferior izquierda
+            KeyX: 'recallLastPlacedCard',   // lado inferior
+            KeyC: 'openAdminScreen',        // esquina inferior derecha
+            ArrowUp: 'placeTopCard',
+            ArrowLeft: 'advanceDeck',
+            ArrowRight: 'bringBottomToTop',
+            ArrowDown: 'recallLastPlacedCard',
+          },
+          spreads: {
+            KeyQ: 'openDeckScreen',
+            KeyC: 'openAdminScreen',
+          },
+          admin: {},
+        };
+
+        // Comandos: mismo punto de entrada para el teclado y para cualquier
+        // boton futuro. `guarded` exige que el mazo no este animando;
+        // `queueable` guarda el ultimo intento para ejecutarlo al quedar libre.
+        const commands = {
+          placeTopCard:         { run: placeTopCard,          guarded: true,  queueable: true  },
+          advanceDeck:          { run: advanceDeckAnimated,   guarded: true,  queueable: true  },
+          bringBottomToTop:     { run: bringBottomAnimated,   guarded: true,  queueable: true  },
+          recallLastPlacedCard: { run: recallLastPlaced,      guarded: true,  queueable: true  },
+          turnDeck:             { run: turnDeck,              guarded: false, queueable: false },
+          resetDeckAndSpread:   { run: resetGame,             guarded: true,  queueable: false },
+          openSpreadsScreen:    { run: () => { activeScreen.value = 'spreads'; }, guarded: true,  queueable: false },
+          openDeckScreen:       { run: () => { activeScreen.value = 'deck'; },    guarded: false, queueable: false },
+          openAdminScreen:      { run: () => openAdmin(),     guarded: true,  queueable: false },
+          toggleOverlays:       { run: toggleOverlays,        guarded: false, queueable: false },
+          copyReading:          { run: copyReadingMarkdown,   guarded: false, queueable: false },
+        };
+
+        // El mazo esta en una animacion bloqueante: salida, entrada, giro o
+        // barajado. Centraliza el guard que antes estaba repetido.
+        const isDeckBusy = computed(() =>
+          isExiting.value || isIncoming.value || isTurningDeck.value || isShuffling.value);
+
+        // Punto unico de entrada: si el comando esta guardado y el mazo esta
+        // ocupado, se descarta o se encola (el ultimo gana); los desconocidos
+        // se ignoran.
+        const dispatch = (id, payload) => {
+          const command = commands[id];
+          if (!command) return;
+          if (command.guarded && isDeckBusy.value) {
+            if (command.queueable) queuedIntent = { id, payload };
+            return;
+          }
+          command.run(payload);
+        };
+
+        // Al quedar libre el mazo, se ejecuta la intencion encolada.
+        watch(isDeckBusy, (busy) => {
+          if (busy || !queuedIntent) return;
+          const intent = queuedIntent;
+          queuedIntent = null;
+          dispatch(intent.id, intent.payload);
+        });
+
+        // Teclado: resuelve la tecla a un comando de la pantalla activa.
+        // Ignora eventos ya gestionados, la repeticion, la composicion de IME,
+        // los modificadores y los campos editables. Esc es global y no escribe:
+        // funciona tambien con el foco en un campo del administrador.
+        const onKeyDown = (event) => {
+          if (event.defaultPrevented || event.repeat || event.isComposing) return;
+          if (event.ctrlKey || event.metaKey || event.altKey) return;
+          if (event.key === 'Escape') {
+            if (activeScreen.value === 'admin') {
+              closeAdmin();
+              event.preventDefault();
+            } else if (activeScreen.value === 'spreads') {
+              activeScreen.value = 'deck';
+              event.preventDefault();
+            }
+            return;
+          }
+          const target = event.target;
+          if (target && (target.isContentEditable ||
+              ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+          const id = KEYMAPS[activeScreen.value]?.[event.code];
+          if (!id) return;
+          // Todo comando de teclado cancela los toques pendientes de su
+          // pantalla: si no, un tap a medias dispara 300 ms despues.
+          if (activeScreen.value === 'deck') clearPendingDeckTap();
+          else if (activeScreen.value === 'spreads') clearPendingTap();
+          event.preventDefault();
+          dispatch(id);
+        };
+
         onMounted(() => {
           // Medimos el ancho real de la carta para calcular el umbral del gesto;
           // lo repetimos al redimensionar la ventana (la carta escala con ella)
@@ -4138,6 +4247,7 @@
             setPan(pan.value);
           };
           window.addEventListener('resize', onResize);
+          window.addEventListener('keydown', onKeyDown);
 
           // Prevenir el menú contextual sobre el puntero: en móvil, la
           // pulsación larga del barajado no debe abrirlo
