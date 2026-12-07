@@ -1,6 +1,6 @@
 # SPEC 33 — Mostrar con `S` y ocultar con `Esc`
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 17, SPEC 22, SPEC 23, SPEC 25, SPEC 31
 > **Fecha:** 2026-12-07
 > **Objetivo:** Convertir `S` en «mostrar» y `Esc` en «ocultar», con una jerarquía de `Esc` que cierra primero las descripciones y después vuelve al mazo.
@@ -141,27 +141,27 @@ desde `Esc`, como `closeAdmin`.
 
 ## Criterios de aceptación
 
-- [ ] `S` en el mazo muestra la franja y, con la cima boca arriba, su
+- [x] `S` en el mazo muestra la franja y, con la cima boca arriba, su
       descripción.
-- [ ] Otra pulsación de `S` no las oculta.
-- [ ] `Esc` en el mazo las oculta; con todo oculto no hace nada.
-- [ ] En el mazo, el tap del puntero sigue alternando.
-- [ ] `S` en la tirada muestra la descripción de la posición seleccionada y la
+- [x] Otra pulsación de `S` no las oculta.
+- [x] `Esc` en el mazo las oculta; con todo oculto no hace nada.
+- [x] En el mazo, el tap del puntero sigue alternando.
+- [x] `S` en la tirada muestra la descripción de la posición seleccionada y la
       de su carta boca arriba.
-- [ ] Otra pulsación de `S` no las oculta.
-- [ ] `Esc` en la tirada con descripciones visibles las oculta y no cambia de
+- [x] Otra pulsación de `S` no las oculta.
+- [x] `Esc` en la tirada con descripciones visibles las oculta y no cambia de
       pantalla.
-- [ ] Un segundo `Esc`, sin nada que ocultar, vuelve al mazo.
-- [ ] En la tirada sin selección, el primer `Esc` vuelve al mazo.
-- [ ] En el administrador, `Esc` lo cierra.
-- [ ] Con las preferencias de descripción apagadas, `S` no muestra nada y `Esc`
+- [x] Un segundo `Esc`, sin nada que ocultar, vuelve al mazo.
+- [x] En la tirada sin selección, el primer `Esc` vuelve al mazo.
+- [x] En el administrador, `Esc` lo cierra.
+- [x] Con las preferencias de descripción apagadas, `S` no muestra nada y `Esc`
       vuelve al mazo.
-- [ ] El tap en el fondo de la tirada sigue alternando.
-- [ ] La ayuda lista `S` como mostrar y `Esc` como ocultar/volver.
-- [ ] HTTP y `file://` arrancan sin errores de JavaScript.
-- [ ] `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, `PLAN.md` y SPEC 31 describen
+- [x] El tap en el fondo de la tirada sigue alternando.
+- [x] La ayuda lista `S` como mostrar y `Esc` como ocultar/volver.
+- [x] HTTP y `file://` arrancan sin errores de JavaScript.
+- [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md`, `PLAN.md` y SPEC 31 describen
       el cambio.
-- [ ] `tarot:settings:v1`, los contratos JSON y `specs/.spec-config.yml` no
+- [x] `tarot:settings:v1`, los contratos JSON y `specs/.spec-config.yml` no
       cambian.
 
 ## Decisiones
