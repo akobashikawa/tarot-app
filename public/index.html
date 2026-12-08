@@ -772,7 +772,7 @@
       position: fixed;
       inset: 0;
       z-index: var(--z-screen); /* sobre la franja y el puntero */
-      background: #1a1a24; /* opaca: tapa la pantalla del mazo */
+      background: var(--surface-spreads); /* opaca: tapa la pantalla del mazo (SPEC 37) */
       /* Pellizco y arrastre se gestionan manualmente (SPEC 06): el
          navegador no debe interceptarlos como zoom o scroll de página */
       touch-action: none;
@@ -973,7 +973,7 @@
       position: fixed;
       inset: 0;
       z-index: var(--z-admin); /* sobre la pantalla de tiradas */
-      background: #1a1a24; /* opaca: tapa la pantalla de tiradas */
+      background: var(--surface-admin); /* opaca: tapa la pantalla de tiradas (SPEC 37) */
       color: rgba(255, 255, 255, 0.85);
       overflow-y: auto;
       overflow-x: hidden;
