@@ -490,8 +490,18 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   mazo y, en la tirada, el botón del comando si existe (`E` enciende
   `.admin-button` con `COMMAND_BUTTONS` y `FLASH_MS`). `lastCommand` se añade a
   `debugLine` y ahora también registra los gestos.
+- **Tonos (SPEC 35).** `COMMAND_TONES` asigna un grupo a cada comando
+  (`spreads`, `deck`, `danger`, `admin`) y `zoneTone` lo deriva del comando, no
+  de la zona, así el gesto y la tecla del mismo comando coinciden. `litCorner`/
+  `litSide` y el destello llevan `{ zone, tone }`; `zoneClass` emite `lit` y
+  `tone-*`, y `adminButtonClass` hace lo mismo con el botón. Los colores son
+  tokens `--tone-*-bg` / `--tone-*-glow` en `:root` y las clases `.tone-*` solo
+  los asignan: ajustar la paleta no toca componentes. El puntero agarrado y el
+  círculo de barajado siguen dorados.
 - **Ayuda.** `keyboardHelp` invierte `KEYMAPS` y agrupa teclas por comando;
-  `?`/`F1` abren «Ajustes». Los números y los atajos globales se listan a mano.
+  `?`/`F1` abren «Ajustes». Cada fila con tono añade `tone` y la plantilla pinta
+  un `.key-tone` con `--tone-bg`/`--tone-glow`; las filas sin tono no llevan
+  punto. Los números y los atajos globales se listan a mano.
 - **Mostrar y ocultar (SPEC 33).** `S` llama a `showOverlays` y `Esc` a
   `hideOverlays`, ambos idempotentes; el tap del puntero y el fondo de la
   tirada siguen usando `toggleOverlays`. `Esc` cierra por capas:
@@ -676,3 +686,4 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-07 | SPEC 32: `Enter`/`Espacio` voltean la cima; `↑`/`↓` invertidas (`↑` siguiente); anillo ámbar en la posición seleccionada, con variante para giradas; `Enter`/`Espacio` cedidos a los botones enfocados y `blur()` al ocultar una pantalla. |
 | 2026-12-07 | SPEC 33: `S` muestra (idempotente) y `Esc` oculta; `Esc` cierra por capas (admin, descripciones de la tirada, vuelta al mazo) y decide por `spreadsOverlaysVisible`, no por `overlaysHidden`. El tap sigue alternando. |
 | 2026-12-07 | SPEC 34: `ZONE_COMMANDS`/`KEY_GRID` como fuente única; admin arriba derecha, volteo abajo derecha y reset abajo izquierda; `E` admin en ambas pantallas, `C` voltea y `Z` restablece solo en el mazo; feedback de zonas solo en el mazo y destello del botón «⚙ Admin» en la tirada; los gestos pasan por `dispatch` con `flash: false`. |
+| 2026-12-07 | SPEC 35: tonos por comando (`spreads` morado, `deck` dorado, `danger` rojo, `admin` turquesa) derivados de `COMMAND_TONES`; tokens `--tone-*` en `:root` y clases `.tone-*`; `zoneClass`/`adminButtonClass`; puntos de color en la ayuda. |

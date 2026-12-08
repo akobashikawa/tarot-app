@@ -1,6 +1,6 @@
 # SPEC 35 — Tonos del feedback por comando
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 24, SPEC 31, SPEC 34
 > **Fecha:** 2026-12-07
 > **Objetivo:** Que el cuadrante, el semicírculo y el destello del botón identifiquen el grupo semántico del comando con un color, definido en tokens fáciles de experimentar.
@@ -184,26 +184,26 @@ sin recargar; el archivo es único y no hay compilación.
 
 ## Criterios de aceptación
 
-- [ ] Cada uno de los ocho comandos de zona enciende su cuadrante o semicírculo
+- [x] Cada uno de los ocho comandos de zona enciende su cuadrante o semicírculo
       con el tono de su grupo, por gesto y por tecla.
-- [ ] El gesto y la tecla del mismo comando tienen el mismo tono.
-- [ ] El tono sigue al comando: si se cambia una zona de sitio, el color viaja
+- [x] El gesto y la tecla del mismo comando tienen el mismo tono.
+- [x] El tono sigue al comando: si se cambia una zona de sitio, el color viaja
       con ella.
-- [ ] `E` en el mazo enciende arriba-derecha en turquesa; `E` en la tirada destella
+- [x] `E` en el mazo enciende arriba-derecha en turquesa; `E` en la tirada destella
       el botón «⚙ Admin» en turquesa.
-- [ ] El reset se ve rojo abajo-izquierda y el volteo dorado abajo-derecha.
-- [ ] Los comandos sin zona no encienden nada y no muestran punto en la ayuda.
-- [ ] La ayuda de «Ajustes» muestra el punto de color de cada comando con tono.
-- [ ] El puntero agarrado y el círculo de barajado siguen dorados.
-- [ ] Cambiar solo los tokens de `:root` cambia los colores sin tocar CSS de
+- [x] El reset se ve rojo abajo-izquierda y el volteo dorado abajo-derecha.
+- [x] Los comandos sin zona no encienden nada y no muestran punto en la ayuda.
+- [x] La ayuda de «Ajustes» muestra el punto de color de cada comando con tono.
+- [x] El puntero agarrado y el círculo de barajado siguen dorados.
+- [x] Cambiar solo los tokens de `:root` cambia los colores sin tocar CSS de
       componentes.
-- [ ] Los cuatro tonos se distinguen en móvil sobre `#1a1a24`, también sobre el
+- [x] Los cuatro tonos se distinguen en móvil sobre `#1a1a24`, también sobre el
       panel de descripción.
-- [ ] No hay texto nuevo que dependa del color: posición y dirección del gesto
+- [x] No hay texto nuevo que dependa del color: posición y dirección del gesto
       siguen informando por sí solas.
-- [ ] No cambian las capas `--z-*`, la persistencia, los contratos JSON ni
+- [x] No cambian las capas `--z-*`, la persistencia, los contratos JSON ni
       `specs/.spec-config.yml`.
-- [ ] HTTP y `file://` arrancan sin errores de JavaScript.
+- [x] HTTP y `file://` arrancan sin errores de JavaScript.
 
 ## Decisiones
 
