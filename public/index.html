@@ -925,12 +925,13 @@
     }
 
     /* Destello breve del botón «⚙ Admin» al pulsar E en la pantalla de tiradas
-       (SPEC 34): allí no hay cuadrantes que iluminar, así que el feedback del
-       comando es su propio botón. Se ve durante el fundido de la pantalla. */
+       (SPEC 34/35): allí no hay cuadrantes que iluminar, así que el feedback
+       del comando es su propio botón, con el tono del comando (turquesa). Se ve
+       durante el fundido de la pantalla. */
     .spreads-screen .admin-button.flash {
-      background: rgba(255, 255, 255, 0.3);
+      background: var(--tone-bg, var(--tone-admin-bg));
       border-color: rgba(255, 255, 255, 0.9);
-      box-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
+      box-shadow: 0 0 18px var(--tone-glow, var(--tone-admin-glow));
     }
 
     /* Sin cartas no hay lectura que copiar */
@@ -1241,6 +1242,19 @@
       background: rgba(255, 255, 255, 0.08);
     }
 
+    /* Punto de color de la ayuda (SPEC 35): muestra el grupo del comando. Las
+       filas sin tono no llevan punto. */
+    .key-tone {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 7px;
+      border-radius: 50%;
+      vertical-align: baseline;
+      background: var(--tone-bg, var(--tone-deck-bg));
+      box-shadow: 0 0 8px var(--tone-glow, var(--tone-deck-glow));
+    }
+
     /* Carga de un recurso por id: campo y botón compactos bajo la lista;
        el error del cargador aparece inline, sin cambiar la selección */
     .admin-load {
@@ -1481,18 +1495,18 @@
            se dirige el arrastre, pasado el umbral del eje mayor. Solo
            iluminación: la acción de cada zona vive en ZONE_COMMANDS
            (SPEC 34). -->
-      <div class="corner-zone top-left" :class="{ 'lit': activeCorner === 'top-left' }"></div>
-      <div class="corner-zone top-right" :class="{ 'lit': activeCorner === 'top-right' }"></div>
-      <div class="corner-zone bottom-left" :class="{ 'lit': activeCorner === 'bottom-left' }"></div>
-      <div class="corner-zone bottom-right" :class="{ 'lit': activeCorner === 'bottom-right' }"></div>
+      <div class="corner-zone top-left" :class="zoneClass('corner', 'top-left')"></div>
+      <div class="corner-zone top-right" :class="zoneClass('corner', 'top-right')"></div>
+      <div class="corner-zone bottom-left" :class="zoneClass('corner', 'bottom-left')"></div>
+      <div class="corner-zone bottom-right" :class="zoneClass('corner', 'bottom-right')"></div>
 
       <!-- Semicírculos de lado: se enciende el del lado cardinal dominante
            hacia el que se dirige el arrastre, pasado el umbral. Solo
            iluminación (vista previa) del gesto de ese lado. -->
-      <div class="semicircle left" :class="{ 'lit': activeSide === 'left' }"></div>
-      <div class="semicircle right" :class="{ 'lit': activeSide === 'right' }"></div>
-      <div class="semicircle top" :class="{ 'lit': activeSide === 'top' }"></div>
-      <div class="semicircle bottom" :class="{ 'lit': activeSide === 'bottom' }"></div>
+      <div class="semicircle left" :class="zoneClass('side', 'left')"></div>
+      <div class="semicircle right" :class="zoneClass('side', 'right')"></div>
+      <div class="semicircle top" :class="zoneClass('side', 'top')"></div>
+      <div class="semicircle bottom" :class="zoneClass('side', 'bottom')"></div>
     </div>
 
     <!-- Barra fija inferior de debug: coordenadas del gesto, carta en la
@@ -1540,7 +1554,7 @@
           </button>
           <button
             class="admin-button"
-            :class="{ flash: buttonFlash === 'openAdminScreen' }"
+            :class="adminButtonClass"
             @click="openAdmin('spreads')">⚙ Admin</button>
         </div>
         <span class="sr-only" role="status" aria-live="polite">{{ copyStatus }}</span>
@@ -1813,7 +1827,7 @@
                 <tbody>
                   <tr v-for="row in keyboardHelp.deck" :key="row.keys">
                     <th scope="row"><kbd>{{ row.keys }}</kbd></th>
-                    <td>{{ row.action }}</td>
+                    <td><span v-if="row.tone" class="key-tone" :class="`tone-${row.tone}`"></span>{{ row.action }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -1822,7 +1836,7 @@
                 <tbody>
                   <tr v-for="row in keyboardHelp.spreads" :key="row.keys">
                     <th scope="row"><kbd>{{ row.keys }}</kbd></th>
-                    <td>{{ row.action }}</td>
+                    <td><span v-if="row.tone" class="key-tone" :class="`tone-${row.tone}`"></span>{{ row.action }}</td>
                   </tr>
                   <tr>
                     <th scope="row"><kbd>1–9</kbd> / <kbd>0</kbd></th>
@@ -4121,21 +4135,20 @@
 
         // Lado cardinal encendido durante el arrastre: el dominante, solo
         // cuando su desplazamiento normalizado (strength) supera el umbral;
-        // null si apagado (se enciende el semicírculo de ese lado de la
-        // pantalla). Es derivado: se apaga solo al caer del umbral,
-        // cambiar de dirección o soltar
+        // null si apagado. Lleva la zona y el tono del comando (SPEC 35): el
+        // color dice qué hará el gesto, no solo hacia dónde va.
         const litSide = computed(() => {
           const gesture = direction.value;
-          return (gesture && gesture.kind === 'cardinal' && gesture.strength >= 1) ? gesture.side : null;
+          if (!(gesture && gesture.kind === 'cardinal' && gesture.strength >= 1)) return null;
+          return { zone: gesture.side, tone: zoneTone(gesture) };
         });
 
-        // Cuadrante de esquina encendido durante el arrastre: la esquina
-        // hacia la que se dirige, solo cuando el desplazamiento mayor
-        // supera el umbral; null si apagado (solo visual: las acciones de
-        // esquina van en spec propio)
+        // Cuadrante de esquina encendido durante el arrastre, con la zona y el
+        // tono del comando que se ejecutará al soltar
         const litCorner = computed(() => {
           const gesture = direction.value;
-          return (gesture && gesture.kind === 'corner' && gesture.strength >= 1) ? gesture.corner : null;
+          if (!(gesture && gesture.kind === 'corner' && gesture.strength >= 1)) return null;
+          return { zone: gesture.corner, tone: zoneTone(gesture) };
         });
 
         // Mapa de zonas (SPEC 34): única fuente de verdad de lo que hace cada
@@ -4179,6 +4192,22 @@
           return zone ? ZONE_COMMANDS[zone] ?? null : null;
         };
 
+        // Tono del feedback por comando (SPEC 35): el color sigue al comando,
+        // no a la zona. Así el gesto y la tecla del mismo comando coinciden y
+        // un remapeo futuro no deja colores mintiendo.
+        const COMMAND_TONES = {
+          openSpreadsScreen:    'spreads',   // ir a la tirada
+          placeTopCard:         'spreads',   // enviar a la tirada
+          recallLastPlacedCard: 'spreads',   // traer de la tirada
+          advanceDeck:          'deck',      // orden del mazo
+          bringBottomToTop:     'deck',
+          turnDeck:             'deck',      // voltear el mazo
+          resetDeckAndSpread:   'danger',    // destructivo
+          openAdminScreen:      'admin',     // configuración
+        };
+        const toneOf = (commandId) => COMMAND_TONES[commandId] ?? null;
+        const zoneTone = (gesture) => toneOf(gestureCommand(gesture));
+
         // Reflejo del atajo de teclado (SPEC 31/34): ilumina durante ~180 ms
         // la misma zona que su gesto, solo en la pantalla del mazo (allí viven
         // las esquinas). En la tirada no hay zonas: si el comando tiene botón,
@@ -4191,15 +4220,24 @@
         let flashTimer = null;
         const activeCorner = computed(() => litCorner.value ?? flashCorner.value);
         const activeSide = computed(() => litSide.value ?? flashSide.value);
-        const flashZone = (zone) => {
+        const flashZone = (zone, tone) => {
           if (!zone) return;
           clearTimeout(flashTimer);
-          flashCorner.value = zone.kind === 'corner' ? zone.zone : null;
-          flashSide.value = zone.kind === 'side' ? zone.zone : null;
+          flashCorner.value = zone.kind === 'corner' ? { zone: zone.zone, tone } : null;
+          flashSide.value = zone.kind === 'side' ? { zone: zone.zone, tone } : null;
           flashTimer = setTimeout(() => {
             flashCorner.value = null;
             flashSide.value = null;
           }, FLASH_MS);
+        };
+
+        // Clase de una zona iluminada (SPEC 35): `lit` y el tono del comando.
+        // La plantilla la usa en vez de comparar cadenas contra activeCorner.
+        const activeZoneFor = (kind) =>
+          kind === 'corner' ? activeCorner.value : activeSide.value;
+        const zoneClass = (kind, zone) => {
+          const active = activeZoneFor(kind);
+          return active?.zone === zone ? ['lit', `tone-${active.tone}`] : [];
         };
 
         // Destello del botón que representa al comando cuando la pantalla no
@@ -4212,8 +4250,16 @@
           clearTimeout(buttonTimer);
           buttonTimer = setTimeout(() => { buttonFlash.value = null; }, FLASH_MS);
         };
+        // Clases del botón «⚙ Admin» (SPEC 35): al destellar toma el tono del
+        // comando que lo enciende; el color no se escribe en la plantilla.
+        const adminButtonClass = computed(() => {
+          const id = buttonFlash.value;
+          if (!id) return [];
+          const tone = toneOf(id);
+          return tone ? ['flash', `tone-${tone}`] : ['flash'];
+        });
         const flashFeedback = (id) => {
-          if (activeScreen.value === 'deck') flashZone(KEY_FEEDBACK[id]);
+          if (activeScreen.value === 'deck') flashZone(KEY_FEEDBACK[id], toneOf(id));
           else if (activeScreen.value === 'spreads' && COMMAND_BUTTONS[id]) flashButton(id);
         };
 
@@ -4521,6 +4567,7 @@
             return [...byCommand].map(([id, keys]) => ({
               keys: [...new Set(keys)].join(' / '),
               action: COMMAND_LABELS[id] ?? id,
+              tone: COMMAND_TONES[id] ?? null,
             }));
           };
           return { deck: rowsFor(KEYMAPS.deck), spreads: rowsFor(KEYMAPS.spreads) };
@@ -4894,7 +4941,9 @@
           litCorner,
           activeSide,
           activeCorner,
+          zoneClass,
           buttonFlash,
+          adminButtonClass,
           keyboardHelp,
           flipAngle,
           slideX,
