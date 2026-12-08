@@ -1,6 +1,6 @@
 # SPEC 39 — Barajado de dos anillos
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 05, 24, 26, 29, 31, 35
 > **Fecha:** 2026-12-08
 > **Objetivo:** Sustituir el disco titilante del barajado por dos anillos de marcas que crecen, se separan y giran en sentidos opuestos; el barajado real se dispara al completar la carga (sin exigir movimiento) y se repite cada segundo mientras se mantiene, afectando solo a las cartas boca abajo.
@@ -162,29 +162,29 @@ gesto de carta al soltar.
 
 ## Criterios de aceptación
 
-- [ ] Pulsar el puntero muestra las marcas y el anillo crece de 48 px a D en
+- [x] Pulsar el puntero muestra las marcas y el anillo crece de 48 px a D en
       2 s, separándose en dos sin girar.
-- [ ] A los 2 s los dos anillos tienen un solape de ¼ D y empiezan a girar en
+- [x] A los 2 s los dos anillos tienen un solape de ¼ D y empiezan a girar en
       sentidos opuestos, una vuelta por segundo.
-- [ ] El barajado real ocurre en el mismo instante en que empieza el giro, y
+- [x] El barajado real ocurre en el mismo instante en que empieza el giro, y
       se repite cada 1 s mientras se mantiene.
-- [ ] Soltar después de 2 s no vuelve a barajar; los anillos se juntan,
+- [x] Soltar después de 2 s no vuelve a barajar; los anillos se juntan,
       encogen y las marcas desaparecen a los 48 px.
-- [ ] Mover más de 10 px antes de 2 s cancela la carga y el arrastre ejecuta
+- [x] Mover más de 10 px antes de 2 s cancela la carga y el arrastre ejecuta
       el gesto espacial normal.
-- [ ] Mover durante `shuffling` no cancela ni dispara ningún gesto de carta.
-- [ ] Solo cambian de posición las cartas boca abajo; la cima boca arriba se
+- [x] Mover durante `shuffling` no cancela ni dispara ningún gesto de carta.
+- [x] Solo cambian de posición las cartas boca abajo; la cima boca arriba se
       conserva.
-- [ ] Con toda la baraja boca arriba el orden no cambia, pero el ritual
+- [x] Con toda la baraja boca arriba el orden no cambia, pero el ritual
       visual se reproduce.
-- [ ] `pointercancel`/`blur` después de 2 s conserva el barajado; antes de 2 s
+- [x] `pointercancel`/`blur` después de 2 s conserva el barajado; antes de 2 s
       lo cancela.
-- [ ] No hay timers vivos tras `restartGame`, cambio de mazo/tirada o
+- [x] No hay timers vivos tras `restartGame`, cambio de mazo/tirada o
       `resize`.
-- [ ] `B` baraja una vez con una vuelta de un segundo.
-- [ ] Con `prefers-reduced-motion` no hay giro ni crecimiento; el barajado
+- [x] `B` baraja una vez con una vuelta de un segundo.
+- [x] Con `prefers-reduced-motion` no hay giro ni crecimiento; el barajado
       ocurre igual.
-- [ ] Sin cambios de persistencia y sin errores en consola.
+- [x] Sin cambios de persistencia y sin errores en consola.
 
 ## Decisiones
 
