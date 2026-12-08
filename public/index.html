@@ -170,10 +170,11 @@
       backface-visibility: hidden;
     }
 
-    /* Dorso de la carta: mismo diseño que en SPEC 01 */
+    /* Dorso de la carta (SPEC 01/37): neutro, sin azul, para no competir con
+       la base ni con el color de ninguna pantalla */
     .card .back {
-      background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
-      border: 2px solid #5a7ec4;
+      background: linear-gradient(135deg, #2c2c36 0%, #16161e 100%);
+      border: 2px solid #5c5c68;
       box-shadow: 0 10px 20px rgba(0,0,0,0.3);
     }
 
@@ -520,8 +521,8 @@
       position: absolute;
       inset: 0;
       border-radius: min(8px, calc(var(--slot-width) * 0.15));
-      border: 2px solid #5a7ec4; /* mismo borde que el dorso del mazo */
-      background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
+      border: 2px solid #5c5c68; /* mismo borde neutro que el dorso del mazo */
+      background: linear-gradient(135deg, #2c2c36 0%, #16161e 100%);
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
       display: flex;
       align-items: center;
@@ -848,10 +849,10 @@
       backface-visibility: hidden;
     }
 
-    /* Dorso de la carta colocada: mismo diseño que el dorso del mazo */
+    /* Dorso de la carta colocada: mismo dorso neutro que el mazo (SPEC 37) */
     .spreads-screen .slot .placed-card .back {
-      background: linear-gradient(135deg, #4b6cb7 0%, #182848 100%);
-      border: 2px solid #5a7ec4; /* mismo borde que el dorso del mazo */
+      background: linear-gradient(135deg, #2c2c36 0%, #16161e 100%);
+      border: 2px solid #5c5c68; /* mismo borde neutro que el dorso del mazo */
       box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
     }
 
