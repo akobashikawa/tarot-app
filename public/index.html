@@ -20,7 +20,26 @@
       --z-description: 35; /* capa de descripciones contextuales */
       --z-feedback: 36;    /* feedback efímero de arrastre */
       --z-admin: 40;       /* administrador general */
+
+      /* Tonos del feedback por comando (SPEC 35): el color sigue al comando,
+         no a la zona. Para experimentar basta cambiar estos valores; las
+         clases .tone-* solo los asignan a cada elemento. */
+      --tone-deck-bg:      rgba(255, 225, 150, 0.38);  /* dorado actual */
+      --tone-deck-glow:    rgba(255, 225, 150, 0.30);
+      --tone-spreads-bg:   rgba(190, 150, 255, 0.38);  /* morado */
+      --tone-spreads-glow: rgba(190, 150, 255, 0.30);
+      --tone-danger-bg:    rgba(255, 110, 110, 0.38);  /* rojo */
+      --tone-danger-glow:  rgba(255, 110, 110, 0.30);
+      --tone-admin-bg:     rgba(120, 255, 226, 0.38);  /* turquesa */
+      --tone-admin-glow:   rgba(120, 255, 226, 0.30);
     }
+
+    /* Clases de tono (SPEC 35): solo definen variables; cualquier elemento
+       que las lleve pinta con --tone-bg / --tone-glow. */
+    .tone-deck    { --tone-bg: var(--tone-deck-bg);    --tone-glow: var(--tone-deck-glow); }
+    .tone-spreads { --tone-bg: var(--tone-spreads-bg); --tone-glow: var(--tone-spreads-glow); }
+    .tone-danger  { --tone-bg: var(--tone-danger-bg);  --tone-glow: var(--tone-danger-glow); }
+    .tone-admin   { --tone-bg: var(--tone-admin-bg);   --tone-glow: var(--tone-admin-glow); }
 
     /* Texto solo para lectores de pantalla (anuncios de estado) */
     .sr-only {
@@ -637,8 +656,8 @@
     .corner-zone,
     .semicircle {
       position: fixed;
-      background: rgba(255, 225, 150, 0.38);
-      box-shadow: 0 0 40px rgba(255, 225, 150, 0.3);
+      background: var(--tone-bg, var(--tone-deck-bg));
+      box-shadow: 0 0 40px var(--tone-glow, var(--tone-deck-glow));
       opacity: 0; /* apagado: invisible hasta encenderse */
       transition: opacity 0.2s ease;
       pointer-events: none; /* solo visual */
