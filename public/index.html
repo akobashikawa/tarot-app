@@ -259,6 +259,13 @@
       z-index: var(--z-feedback);
     }
 
+    /* Barajado (SPEC 39): mientras el gesto está activo, el puntero sube a
+       la capa de feedback para que los anillos queden sobre las descripciones
+       y las franjas, igual que durante el arrastre (SPEC 24). */
+    .pointer.shuffle-active {
+      z-index: var(--z-feedback);
+    }
+
     /* Barra fija inferior de debug: estado interno en tiempo real */
     .debug-bar {
       position: fixed;
@@ -738,52 +745,73 @@
       opacity: 1;
     }
 
-    /* Círculo del barajado (SPEC 05): disco alrededor del puntero (hijo
-       suyo: le acompaña en el arrastre), mismo dorado tenue de cuadrantes
-       y semicírculos (cuarto de disco = esquina, medio = lado, disco
-       completo = barajado). En reposo: invisible, del diámetro del puntero. */
-    .armed-circle {
+    /* VFX del barajado (SPEC 39): dos anillos de marcas alrededor del
+       puntero, hijo suyo para acompañarlo en el arrastre. Sustituye al
+       disco `.armed-circle` de SPEC 05. La geometría se define con
+       `--ring-d` sin unidad para poder dividir en `calc()`: D = 176 px
+       por defecto, 144 px hasta 430 px de ancho y 120 px hasta 350 px.
+       El solape final es ¼ D: cada anillo se traslada ±0,375 D. */
+    .shuffle-vfx {
+      --ring-d: 176;
       position: absolute;
       top: 50%;
       left: 50%;
-      width: 48px; /* mismo diámetro que el puntero al aparecer */
-      height: 48px;
-      transform: translate(-50%, -50%); /* centrado sobre el puntero */
-      border-radius: 50%;
-      background: rgba(255, 225, 150, 0.38);
-      box-shadow: 0 0 40px rgba(255, 225, 150, 0.3);
-      opacity: 0; /* apagado: invisible hasta pulsarse */
-      /* Al cancelarse el conteo: se apaga y encoge rápido (0,2 s) */
-      transition: opacity 0.2s ease, width 0.2s ease, height 0.2s ease;
+      width: calc(var(--ring-d) * 1px);
+      height: calc(var(--ring-d) * 1px);
+      /* El puntero mide 48 px: el anillo arranca a esa escala */
+      scale: calc(48 / var(--ring-d));
+      translate: -50% -50%;
+      opacity: 0; /* apagado hasta que el gesto lo enciende */
       pointer-events: none; /* solo visual */
     }
 
-    /* Durante el conteo (pulsado): aparece con el diámetro del puntero y
-       crece de forma acelerada (ease-in: suave al principio, cada vez más
-       rápido) hasta el disco completo (radio 88 px) a lo largo de los
-       2000 ms del conteo */
-    .armed-circle.counting {
+    .shuffle-vfx.charging,
+    .shuffle-vfx.shuffling {
       opacity: 1;
-      width: 176px;
-      height: 176px;
-      transition: opacity 0.2s ease, width 2s ease-in, height 2s ease-in;
     }
 
-    /* Gesto armado (2000 ms completos): disco completo y titilando hasta
-       soltar; en el modo barajado sigue titilando */
-    .armed-circle.armed {
-      opacity: 1;
-      width: 176px;
-      height: 176px;
-      /* Con alternate, cada iteración (0,1 s) es media oscilación:
-         ciclo completo de 0,2 s ≈ 5 titileos por segundo */
-      animation: blink 0.1s ease-in-out infinite alternate;
+    /* A tamaño completo en el barajado. El crecimiento y la separación
+       animados llegan en el paso 4. */
+    .shuffle-vfx.shuffling {
+      scale: 1;
     }
 
-    /* Titileo: pulso de opacidad del círculo armado */
-    @keyframes blink {
-      from { opacity: 1; }
-      to   { opacity: 0.25; }
+    /* Anillo de marcas: un solo elemento por anillo. El conic reparte las
+       marcas cada 10° (5° dorado / 5° transparente); la máscara radial
+       recorta centro y borde para convertirlas en cartas vistas de canto.
+       `closest-side` mide los porcentajes contra el radio inscrito, no
+       contra la diagonal del cuadrado. */
+    .shuffle-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 225, 150, 0.85) 0deg 5deg,
+        rgba(255, 225, 150, 0) 5deg 10deg);
+      -webkit-mask-image: radial-gradient(circle closest-side,
+        transparent 0 60%, #000 60% 96%, transparent 96% 100%);
+      mask-image: radial-gradient(circle closest-side,
+        transparent 0 60%, #000 60% 96%, transparent 96% 100%);
+      translate: 0 0;
+      pointer-events: none;
+    }
+
+    /* Separación en el barajado: centros a 0,75 D, solape de 0,25 D */
+    .shuffle-vfx.shuffling .shuffle-ring.left {
+      translate: calc(-0.375 * var(--ring-d) * 1px) 0;
+    }
+
+    .shuffle-vfx.shuffling .shuffle-ring.right {
+      translate: calc(0.375 * var(--ring-d) * 1px) 0;
+    }
+
+    @media (max-width: 430px) {
+      .shuffle-vfx { --ring-d: 144; }
+    }
+
+    @media (max-width: 350px) {
+      .shuffle-vfx { --ring-d: 120; }
     }
 
     /* ===== Pantalla de tiradas (SPEC 06) ===== */
@@ -1453,15 +1481,18 @@
     <div
       ref="pointerRef"
       class="pointer"
-      :class="{ 'dragging': dragSource === 'pointer' }"
+      :class="{ 'dragging': dragSource === 'pointer', 'shuffle-active': shufflePhase !== 'idle' }"
       :style="{ transform: `translate(-50%, -50%) translate(${pointerOffsetX}px, ${pointerOffsetY}px)` }">
-      <!-- Círculo del barajado: aparece al pulsar con el diámetro del
-           puntero y crece durante el conteo (2000 ms); al armarse queda
-           completo y titila hasta soltar. Hijo del puntero para
-           acompañarlo en el arrastre -->
+      <!-- VFX del barajado (SPEC 39): dos anillos de marcas que crecen,
+           se separan y giran en los pasos siguientes. Hijo del puntero para
+           acompañarlo en el arrastre; sustituye al disco de SPEC 05. -->
       <div
-        class="armed-circle"
-        :class="{ 'counting': isCounting, 'armed': isShuffling }"></div>
+        class="shuffle-vfx"
+        :class="shufflePhase"
+        aria-hidden="true">
+        <div class="shuffle-ring left"></div>
+        <div class="shuffle-ring right"></div>
+      </div>
     </div>
 
     <!-- Franja superior: vista reducida de la tirada activa, superpuesta a la
@@ -4939,6 +4970,7 @@
           topCard,
           nextCard,
           underCard,
+          shufflePhase,
           isCounting,
           isShuffling,
           spread,
