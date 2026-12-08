@@ -831,6 +831,41 @@
       translate: calc(0.375 * var(--ring-d) * 1px) 0;
     }
 
+    /* Giro (SPEC 39): una vuelta por segundo, sentidos opuestos. La clase
+       `spinning` se mantiene durante el barajado y la salida para que el
+       cambio de clase no reinicie la animación a media vuelta. */
+    .shuffle-vfx.spinning .shuffle-ring.left {
+      animation: shuffle-spin-cw 1s linear infinite;
+    }
+
+    .shuffle-vfx.spinning .shuffle-ring.right {
+      animation: shuffle-spin-ccw 1s linear infinite;
+    }
+
+    @keyframes shuffle-spin-cw {
+      to { rotate: 360deg; }
+    }
+
+    @keyframes shuffle-spin-ccw {
+      to { rotate: -360deg; }
+    }
+
+    /* Salida (fase 3, SPEC 39): los anillos se juntan, encogen y se
+       desvanecen en 300 ms. El giro sigue mientras se desvanecen para no
+       cortar la rotación a media vuelta. */
+    .shuffle-vfx.leaving {
+      opacity: 0;
+      scale: calc(48 / var(--ring-d));
+      transition: opacity 0.3s ease, scale 0.3s ease;
+      will-change: transform, opacity;
+    }
+
+    .shuffle-vfx.leaving .shuffle-ring {
+      translate: 0 0;
+      transition: translate 0.3s ease;
+      will-change: transform;
+    }
+
     @media (max-width: 430px) {
       .shuffle-vfx { --ring-d: 144; }
     }
@@ -1506,14 +1541,14 @@
     <div
       ref="pointerRef"
       class="pointer"
-      :class="{ 'dragging': dragSource === 'pointer', 'shuffle-active': shufflePhase !== 'idle' }"
+      :class="{ 'dragging': dragSource === 'pointer', 'shuffle-active': shufflePhase !== 'idle' || isShuffleLeaving }"
       :style="{ transform: `translate(-50%, -50%) translate(${pointerOffsetX}px, ${pointerOffsetY}px)` }">
       <!-- VFX del barajado (SPEC 39): dos anillos de marcas que crecen,
            se separan y giran en los pasos siguientes. Hijo del puntero para
            acompañarlo en el arrastre; sustituye al disco de SPEC 05. -->
       <div
         class="shuffle-vfx"
-        :class="shufflePhase"
+        :class="[shufflePhase, { leaving: isShuffleLeaving, spinning: isShuffling || isShuffleLeaving }]"
         aria-hidden="true">
         <div class="shuffle-ring left"></div>
         <div class="shuffle-ring right"></div>
@@ -2768,12 +2803,17 @@
         const shufflePhase = ref('idle'); // 'idle' | 'charging' | 'shuffling'
         const isCounting = computed(() => shufflePhase.value === 'charging');
         const isShuffling = computed(() => shufflePhase.value === 'shuffling');
+        // Salida visual (SPEC 39, fase 3): 300 ms de juntar, encoger y
+        // desvanecer. No es un estado de entrada ni bloquea gestos.
+        const isShuffleLeaving = ref(false);
         // Temporizador de la carga (2000 ms); interno, no reactivo
         let armTimer = null;
         // Tick del barajado real mientras se mantiene el gesto (1 s)
         let shuffleTickTimer = null;
         // Cierre diferido del barajado por teclado (~500 ms); no reactivo
         let shuffleTimer = null;
+        // Duración de la salida visual del barajado; no reactivo
+        let shuffleLeaveTimer = null;
         // Ranura unica de intencion del teclado (SPEC 31): el ultimo comando
         // encolable que llego con el mazo animando. No es reactiva.
         let queuedIntent = null;
@@ -2837,6 +2877,28 @@
         const startShuffleTick = () => {
           stopShuffleTick();
           shuffleTickTimer = setInterval(shuffleNow, 1000);
+        };
+
+        // Salida visual del barajado (SPEC 39, fase 3): junta los anillos,
+        // los encoge y los desvanece durante 300 ms. La fase ya es `idle`:
+        // no bloquea gestos ni comandos, y un nuevo `down` la interrumpe.
+        const clearShuffleLeave = () => {
+          clearTimeout(shuffleLeaveTimer);
+          shuffleLeaveTimer = null;
+          isShuffleLeaving.value = false;
+        };
+        const leaveShuffle = () => {
+          clearTimeout(shuffleLeaveTimer);
+          isShuffleLeaving.value = true;
+          shuffleLeaveTimer = setTimeout(() => {
+            shuffleLeaveTimer = null;
+            isShuffleLeaving.value = false;
+          }, 300);
+        };
+        const exitShuffling = () => {
+          if (shufflePhase.value !== 'shuffling') return;
+          shufflePhase.value = 'idle';
+          leaveShuffle();
         };
         // Modo enfoque (SPEC 23): oculta de golpe la franja de tirada y las
         // descripciones sin tocar las preferencias. Efímero, no se persiste.
@@ -3655,8 +3717,9 @@
           viewPointers.clear();
           pinch = null;
           clearTimeout(armTimer);
-          clearInterval(shuffleTickTimer);
+          stopShuffleTick();
           clearTimeout(shuffleTimer); // barajado por teclado a medias
+          clearShuffleLeave();
           shufflePhase.value = 'idle';
           selectedPosition.value = null; // la nueva tirada tiene nuevas
           // posiciones: la selección anterior queda sin efecto
@@ -4184,11 +4247,12 @@
           clearTimeout(armTimer);
           armTimer = null;
           clearTimeout(shuffleTimer);
+          clearShuffleLeave();
           shuffleNow();
           shufflePhase.value = 'shuffling';
           shuffleTimer = setTimeout(() => {
             shuffleTimer = null;
-            shufflePhase.value = 'idle';
+            exitShuffling();
           }, 500);
         };
 
@@ -4837,7 +4901,8 @@
             clearTimeout(armTimer);
             armTimer = null;
             stopShuffleTick();
-            shufflePhase.value = 'idle';
+            if (shufflePhase.value === 'shuffling') exitShuffling();
+            else shufflePhase.value = 'idle';
             // Un arrastre interrumpido no debe dejar el puntero desplazado
             isDragging.value = false;
             dragSource.value = null;
@@ -4873,6 +4938,7 @@
           pointerInteract
             .on('down', () => {
               clearTimeout(armTimer);
+              clearShuffleLeave();
               shufflePhase.value = 'charging'; // el anillo aparece y crece
               armTimer = setTimeout(() => {
                 armTimer = null;
@@ -4894,7 +4960,10 @@
               // Sin arrastre no habrá `end`: cerramos el gesto aquí. Con
               // arrastre, `shuffling` se conserva hasta que `end` lea
               // `direction` (SPEC 39, orden crítico).
-              if (!isDragging.value) shufflePhase.value = 'idle';
+              if (!isDragging.value) {
+                if (shufflePhase.value === 'shuffling') exitShuffling();
+                else shufflePhase.value = 'idle';
+              }
             });
 
           // Opciones compartidas por los dos arrastrables (SPEC 14): el
@@ -4942,7 +5011,7 @@
                 // completa ningún gesto de carta
                 const gesture = direction.value;
 
-                if (isShuffling.value) shufflePhase.value = 'idle';
+                if (isShuffling.value) exitShuffling();
 
                 // Mientras la cima sale, la carta del fondo entra o el mazo
                 // gira, se ignoran los gestos (dura lo que la animación)
@@ -4998,6 +5067,7 @@
           shufflePhase,
           isCounting,
           isShuffling,
+          isShuffleLeaving,
           spread,
           changeSpread,
           isCrossedPosition,
