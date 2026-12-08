@@ -2704,15 +2704,16 @@
           deck.value.forEach((card) => { card.faceUp = !card.faceUp; });
         };
 
-        // Barajado por presión larga (SPEC 05): la dimensión temporal de
-        // los gestos. Conteando = pulsado: el círculo crece del diámetro
-        // del puntero al disco completo. Armado = 2000 ms de pulsación
-        // sin moverse: disco completo y titilando hasta soltar.
-        const isCounting = ref(false);
-        const isArmed = ref(false);
-        // Modo barajado (armado + movimiento): la cima rota cartas en
-        // vivo hasta soltar y los gestos quedan suspendidos
-        const isShuffling = ref(false);
+        // Barajado por presión larga (SPEC 05/39): estado único del gesto.
+        // `charging` = pulsado, el círculo crece. `armed` = 2000 ms sin
+        // moverse, disco completo titilando. `shuffling` = armado + movimiento,
+        // la cima rota en vivo. Los booleanos derivados conservan la API que
+        // usan la plantilla y los guards (SPEC 39, paso 1: refactor sin cambio
+        // de UX; `armed` desaparece en el paso 2).
+        const shufflePhase = ref('idle'); // 'idle' | 'charging' | 'armed' | 'shuffling'
+        const isCounting = computed(() => shufflePhase.value === 'charging');
+        const isArmed = computed(() => shufflePhase.value === 'armed');
+        const isShuffling = computed(() => shufflePhase.value === 'shuffling');
         // Temporizador del conteo de armado (2000 ms); interno, no reactivo
         let armTimer = null;
         // Ciclo en vivo de la cima en modo barajado (~100 ms); no reactivo
@@ -3570,9 +3571,7 @@
           clearTimeout(armTimer);
           clearInterval(shuffleInterval);
           clearTimeout(shuffleTimer); // barajado por teclado a medias
-          isCounting.value = false;
-          isArmed.value = false;
-          isShuffling.value = false;
+          shufflePhase.value = 'idle';
           selectedPosition.value = null; // la nueva tirada tiene nuevas
           // posiciones: la selección anterior queda sin efecto
           placementHistory.length = 0; // el historial pertenece a la tirada anterior
@@ -4091,22 +4090,22 @@
         };
 
         // Barajar por teclado (SPEC 31): mismo resultado que soltar en modo
-        // barajado. No toca isCounting/isArmed: reproduce el ciclo visual
-        // (~500 ms) y resuelve la orientacion de las cartas ocultas y el orden
-        // al terminar (SPEC 29/26). restartGame cancela el intervalo y el
-        // cierre diferido para no barajar una partida nueva.
+        // barajado. Pasa por `shuffling` y reproduce el ciclo visual (~500 ms)
+        // y resuelve la orientacion de las cartas ocultas y el orden al
+        // terminar (SPEC 29/26). restartGame cancela el intervalo y el cierre
+        // diferido para no barajar una partida nueva.
         const shuffleDeckAnimated = () => {
           if (deck.value.length === 0) return;
           clearInterval(shuffleInterval);
           clearTimeout(shuffleTimer);
-          isShuffling.value = true;
+          shufflePhase.value = 'shuffling';
           shuffleInterval = setInterval(() => {
             if (deck.value.length > 1) deck.value.push(deck.value.shift());
           }, 100);
           shuffleTimer = setTimeout(() => {
             shuffleTimer = null;
             clearInterval(shuffleInterval);
-            isShuffling.value = false;
+            shufflePhase.value = 'idle';
             applyDeckOrientation(deck.value);
             shuffle(deck.value);
           }, 500);
@@ -4775,16 +4774,16 @@
           pointerInteract
             .on('down', () => {
               clearTimeout(armTimer);
-              isCounting.value = true; // el círculo aparece y crece
+              shufflePhase.value = 'charging'; // el círculo aparece y crece
               armTimer = setTimeout(() => {
-                isCounting.value = false;
-                isArmed.value = true; // disco completo: empieza a titilar
+                shufflePhase.value = 'armed'; // disco completo: empieza a titilar
               }, 2000);
             })
             .on('up cancel', () => {
               clearTimeout(armTimer);
-              isCounting.value = false;
-              isArmed.value = false;
+              // `shuffling` se conserva hasta el `end`, que lee `direction`
+              // antes de apagarlo (SPEC 39, orden crítico)
+              if (shufflePhase.value !== 'shuffling') shufflePhase.value = 'idle';
             });
 
           // Opciones compartidas por los dos arrastrables (SPEC 14): el
@@ -4809,7 +4808,7 @@
                 if (!isArmed.value &&
                     (Math.abs(pointerX.value) > 10 || Math.abs(pointerY.value) > 10)) {
                   clearTimeout(armTimer);
-                  isCounting.value = false; // el círculo se apaga y encoge
+                  shufflePhase.value = 'idle'; // el círculo se apaga y encoge
                 }
                 // Barajado: con el gesto armado, superar la tolerancia en
                 // cualquier dirección dispara el modo barajado: el círculo
@@ -4817,7 +4816,7 @@
                 // hasta soltar; sigue aunque el puntero se detenga
                 if (isArmed.value && !isShuffling.value &&
                     (Math.abs(pointerX.value) > 10 || Math.abs(pointerY.value) > 10)) {
-                  isShuffling.value = true; // direction → null: gestos suspendidos
+                  shufflePhase.value = 'shuffling'; // direction → null: gestos suspendidos
                   clearInterval(shuffleInterval); // idempotente
                   shuffleInterval = setInterval(() => {
                     // la cima rota; con 0 o 1 cartas no hay nada que rotar
@@ -4834,8 +4833,7 @@
                 // soltar sin moverse no completa nada: la dirección es null
                 // (cancelación sin efectos)
                 clearTimeout(armTimer);
-                isCounting.value = false;
-                isArmed.value = false;
+                if (shufflePhase.value !== 'shuffling') shufflePhase.value = 'idle';
 
                 // Dirección resuelta al soltar, ANTES de apagar el modo
                 // barajado: mientras barajando, direction es null y no se
@@ -4848,7 +4846,7 @@
                 // físico; las cartas boca arriba no se tocan.
                 if (isShuffling.value) {
                   clearInterval(shuffleInterval);
-                  isShuffling.value = false;
+                  shufflePhase.value = 'idle';
                   applyDeckOrientation(deck.value);
                   shuffle(deck.value);
                 }
