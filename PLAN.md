@@ -1377,3 +1377,58 @@ volteo del mazo abajo a la derecha (la más accesible y reversible).
   (`VIRTUAL TAROT` / `QUIEN SOY`) y sin errores de JS de la app.
 - `tarot:settings:v1`, los contratos JSON y `specs/.spec-config.yml` sin
   cambios.
+
+## SPEC 35 — Tonos del feedback por comando
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-35-tonos-del-feedback`
+> **Spec:** [`specs/35-tonos-del-feedback.md`](specs/35-tonos-del-feedback.md)
+> **Última actualización:** 2026-12-07
+
+### Objetivo
+
+Que el cuadrante, el semicírculo y el destello del botón identifiquen el grupo
+semántico del comando con un color, colgado del comando y definido en tokens
+fáciles de experimentar.
+
+### Cambios
+
+- [x] Tokens `--tone-*-bg` / `--tone-*-glow` en `:root` y clases `.tone-*` que
+      solo los asignan; la regla base de zonas usa las variables con respaldo
+      dorado.
+- [x] `COMMAND_TONES`, `toneOf` y `zoneTone` (el tono depende del comando, no de
+      la zona).
+- [x] `litCorner` / `litSide` con `{ zone, tone }`; `flashZone(zone, tone)` y
+      `flashFeedback` con el tono del comando.
+- [x] `zoneClass` para las 8 zonas y `adminButtonClass` para «⚙ Admin».
+- [x] Puntos `.key-tone` en la ayuda: 8 filas del mazo + `E` en la tirada.
+- [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y este PLAN.
+
+### Prueba manual
+
+- [x] Cada tecla de zona enciende su cuadrante o semicírculo con el tono de su
+      grupo (8/8).
+- [x] El gesto y la tecla del mismo comando comparten tono.
+- [x] `E` en el mazo enciende arriba-derecha en turquesa; `E` en la tirada
+      destella el botón turquesa sin iluminar zonas.
+- [x] Reset rojo abajo-izquierda, volteo dorado abajo-derecha, tirada morada.
+- [x] La ayuda muestra los puntos y no los muestra en filas sin tono.
+- [x] El puntero agarrado y el círculo de barajado siguen dorados.
+- [x] Captura a 390×844 con carta boca arriba y panel de descripción: los cuatro
+      tonos se distinguen; el rojo y el dorado sobre el panel no tapan el texto.
+- [x] Cambiar solo los tokens de `:root` cambia los colores sin tocar
+      componentes.
+
+### Verificación
+
+- Playwright sobre HTTP: 8 teclas con su clase y color computado, gestos ↙ y ↗,
+  botón `flash tone-admin`, 9 puntos de ayuda y ausencia de zonas en la tirada.
+- `node --check` sobre el script de la app: sin errores de sintaxis.
+- Captura móvil 390×844 (`/tmp/opencode/spec35-paleta-movil.png`) con el estado
+  real (carta boca arriba, franja y descripción visibles) y los cuatro tonos
+  encendidos.
+- Chromium headless sobre `file://`: fixture `onboarding` renderizado y sin
+  errores de JS de la app.
+- Consola: solo el 404 de `favicon.ico`.
+- `tarot:settings:v1`, los contratos JSON y `specs/.spec-config.yml` sin
+  cambios.
