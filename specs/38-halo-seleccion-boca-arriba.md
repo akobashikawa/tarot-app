@@ -1,6 +1,6 @@
 # SPEC 38 — Halo de la posición seleccionada boca arriba
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 31, SPEC 32, SPEC 37
 > **Fecha:** 2026-12-07
 > **Objetivo:** Reforzar el anillo de la posición seleccionada cuando su carta
@@ -130,21 +130,21 @@ de 30 px al 0.55.
 
 ## Criterios de aceptación
 
-- [ ] Un hueco vacío seleccionado se ve exactamente igual que antes.
-- [ ] Un hueco con carta boca abajo seleccionado se ve exactamente igual que
+- [x] Un hueco vacío seleccionado se ve exactamente igual que antes.
+- [x] Un hueco con carta boca abajo seleccionado se ve exactamente igual que
       antes.
-- [ ] Un hueco con carta boca arriba seleccionado muestra el separador oscuro,
+- [x] Un hueco con carta boca arriba seleccionado muestra el separador oscuro,
       el anillo ámbar reforzado y el halo mayor.
-- [ ] El ámbar no toca directamente el crema de la cara.
-- [ ] Una posición girada boca arriba recibe el mismo tratamiento sobre su
+- [x] El ámbar no toca directamente el crema de la cara.
+- [x] Una posición girada boca arriba recibe el mismo tratamiento sobre su
       contorno acostado.
-- [ ] Al voltear la carta colocada, el anillo cambia de reforzado a normal y
+- [x] Al voltear la carta colocada, el anillo cambia de reforzado a normal y
       viceversa.
-- [ ] La posición activa (blanca) no cambia y el `z-index: 5` se mantiene.
-- [ ] No hay estado nuevo, persistencia ni cambios en `tarot:settings:v1`, los
+- [x] La posición activa (blanca) no cambia y el `z-index: 5` se mantiene.
+- [x] No hay estado nuevo, persistencia ni cambios en `tarot:settings:v1`, los
       contratos JSON o `specs/.spec-config.yml`.
-- [ ] Los tonos de feedback, las superficies y la ayuda no cambian.
-- [ ] HTTP y `file://` arrancan sin errores de JavaScript.
+- [x] Los tonos de feedback, las superficies y la ayuda no cambian.
+- [x] HTTP y `file://` arrancan sin errores de JavaScript.
 
 ## Decisiones
 
