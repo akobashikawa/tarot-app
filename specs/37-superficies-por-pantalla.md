@@ -1,6 +1,6 @@
 # SPEC 37 — Superficies por pantalla
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 24, SPEC 35
 > **Fecha:** 2026-12-07
 > **Objetivo:** Dar a la tirada y al administrador una superficie propia con el
@@ -153,24 +153,24 @@ tirada y admin, final en `--surface-base`.
 
 ## Criterios de aceptación
 
-- [ ] El mazo usa `--surface-deck` plano, sin degradado.
-- [ ] La tirada tiene un degradado radial morado centrado.
-- [ ] El administrador tiene un degradado radial cian con la misma geometría
+- [x] El mazo usa `--surface-deck` plano, sin degradado.
+- [x] La tirada tiene un degradado radial morado centrado.
+- [x] El administrador tiene un degradado radial cian con la misma geometría
       centrada que la tirada.
-- [ ] Ambos degradados terminan en `--surface-base`, no en negro.
-- [ ] El dorso de la carta del mazo y el de la carta colocada son neutros: sin
+- [x] Ambos degradados terminan en `--surface-base`, no en negro.
+- [x] El dorso de la carta del mazo y el de la carta colocada son neutros: sin
       borde ni respaldo azul.
-- [ ] La imagen del dorso no cambia.
-- [ ] Cambiar `--surface-spreads`, `--surface-admin` o `--surface-base` cambia
+- [x] La imagen del dorso no cambia.
+- [x] Cambiar `--surface-spreads`, `--surface-admin` o `--surface-base` cambia
       la superficie sin tocar componentes.
-- [ ] Los tonos de feedback, la ayuda y el mapa de zonas no cambian.
-- [ ] Texto, botones, pestañas, filas activas y paneles siguen legibles en las
+- [x] Los tonos de feedback, la ayuda y el mapa de zonas no cambian.
+- [x] Texto, botones, pestañas, filas activas y paneles siguen legibles en las
       tres pantallas.
-- [ ] No queda ninguna declaración `background` duplicada ni muerta en las
+- [x] No queda ninguna declaración `background` duplicada ni muerta en las
       reglas tocadas.
-- [ ] `tarot:settings:v1`, los contratos JSON y `specs/.spec-config.yml` no
+- [x] `tarot:settings:v1`, los contratos JSON y `specs/.spec-config.yml` no
       cambian.
-- [ ] HTTP y `file://` arrancan sin errores de JavaScript.
+- [x] HTTP y `file://` arrancan sin errores de JavaScript.
 
 ## Decisiones
 
