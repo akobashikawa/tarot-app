@@ -60,7 +60,7 @@ No hay estructuras nuevas. La clase se deriva en la plantilla del hueco:
 /* Posición seleccionada con carta boca arriba (SPEC 38): el separador oscuro
    evita que el ámbar toque el crema de la cara; el anillo y el halo refuerzan
    la selección. Vacío y boca abajo conservan el estilo de SPEC 32. */
-.spreads-screen .slot.selected.card-face-up {
+.spreads-screen .slot.selected.card-face-up:not(.crossed) {
   border-color: rgba(20, 16, 24, 0.95);
   box-shadow:
     0 0 0 2px rgba(20, 16, 24, 0.95),
@@ -107,6 +107,8 @@ de 30 px al 0.55.
 - `CRUZ` (rotación 90°) dibuja el anillo sobre el contorno acostado de
   `::before`; con la carta boca arriba recibe el mismo separador, anillo y
   halo, sin girar el hueco ni la etiqueta.
+- La regla general excluye `.crossed` (`:not(.crossed)`) para no pintar la caja
+  vertical invisible; el anillo de la girada vive solo en `::before`.
 
 ### Posición activa
 
@@ -166,6 +168,7 @@ de 30 px al 0.55.
 | La clase `card-face-up` no se actualiza al voltear | Se deriva de `position.card?.faceUp`; el volteo ya es reactivo. |
 | El separador oscuro se come el borde de la cara | Se comprueba con cartas de arte claro (El Loco, El Sol) y con el borde cálido `#b3a97a`. |
 | La posición girada no recibe el estilo | La regla específica sobre `.crossed.selected.card-face-up::before` cubre el contorno acostado. |
+| La regla general pinta la caja vertical invisible de la girada | Se excluye con `:not(.crossed)`; el anillo de la girada vive solo en `::before`. |
 | El hueco vacío seleccionado cambia sin querer | La regla exige `card-face-up`; el estado vacío no la lleva. |
 
 ## Lo que **no** está en este spec
