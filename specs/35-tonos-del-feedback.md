@@ -1,6 +1,6 @@
 # SPEC 35 — Tonos del feedback por comando
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 24, SPEC 31, SPEC 34
 > **Fecha:** 2026-12-07
 > **Objetivo:** Que el cuadrante, el semicírculo y el destello del botón identifiquen el grupo semántico del comando con un color, definido en tokens fáciles de experimentar.
@@ -93,8 +93,8 @@ const zoneClass = (kind, zone) => {
   --tone-spreads-glow: rgba(190, 150, 255, 0.30);
   --tone-danger-bg:    rgba(255, 110, 110, 0.38);  /* rojo */
   --tone-danger-glow:  rgba(255, 110, 110, 0.30);
-  --tone-admin-bg:     rgba(120, 180, 255, 0.38);  /* azul */
-  --tone-admin-glow:   rgba(120, 180, 255, 0.30);
+  --tone-admin-bg:     rgba(120, 255, 226, 0.38);  /* teal */
+  --tone-admin-glow:   rgba(120, 255, 226, 0.30);
 }
 
 /* Las clases de tono solo definen tokens; cualquier elemento las consume */
@@ -122,7 +122,7 @@ const zoneClass = (kind, zone) => {
 | traer la carta del fondo | dorado | semicírculo derecho (gesto y `D`/`→`) |
 | voltear el mazo | dorado | cuadrante abajo-derecha (gesto y `C`) |
 | restablecer | rojo | cuadrante abajo-izquierda (gesto y `Z`) |
-| administrador | azul | cuadrante arriba-derecha (gesto y `E`) y botón «⚙ Admin» en la tirada (`E`) |
+| administrador | turquesa | cuadrante arriba-derecha (gesto y `E`) y botón «⚙ Admin» en la tirada (`E`) |
 
 - Si hay un gesto en curso y una tecla a la vez, manda el gesto (incluido su
   tono), como hoy.
@@ -138,7 +138,7 @@ const zoneClass = (kind, zone) => {
 - Cada fila con tono muestra un punto del color del grupo antes de la acción;
   las filas sin tono no muestran punto.
 - La fila de `E` (admin) aparece en el bloque del mazo y en el de la tirada con
-  el punto azul.
+  el punto turquesa.
 
 ## Dónde ajustar los colores
 
@@ -155,7 +155,7 @@ Todo lo que hace falta para experimentar está en dos bloques:
 Puntos secundarios, si hace falta afinarlos:
 
 - `.spreads-screen .admin-button.flash` (bloque de acciones de la tirada,
-  ≈ líneas 857-927): el destello del botón con el tono azul; debe quedar después
+  ≈ líneas 857-927): el destello del botón con el tono turquesa; debe quedar después
   de la regla `:hover`.
 - `.key-tone` (bloque de la ayuda, ≈ líneas 1177-1216): el punto de 10 px de las
   tablas.
@@ -175,10 +175,10 @@ sin recargar; el archivo es único y no hay compilación.
    Prueba manual: cada gesto y cada tecla encienden su zona con su color.
 3. **Botón y ayuda.** El destello del botón toma `tone-admin`; `keyboardHelp`
    añade `tone` por fila y la plantilla dibuja el punto. Prueba manual: `E` en la
-   tirada destella en azul; la ayuda muestra ocho puntos.
+   tirada destella en turquesa; la ayuda muestra ocho puntos.
 4. **Ajuste de paleta.** Revisar los cuatro tonos sobre `#1a1a24`, con una carta
    boca arriba en la parte inferior y con el panel de descripción visible;
-   ajustar tokens hasta que azul y morado se distingan en móvil.
+   ajustar tokens hasta que turquesa y morado se distingan en móvil.
 5. **Documentación.** `README.md` y `KNOWLEDGE.md` describen los grupos;
    `AGENTS.md` añade la línea de SPEC 35.
 
@@ -189,8 +189,8 @@ sin recargar; el archivo es único y no hay compilación.
 - [ ] El gesto y la tecla del mismo comando tienen el mismo tono.
 - [ ] El tono sigue al comando: si se cambia una zona de sitio, el color viaja
       con ella.
-- [ ] `E` en el mazo enciende arriba-derecha en azul; `E` en la tirada destella
-      el botón «⚙ Admin» en azul.
+- [ ] `E` en el mazo enciende arriba-derecha en turquesa; `E` en la tirada destella
+      el botón «⚙ Admin» en turquesa.
 - [ ] El reset se ve rojo abajo-izquierda y el volteo dorado abajo-derecha.
 - [ ] Los comandos sin zona no encienden nada y no muestran punto en la ayuda.
 - [ ] La ayuda de «Ajustes» muestra el punto de color de cada comando con tono.
@@ -210,7 +210,7 @@ sin recargar; el archivo es único y no hay compilación.
 - **Sí:** el tono cuelga del comando, no de la zona; así gesto y tecla coinciden
   y un remapeo no deja colores mintiendo.
 - **Sí:** morado = relación con la tirada; dorado = orden del mazo; rojo =
-  destructivo; azul = configuración. Es una partición por naturaleza, no por
+  destructivo; turquesa = configuración. Es una partición por naturaleza, no por
   posición.
 - **Sí:** tokens en `:root` y clases que solo definen variables; el ajuste de
   paleta no toca componentes.
@@ -227,7 +227,7 @@ sin recargar; el archivo es único y no hay compilación.
 
 | Riesgo | Mitigación |
 | --- | --- |
-| Azul y morado se confunden a 0.38 de opacidad | Separar el matiz (≈275° frente a ≈210°) y comprobar en móvil; el punto de la ayuda actúa de leyenda. |
+| Turquesa y morado se confunden a 0.38 de opacidad | Separar el matiz (≈265° frente a ≈167°) y comprobar en móvil; el punto de la ayuda actúa de leyenda. |
 | El rojo abajo-izquierda se lee como error sobre el panel de descripción | Es el tono del destructivo; si molesta, bajar el `glow` antes que el `bg` y comprobarlo con una carta boca arriba. |
 | Los puntos de la ayuda añaden ruido | Van dentro de «Ajustes» y solo en filas con tono; se pueden retirar sin afectar al feedback de la app. |
 | El color se convierte en el único canal | La posición de la zona y la dirección del gesto siguen informando; el color es redundante a propósito. |
