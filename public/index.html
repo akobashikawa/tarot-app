@@ -259,6 +259,13 @@
       z-index: var(--z-feedback);
     }
 
+    /* Barajado (SPEC 39): mientras el gesto está activo, el puntero sube a
+       la capa de feedback para que los anillos queden sobre las descripciones
+       y las franjas, igual que durante el arrastre (SPEC 24). */
+    .pointer.shuffle-active {
+      z-index: var(--z-feedback);
+    }
+
     /* Barra fija inferior de debug: estado interno en tiempo real */
     .debug-bar {
       position: fixed;
@@ -738,52 +745,142 @@
       opacity: 1;
     }
 
-    /* Círculo del barajado (SPEC 05): disco alrededor del puntero (hijo
-       suyo: le acompaña en el arrastre), mismo dorado tenue de cuadrantes
-       y semicírculos (cuarto de disco = esquina, medio = lado, disco
-       completo = barajado). En reposo: invisible, del diámetro del puntero. */
-    .armed-circle {
+    /* VFX del barajado (SPEC 39): dos anillos de marcas alrededor del
+       puntero, hijo suyo para acompañarlo en el arrastre. Sustituye al
+       disco `.armed-circle` de SPEC 05. La geometría se define con
+       `--ring-d` sin unidad para poder dividir en `calc()`: D = 176 px
+       por defecto, 144 px hasta 430 px de ancho y 120 px hasta 350 px.
+       El solape final es ¼ D: cada anillo se traslada ±0,375 D. */
+    .shuffle-vfx {
+      --ring-d: 176;
       position: absolute;
       top: 50%;
       left: 50%;
-      width: 48px; /* mismo diámetro que el puntero al aparecer */
-      height: 48px;
-      transform: translate(-50%, -50%); /* centrado sobre el puntero */
-      border-radius: 50%;
-      background: rgba(255, 225, 150, 0.38);
-      box-shadow: 0 0 40px rgba(255, 225, 150, 0.3);
-      opacity: 0; /* apagado: invisible hasta pulsarse */
-      /* Al cancelarse el conteo: se apaga y encoge rápido (0,2 s) */
-      transition: opacity 0.2s ease, width 0.2s ease, height 0.2s ease;
+      width: calc(var(--ring-d) * 1px);
+      height: calc(var(--ring-d) * 1px);
+      /* El puntero mide 48 px: el anillo arranca a esa escala */
+      scale: calc(48 / var(--ring-d));
+      translate: -50% -50%;
+      opacity: 0; /* apagado hasta que el gesto lo enciende */
       pointer-events: none; /* solo visual */
+      /* Salida rápida al cancelar o soltar; el cierre del barajado
+         (300 ms) llega en el paso 5 */
+      transition: opacity 0.2s ease, scale 0.2s ease;
     }
 
-    /* Durante el conteo (pulsado): aparece con el diámetro del puntero y
-       crece de forma acelerada (ease-in: suave al principio, cada vez más
-       rápido) hasta el disco completo (radio 88 px) a lo largo de los
-       2000 ms del conteo */
-    .armed-circle.counting {
+    /* Carga (0–2 s): aparece, crece hasta el tamaño final y separa los dos
+       anillos. Sin giro. `ease-in` acelera el crecimiento, como el disco
+       de SPEC 05. */
+    .shuffle-vfx.charging {
       opacity: 1;
-      width: 176px;
-      height: 176px;
-      transition: opacity 0.2s ease, width 2s ease-in, height 2s ease-in;
+      scale: 1;
+      transition: opacity 0.15s ease, scale 2s ease-in;
+      will-change: transform;
     }
 
-    /* Gesto armado (2000 ms completos): disco completo y titilando hasta
-       soltar; en el modo barajado sigue titilando */
-    .armed-circle.armed {
+    /* Barajado: el tamaño y la separación ya son los finales; el giro
+       llega en el paso 5. Se mantiene la transición de 2 s para que el
+       cambio desde `charging` no corte el crecimiento a medias. */
+    .shuffle-vfx.shuffling {
       opacity: 1;
-      width: 176px;
-      height: 176px;
-      /* Con alternate, cada iteración (0,1 s) es media oscilación:
-         ciclo completo de 0,2 s ≈ 5 titileos por segundo */
-      animation: blink 0.1s ease-in-out infinite alternate;
+      scale: 1;
+      transition: opacity 0.15s ease, scale 2s ease-in;
+      will-change: transform;
     }
 
-    /* Titileo: pulso de opacidad del círculo armado */
-    @keyframes blink {
-      from { opacity: 1; }
-      to   { opacity: 0.25; }
+    /* Anillo de marcas: un solo elemento por anillo. El conic reparte las
+       marcas cada 10° (5° dorado / 5° transparente); la máscara radial
+       recorta centro y borde para convertirlas en cartas vistas de canto.
+       `closest-side` mide los porcentajes contra el radio inscrito, no
+       contra la diagonal del cuadrado. */
+    .shuffle-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: repeating-conic-gradient(
+        from 0deg,
+        rgba(255, 225, 150, 0.85) 0deg 5deg,
+        rgba(255, 225, 150, 0) 5deg 10deg);
+      -webkit-mask-image: radial-gradient(circle closest-side,
+        transparent 0 60%, #000 60% 96%, transparent 96% 100%);
+      mask-image: radial-gradient(circle closest-side,
+        transparent 0 60%, #000 60% 96%, transparent 96% 100%);
+      translate: 0 0;
+      pointer-events: none;
+      transition: translate 0.2s ease;
+    }
+
+    .shuffle-vfx.charging .shuffle-ring {
+      transition: translate 2s ease-in;
+      will-change: transform;
+    }
+
+    .shuffle-vfx.shuffling .shuffle-ring {
+      transition: translate 2s ease-in;
+      will-change: transform;
+    }
+
+    /* Separación (carga y barajado): centros a 0,75 D, solape de 0,25 D */
+    .shuffle-vfx.charging .shuffle-ring.left,
+    .shuffle-vfx.shuffling .shuffle-ring.left {
+      translate: calc(-0.375 * var(--ring-d) * 1px) 0;
+    }
+
+    .shuffle-vfx.charging .shuffle-ring.right,
+    .shuffle-vfx.shuffling .shuffle-ring.right {
+      translate: calc(0.375 * var(--ring-d) * 1px) 0;
+    }
+
+    /* Giro (SPEC 39): una vuelta por segundo, sentidos opuestos. La clase
+       `spinning` se mantiene durante el barajado y la salida para que el
+       cambio de clase no reinicie la animación a media vuelta. */
+    .shuffle-vfx.spinning .shuffle-ring.left {
+      animation: shuffle-spin-cw 1s linear infinite;
+    }
+
+    .shuffle-vfx.spinning .shuffle-ring.right {
+      animation: shuffle-spin-ccw 1s linear infinite;
+    }
+
+    @keyframes shuffle-spin-cw {
+      to { rotate: 360deg; }
+    }
+
+    @keyframes shuffle-spin-ccw {
+      to { rotate: -360deg; }
+    }
+
+    /* Salida (fase 3, SPEC 39): los anillos se juntan, encogen y se
+       desvanecen en 300 ms. El giro sigue mientras se desvanecen para no
+       cortar la rotación a media vuelta. */
+    .shuffle-vfx.leaving {
+      opacity: 0;
+      scale: calc(48 / var(--ring-d));
+      transition: opacity 0.3s ease, scale 0.3s ease;
+      will-change: transform, opacity;
+    }
+
+    .shuffle-vfx.leaving .shuffle-ring {
+      translate: 0 0;
+      transition: translate 0.3s ease;
+      will-change: transform;
+    }
+
+    /* Accesibilidad (SPEC 39): se mantienen el crecimiento y la separación,
+       que son el feedback esencial del gesto; solo se desactiva el giro
+       continuo. */
+    @media (prefers-reduced-motion: reduce) {
+      .shuffle-vfx.spinning .shuffle-ring {
+        animation: none !important;
+      }
+    }
+
+    @media (max-width: 430px) {
+      .shuffle-vfx { --ring-d: 144; }
+    }
+
+    @media (max-width: 350px) {
+      .shuffle-vfx { --ring-d: 120; }
     }
 
     /* ===== Pantalla de tiradas (SPEC 06) ===== */
@@ -1453,15 +1550,18 @@
     <div
       ref="pointerRef"
       class="pointer"
-      :class="{ 'dragging': dragSource === 'pointer' }"
+      :class="{ 'dragging': dragSource === 'pointer', 'shuffle-active': shufflePhase !== 'idle' || isShuffleLeaving }"
       :style="{ transform: `translate(-50%, -50%) translate(${pointerOffsetX}px, ${pointerOffsetY}px)` }">
-      <!-- Círculo del barajado: aparece al pulsar con el diámetro del
-           puntero y crece durante el conteo (2000 ms); al armarse queda
-           completo y titila hasta soltar. Hijo del puntero para
-           acompañarlo en el arrastre -->
+      <!-- VFX del barajado (SPEC 39): dos anillos de marcas que crecen,
+           se separan y giran en los pasos siguientes. Hijo del puntero para
+           acompañarlo en el arrastre; sustituye al disco de SPEC 05. -->
       <div
-        class="armed-circle"
-        :class="{ 'counting': isCounting, 'armed': isArmed }"></div>
+        class="shuffle-vfx"
+        :class="[shufflePhase, { leaving: isShuffleLeaving, spinning: isShuffling || isShuffleLeaving }]"
+        aria-hidden="true">
+        <div class="shuffle-ring left"></div>
+        <div class="shuffle-ring right"></div>
+      </div>
     </div>
 
     <!-- Franja superior: vista reducida de la tirada activa, superpuesta a la
@@ -2704,27 +2804,37 @@
           deck.value.forEach((card) => { card.faceUp = !card.faceUp; });
         };
 
-        // Barajado por presión larga (SPEC 05): la dimensión temporal de
-        // los gestos. Conteando = pulsado: el círculo crece del diámetro
-        // del puntero al disco completo. Armado = 2000 ms de pulsación
-        // sin moverse: disco completo y titilando hasta soltar.
-        const isCounting = ref(false);
-        const isArmed = ref(false);
-        // Modo barajado (armado + movimiento): la cima rota cartas en
-        // vivo hasta soltar y los gestos quedan suspendidos
-        const isShuffling = ref(false);
-        // Temporizador del conteo de armado (2000 ms); interno, no reactivo
+        // Barajado por presión larga (SPEC 39): estado único del gesto.
+        // `charging` = pulsado, el anillo crece y se separa. `shuffling` =
+        // 2000 ms sin moverse: giro y barajado real, que se repite cada
+        // segundo hasta soltar. Los booleanos derivados conservan la API que
+        // usan la plantilla y los guards.
+        // Tiempos únicos del barajado (SPEC 39): el puntero y la tecla B
+        // comparten la carga y la salida, y el giro/tick dura una vuelta.
+        const SHUFFLE_CHARGE_MS = 2000;
+        const SHUFFLE_TURN_MS = 1000;
+        const SHUFFLE_LEAVE_MS = 300;
+
+        const shufflePhase = ref('idle'); // 'idle' | 'charging' | 'shuffling'
+        const isCounting = computed(() => shufflePhase.value === 'charging');
+        const isShuffling = computed(() => shufflePhase.value === 'shuffling');
+        // Salida visual (SPEC 39, fase 3): 300 ms de juntar, encoger y
+        // desvanecer. No es un estado de entrada ni bloquea gestos.
+        const isShuffleLeaving = ref(false);
+        // Temporizador de la carga (2000 ms); interno, no reactivo
         let armTimer = null;
-        // Ciclo en vivo de la cima en modo barajado (~100 ms); no reactivo
-        let shuffleInterval = null;
-        // Cierre diferido del barajado por teclado (~500 ms); no reactivo
+        // Tick del barajado real mientras se mantiene el gesto (1 s)
+        let shuffleTickTimer = null;
+        // Giro del barajado por teclado y cierre diferido; no reactivo
         let shuffleTimer = null;
+        // Duración de la salida visual del barajado; no reactivo
+        let shuffleLeaveTimer = null;
         // Ranura unica de intencion del teclado (SPEC 31): el ultimo comando
         // encolable que llego con el mazo animando. No es reactiva.
         let queuedIntent = null;
 
-        // Fisher-Yates in situ sobre el mazo restante (incluida la cima
-        // actual); se aplica una única vez, al soltar en modo barajado
+        // Fisher-Yates puro sobre una lista de cartas. Lo usa el barajado
+        // protegido para permutar solo el subconjunto de cartas boca abajo.
         const shuffle = (cards) => {
           for (let i = cards.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
@@ -2750,6 +2860,60 @@
             if (card.faceUp) continue;
             card.reversed = reversedCards.value ? drawReversed() : false;
           }
+        };
+
+        // Barajado protegido (SPEC 39): permuta solo las cartas boca abajo
+        // entre sus propias posiciones. Las boca arriba conservan posición y
+        // orientación, así que voltear la cima la salva del barajado. Si todas
+        // están boca arriba no cambia ninguna: el ritual visual se reproduce
+        // igual.
+        const shuffleUnprotected = (cards) => {
+          const indices = [];
+          for (let i = 0; i < cards.length; i++) if (!cards[i].faceUp) indices.push(i);
+          if (indices.length < 2) return;
+          const subset = indices.map((i) => cards[i]);
+          shuffle(subset);
+          indices.forEach((idx, k) => { cards[idx] = subset[k]; });
+        };
+
+        // Un tick del barajado real: orienta las ocultas y permuta solo ese
+        // subconjunto. Se aplica al entrar en `shuffling` y cada segundo.
+        const shuffleNow = () => {
+          applyDeckOrientation(deck.value);
+          shuffleUnprotected(deck.value);
+        };
+
+        // Tick de 1 s mientras el gesto se mantiene (SPEC 39). El temporizador
+        // es interno y no reactivo; `reset`/`restartGame` lo cancelan.
+        const stopShuffleTick = () => {
+          clearInterval(shuffleTickTimer);
+          shuffleTickTimer = null;
+        };
+        const startShuffleTick = () => {
+          stopShuffleTick();
+          shuffleTickTimer = setInterval(shuffleNow, SHUFFLE_TURN_MS);
+        };
+
+        // Salida visual del barajado (SPEC 39, fase 3): junta los anillos,
+        // los encoge y los desvanece durante 300 ms. La fase ya es `idle`:
+        // no bloquea gestos ni comandos, y un nuevo `down` la interrumpe.
+        const clearShuffleLeave = () => {
+          clearTimeout(shuffleLeaveTimer);
+          shuffleLeaveTimer = null;
+          isShuffleLeaving.value = false;
+        };
+        const leaveShuffle = () => {
+          clearTimeout(shuffleLeaveTimer);
+          isShuffleLeaving.value = true;
+          shuffleLeaveTimer = setTimeout(() => {
+            shuffleLeaveTimer = null;
+            isShuffleLeaving.value = false;
+          }, SHUFFLE_LEAVE_MS);
+        };
+        const exitShuffling = () => {
+          if (shufflePhase.value !== 'shuffling') return;
+          shufflePhase.value = 'idle';
+          leaveShuffle();
         };
         // Modo enfoque (SPEC 23): oculta de golpe la franja de tirada y las
         // descripciones sin tocar las preferencias. Efímero, no se persiste.
@@ -3568,11 +3732,10 @@
           viewPointers.clear();
           pinch = null;
           clearTimeout(armTimer);
-          clearInterval(shuffleInterval);
+          stopShuffleTick();
           clearTimeout(shuffleTimer); // barajado por teclado a medias
-          isCounting.value = false;
-          isArmed.value = false;
-          isShuffling.value = false;
+          clearShuffleLeave();
+          shufflePhase.value = 'idle';
           selectedPosition.value = null; // la nueva tirada tiene nuevas
           // posiciones: la selección anterior queda sin efecto
           placementHistory.length = 0; // el historial pertenece a la tirada anterior
@@ -3808,8 +3971,8 @@
         // definición, así que el orden arranca completo.
         const activateDeck = (deckDefinition) => {
           const isSpreadEmpty = spread.value.positions.every((position) => position.card === null);
-          const isGestureInProgress = isDragging.value || isCounting.value || isArmed.value ||
-            isShuffling.value || isExiting.value || isIncoming.value || isTurningDeck.value;
+          const isGestureInProgress = isDragging.value || shufflePhase.value !== 'idle' ||
+            isExiting.value || isIncoming.value || isTurningDeck.value;
           if (!isSpreadEmpty || isGestureInProgress) return false;
           currentDeckId.value = deckDefinition.id;
           deck.value = buildDeck(currentDeck.value);
@@ -3823,8 +3986,8 @@
         // de cartas y el barajado nunca tocan la definición.
         const activateSpread = (spreadDefinition) => {
           const isSpreadEmpty = spread.value.positions.every((position) => position.card === null);
-          const isGestureInProgress = isDragging.value || isCounting.value || isArmed.value ||
-            isShuffling.value || isExiting.value || isIncoming.value || isTurningDeck.value;
+          const isGestureInProgress = isDragging.value || shufflePhase.value !== 'idle' ||
+            isExiting.value || isIncoming.value || isTurningDeck.value;
           if (!isSpreadEmpty || isGestureInProgress) return false;
           changeSpread(spreadDefinition.id);
           return true;
@@ -4090,26 +4253,31 @@
           startIncoming({ x: 0, y: -(window.innerHeight + cardHeight.value) });
         };
 
-        // Barajar por teclado (SPEC 31): mismo resultado que soltar en modo
-        // barajado. No toca isCounting/isArmed: reproduce el ciclo visual
-        // (~500 ms) y resuelve la orientacion de las cartas ocultas y el orden
-        // al terminar (SPEC 29/26). restartGame cancela el intervalo y el
-        // cierre diferido para no barajar una partida nueva.
-        const shuffleDeckAnimated = () => {
+        // Barajar por teclado (SPEC 31/39): recorre las mismas fases que el
+        // puntero. Carga de 2 s (crecimiento y separación, sin giro), vuelta
+        // de 1 s con el barajado real aplicado al entrar en `shuffling`, y
+        // salida de 300 ms. El gesto del puntero comparte `shuffleNow`, así
+        // que ambos caminos respetan las cartas boca arriba. Los timers los
+        // cancelan `restartGame`, `resize` y `blur` para no cerrar una
+        // partida nueva.
+        const playShuffle = () => {
           if (deck.value.length === 0) return;
-          clearInterval(shuffleInterval);
+          clearTimeout(armTimer);
+          armTimer = null;
           clearTimeout(shuffleTimer);
-          isShuffling.value = true;
-          shuffleInterval = setInterval(() => {
-            if (deck.value.length > 1) deck.value.push(deck.value.shift());
-          }, 100);
-          shuffleTimer = setTimeout(() => {
-            shuffleTimer = null;
-            clearInterval(shuffleInterval);
-            isShuffling.value = false;
-            applyDeckOrientation(deck.value);
-            shuffle(deck.value);
-          }, 500);
+          shuffleTimer = null;
+          clearShuffleLeave();
+          stopShuffleTick();
+          shufflePhase.value = 'charging';
+          armTimer = setTimeout(() => {
+            armTimer = null;
+            shuffleNow();
+            shufflePhase.value = 'shuffling';
+            shuffleTimer = setTimeout(() => {
+              shuffleTimer = null;
+              exitShuffling();
+            }, SHUFFLE_TURN_MS);
+          }, SHUFFLE_CHARGE_MS);
         };
 
         // Cuando la cima termina de salir de pantalla, se recoloca en el
@@ -4615,7 +4783,7 @@
           recallLastPlacedCard: { run: recallLastPlaced,      guarded: true,  queueable: true  },
           turnDeck:             { run: turnDeck,              guarded: false, queueable: false },
           flipTopCard:          { run: flipTopCard,           guarded: true,  queueable: false },
-          shuffleDeck:          { run: shuffleDeckAnimated,   guarded: true,  queueable: true  },
+          shuffleDeck:          { run: playShuffle,           guarded: true,  queueable: true  },
           resetDeckAndSpread:   { run: resetGame,             guarded: true,  queueable: false },
           openSpreadsScreen:    { run: () => { activeScreen.value = 'spreads'; }, guarded: true,  queueable: false },
           openDeckScreen:       { run: () => { activeScreen.value = 'deck'; },    guarded: false, queueable: false },
@@ -4746,9 +4914,37 @@
           const onResize = () => {
             measureCard();
             setPan(pan.value);
+            // Un gesto de barajado en curso no sobrevive a un cambio de
+            // tamaño: se limpian timers y se vuelve a reposo (SPEC 39)
+            clearTimeout(armTimer);
+            armTimer = null;
+            stopShuffleTick();
+            clearTimeout(shuffleTimer);
+            shuffleTimer = null;
+            clearShuffleLeave();
+            shufflePhase.value = 'idle';
           };
           window.addEventListener('resize', onResize);
           window.addEventListener('keydown', onKeyDown);
+
+          // Barajado (SPEC 39): si la ventana pierde el foco con el gesto
+          // activo, se detiene el tick y se cierra el estado. El barajado ya
+          // aplicado se conserva: no hay reversión.
+          const onWindowBlur = () => {
+            clearTimeout(armTimer);
+            armTimer = null;
+            stopShuffleTick();
+            clearTimeout(shuffleTimer);
+            shuffleTimer = null;
+            if (shufflePhase.value === 'shuffling') exitShuffling();
+            else shufflePhase.value = 'idle';
+            // Un arrastre interrumpido no debe dejar el puntero desplazado
+            isDragging.value = false;
+            dragSource.value = null;
+            pointerX.value = 0;
+            pointerY.value = 0;
+          };
+          window.addEventListener('blur', onWindowBlur);
 
           // Prevenir el menú contextual sobre el puntero: en móvil, la
           // pulsación larga del barajado no debe abrirlo
@@ -4766,25 +4962,45 @@
           // la cima de la carta son los dos arrastrables (SPEC 14)
           const pointerInteract = interact(pointerRef.value);
 
-          // Barajado: el conteo de armado (2000 ms de pulsación sin moverse)
+          // Barajado (SPEC 39): la carga (2000 ms de pulsación sin moverse)
           // arranca al pulsar (evento `down` de interact): el drag no empieza
           // hasta que el puntero se mueve (down→move), así que una pulsación
-          // quieta nunca recibiría el `start` del drag. Se limpia al soltar
-          // (`up`/`cancel`), que se disparan aunque el drag no llegara a
-          // empezar; el `end` del drag repite la limpieza (idempotente).
+          // quieta nunca recibiría el `start` del drag. Al cumplirse los 2 s
+          // el barajado real ocurre en ese mismo tick y arranca el giro; no
+          // hace falta mover. Se limpia al soltar (`up`/`cancel`), que se
+          // disparan aunque el drag no llegara a empezar; el `end` del drag
+          // repite la limpieza (idempotente).
           pointerInteract
             .on('down', () => {
               clearTimeout(armTimer);
-              isCounting.value = true; // el círculo aparece y crece
+              clearTimeout(shuffleTimer);
+              shuffleTimer = null;
+              clearShuffleLeave();
+              shufflePhase.value = 'charging'; // el anillo aparece y crece
               armTimer = setTimeout(() => {
-                isCounting.value = false;
-                isArmed.value = true; // disco completo: empieza a titilar
-              }, 2000);
+                armTimer = null;
+                // Un toque largo deja de ser un toque: que no alterne los
+                // overlays al soltar (SPEC 39)
+                if (deckTapPointer) deckTapPointer.isCanceled = true;
+                clearPendingDeckTap();
+                // El barajado real ocurre en este mismo tick, antes de que el
+                // navegador pinte el primer giro (SPEC 39)
+                shuffleNow();
+                shufflePhase.value = 'shuffling';
+                startShuffleTick();
+              }, SHUFFLE_CHARGE_MS);
             })
             .on('up cancel', () => {
               clearTimeout(armTimer);
-              isCounting.value = false;
-              isArmed.value = false;
+              armTimer = null;
+              stopShuffleTick();
+              // Sin arrastre no habrá `end`: cerramos el gesto aquí. Con
+              // arrastre, `shuffling` se conserva hasta que `end` lea
+              // `direction` (SPEC 39, orden crítico).
+              if (!isDragging.value) {
+                if (shufflePhase.value === 'shuffling') exitShuffling();
+                else shufflePhase.value = 'idle';
+              }
             });
 
           // Opciones compartidas por los dos arrastrables (SPEC 14): el
@@ -4804,54 +5020,35 @@
                 // dedo/ratón sin retardo.
                 pointerX.value += event.dx;
                 pointerY.value += event.dy;
-                // Barajado: superar la tolerancia de vibración (10 px) antes
-                // de armar cancela el conteo (el arrastre es un gesto normal)
-                if (!isArmed.value &&
+                // Barajado: superar la tolerancia de vibración (10 px) durante
+                // la carga cancela el gesto (el arrastre es un gesto normal).
+                // Ya no hay disparo por movimiento: a los 2 s el barajado
+                // arranca solo (SPEC 39).
+                if (shufflePhase.value === 'charging' &&
                     (Math.abs(pointerX.value) > 10 || Math.abs(pointerY.value) > 10)) {
                   clearTimeout(armTimer);
-                  isCounting.value = false; // el círculo se apaga y encoge
-                }
-                // Barajado: con el gesto armado, superar la tolerancia en
-                // cualquier dirección dispara el modo barajado: el círculo
-                // sigue titilando y la cima rota cartas en vivo (~100 ms)
-                // hasta soltar; sigue aunque el puntero se detenga
-                if (isArmed.value && !isShuffling.value &&
-                    (Math.abs(pointerX.value) > 10 || Math.abs(pointerY.value) > 10)) {
-                  isShuffling.value = true; // direction → null: gestos suspendidos
-                  clearInterval(shuffleInterval); // idempotente
-                  shuffleInterval = setInterval(() => {
-                    // la cima rota; con 0 o 1 cartas no hay nada que rotar
-                    if (deck.value.length > 1) deck.value.push(deck.value.shift());
-                  }, 100);
+                  armTimer = null;
+                  shufflePhase.value = 'idle'; // el anillo se apaga y encoge
                 }
               },
               end(event) {
                 // El origen del gesto ya no importa: la carta y el puntero
                 // vuelven a su estado de reposo al final
                 dragSource.value = null;
-                // Barajado: el `up`/`cancel` de interact ya limpió el conteo y
-                // apagó el círculo; se repite aquí (idempotente). Armado y
-                // soltar sin moverse no completa nada: la dirección es null
-                // (cancelación sin efectos)
+                // Barajado (SPEC 39): el barajado real ya se aplicó al entrar
+                // en `shuffling` y en cada tick de 1 s; soltar solo cierra el
+                // gesto, no vuelve a barajar. El `up`/`cancel` de interact ya
+                // detuvo el tick; se repite aquí (idempotente).
                 clearTimeout(armTimer);
-                isCounting.value = false;
-                isArmed.value = false;
+                armTimer = null;
+                stopShuffleTick();
 
                 // Dirección resuelta al soltar, ANTES de apagar el modo
                 // barajado: mientras barajando, direction es null y no se
                 // completa ningún gesto de carta
                 const gesture = direction.value;
 
-                // Modo barajado: el ciclo en vivo termina al soltar. Primero
-                // se resuelve la orientación de las cartas ocultas y después
-                // se barajan las posiciones (SPEC 29/26), como en un mazo
-                // físico; las cartas boca arriba no se tocan.
-                if (isShuffling.value) {
-                  clearInterval(shuffleInterval);
-                  isShuffling.value = false;
-                  applyDeckOrientation(deck.value);
-                  shuffle(deck.value);
-                }
+                if (isShuffling.value) exitShuffling();
 
                 // Mientras la cima sale, la carta del fondo entra o el mazo
                 // gira, se ignoran los gestos (dura lo que la animación)
@@ -4904,9 +5101,10 @@
           topCard,
           nextCard,
           underCard,
+          shufflePhase,
           isCounting,
-          isArmed,
           isShuffling,
+          isShuffleLeaving,
           spread,
           changeSpread,
           isCrossedPosition,

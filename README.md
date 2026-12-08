@@ -38,7 +38,7 @@ Baraja de tarot virtual.
 	- Si desliza hacia abajo pasado el umbral, la última carta colocada vuelve al tope con la orientación que tenía en la tirada; repetir devuelve la anterior. La posición queda vacía y disponible.
 	- Un doble toque sobre la carta la voltea; la orientación persiste al navegar y al barajar.
 	- La franja de tirada arranca oculta; un tap simple en el puntero la muestra u oculta. Si la cima está boca arriba, el mismo tap muestra u oculta su descripción. Un doble toque sobre la franja visible abre la pantalla de la tirada.
-	- Si el usuario mantiene pulsado el puntero, un círculo a su alrededor crece durante 2 segundos hasta completarse y titilar: si lo suelta sin mover no ocurre nada, pero si lo mueve en cualquier dirección la carta de la cima va cambiando en vivo hasta que lo suelta y el mazo queda barajado; cada carta conserva su orientación.
+	- Si el usuario mantiene pulsado el puntero, dos anillos de marcas crecen y se separan hasta solaparse en un cuarto del diámetro: a los 2 segundos empiezan a girar en sentidos opuestos y el mazo se baraja en ese instante y cada segundo mientras los mantenga; al soltar, los anillos se juntan, encogen y desaparecen. Solo se barajan las cartas boca abajo: la cima boca arriba se conserva. No hace falta mover el puntero.
 	- Si «Barajar puede invertir» está activo en Ajustes, al barajar cada carta oculta del mazo puede quedar invertida; las que ya están boca arriba y las colocadas en la tirada no cambian. Con la opción apagada, el barajado deja las cartas ocultas al derecho.
 - Puntero
 	- El puntero flota en el centro de la pantalla.
