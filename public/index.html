@@ -1579,7 +1579,7 @@
             v-for="(position, index) in spread.positions"
             :key="position.name"
             class="slot"
-            :class="{ 'crossed': isCrossedPosition(position), 'selected': selectedPosition === position, }"
+            :class="{ 'crossed': isCrossedPosition(position), 'selected': selectedPosition === position, 'card-face-up': position.card?.faceUp, }"
             :data-index="index"
             :style="{
               left: `calc(50% + (${position.location.x} * var(--slot-width)))`,
