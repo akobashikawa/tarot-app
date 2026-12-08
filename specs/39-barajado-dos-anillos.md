@@ -90,7 +90,7 @@ Controlador (dueño de los timers, con un único `reset()`):
 
 ```js
 createShuffleController({
-  press(), move(), release(reason), play(ms), reset()
+  press(), move(), release(reason), play(), reset()
 });
 // timers internos: armTimer (2 s), shuffleTickTimer (1 s), leaveTimer (300 ms)
 ```
@@ -155,10 +155,12 @@ gesto de carta al soltar.
 5. **Giro y salida.** Dos animaciones opuestas de 1 s; `leaving` con junta,
    encoge y desvanece; mantener el giro durante `leaving` para que no haya
    tirón. Prueba manual: soltar y ver el cierre sin saltos.
-6. **Teclado, accesibilidad y docs.** `B` con `play(1000)`;
-   `prefers-reduced-motion`; README (línea del barajado) y AGENTS (nota
-   SPEC 39). Prueba manual: `B` baraja una vez; con movimiento reducido no
-   gira y no crece.
+6. **Teclado, accesibilidad y docs.** `B` con `play()`: 2 s de carga, 1 s
+   de giro y 300 ms de salida, las mismas fases que el puntero;
+   `prefers-reduced-motion` mantiene el crecimiento y la separación y
+   desactiva solo el giro; README (línea del barajado) y AGENTS (nota
+   SPEC 39). Prueba manual: `B` recorre las tres fases; con movimiento
+   reducido crece y se separa pero no gira.
 
 ## Criterios de aceptación
 
@@ -181,9 +183,10 @@ gesto de carta al soltar.
       lo cancela.
 - [x] No hay timers vivos tras `restartGame`, cambio de mazo/tirada o
       `resize`.
-- [x] `B` baraja una vez con una vuelta de un segundo.
-- [x] Con `prefers-reduced-motion` no hay giro ni crecimiento; el barajado
-      ocurre igual.
+- [x] `B` recorre las mismas fases que el puntero: 2 s de carga, 1 s de
+      giro y 300 ms de salida.
+- [x] Con `prefers-reduced-motion` no hay giro, pero se mantienen el
+      crecimiento y la separación; el barajado ocurre igual.
 - [x] Sin cambios de persistencia y sin errores en consola.
 
 ## Decisiones
@@ -206,6 +209,12 @@ gesto de carta al soltar.
   (corrección técnica): evita bloquear los gestos espaciales al cancelar la
   carga.
 - **Sí:** giro de 1 s alineado con el tick de barajado (decisión del usuario).
+- **Sí:** la tecla `B` recorre las mismas fases que el puntero: 2 s de
+  carga, 1 s de giro y 300 ms de salida (decisión del usuario). **No:** el
+  VFX instantáneo del paso 6.
+- **Sí:** con `prefers-reduced-motion` se mantienen el crecimiento y la
+  separación y solo se desactiva el giro continuo (decisión del usuario):
+  la animación de los círculos es el feedback esencial del gesto.
 - **No:** translucidez en esta spec (decisión del usuario); queda para un spec
   visual posterior.
 
@@ -213,7 +222,7 @@ gesto de carta al soltar.
 
 | Riesgo | Mitigación |
 | --- | --- |
-| Timers vivos tras cambio de mazo/tirada o reset | Controlador con `reset()` único; `restartGame` lo llama |
+| Timers vivos tras cambio de mazo/tirada, resize o blur | `restartGame`, `onResize`, `onWindowBlur` y `down` limpian `armTimer`, `shuffleTimer`, `shuffleTickTimer` y `shuffleLeaveTimer` |
 | Tirón al quitar el giro en la salida | La animación de giro sigue activa durante `leaving`; se retira con el anillo ya invisible |
 | Cancelar la carga rompe los gestos espaciales | La cancelación pasa a `idle` + `leaving`, no a un estado que devuelva `direction: null` |
 | Halo grisáceo en el conic | Usar `rgba(255, 225, 150, 0)` en vez de `transparent` |
