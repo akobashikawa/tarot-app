@@ -644,6 +644,29 @@
       box-shadow: 0 0 0 2px rgba(255, 225, 150, 0.4), 0 0 18px rgba(255, 225, 150, 0.3);
     }
 
+    /* Posición seleccionada con carta boca arriba (SPEC 38): el separador
+       oscuro evita que el ámbar toque el crema de la cara; el anillo y el halo
+       refuerzan la selección. Vacío y boca abajo conservan el estilo de
+       SPEC 32. La regla excluye las giradas, que dibujan su anillo en
+       ::before. */
+    .spreads-screen .slot.selected.card-face-up:not(.crossed) {
+      border-color: rgba(20, 16, 24, 0.95);
+      box-shadow:
+        0 0 0 2px rgba(20, 16, 24, 0.95),
+        0 0 0 5px rgba(255, 225, 150, 0.95),
+        0 0 30px rgba(255, 225, 150, 0.55);
+    }
+
+    /* La misma selección reforzada para la posición girada, sobre su contorno
+       acostado (SPEC 32/38). */
+    .spreads-screen .slot.crossed.selected.card-face-up::before {
+      border-color: rgba(20, 16, 24, 0.95);
+      box-shadow:
+        0 0 0 2px rgba(20, 16, 24, 0.95),
+        0 0 0 5px rgba(255, 225, 150, 0.95),
+        0 0 30px rgba(255, 225, 150, 0.55);
+    }
+
     /* Capa de feedback de gesto (SPEC 24): agrupa cuadrantes y semicírculos
        en un único contexto de apilado, por encima de las descripciones (35)
        y por debajo del administrador (40). Sin transform, filter ni contain:
@@ -1579,7 +1602,7 @@
             v-for="(position, index) in spread.positions"
             :key="position.name"
             class="slot"
-            :class="{ 'crossed': isCrossedPosition(position), 'selected': selectedPosition === position, }"
+            :class="{ 'crossed': isCrossedPosition(position), 'selected': selectedPosition === position, 'card-face-up': position.card?.faceUp, }"
             :data-index="index"
             :style="{
               left: `calc(50% + (${position.location.x} * var(--slot-width)))`,

@@ -84,7 +84,7 @@ Baraja de tarot virtual.
   - En el mazo, al pulsar una tecla se ilumina la misma esquina o lado que su gesto durante un instante, con el color del grupo del comando: morado para lo relacionado con la tirada, dorado para el orden del mazo, rojo para el restablecimiento y turquesa para el administrador. En la tirada no se iluminan zonas: `E` enciende el botón «⚙ Admin» antes de abrirlo. Si el mazo está animando, el comando se encola (solo el último) o se descarta si es destructivo.
 - Pantalla de la tirada:
   - `1`–`9` y `0` seleccionan la posición 1–10 sin colocar ni voltear; `N`, `→` y `↑` avanzan, `P`, `←` y `↓` retroceden con vuelta; `Enter` o `Espacio` colocan si el hueco está vacío y voltean si está ocupado, como el doble toque.
-  - El cursor reutiliza la posición seleccionada: la trae al frente, la resalta con un anillo ámbar y la descripción superior la sigue. Con las franjas ocultas el cursor se ve, pero no la descripción.
+  - El cursor reutiliza la posición seleccionada: la trae al frente, la resalta con un anillo ámbar y la descripción superior la sigue. Con la carta boca arriba, el anillo añade un separador oscuro y un halo mayor para leerse sobre la cara clara; vacío y boca abajo conservan el anillo normal. Con las franjas ocultas el cursor se ve, pero no la descripción.
   - `S` muestra las descripciones de la posición y de su carta boca arriba; `Esc` las oculta y, si no hay nada visible, vuelve al mazo. El tap en el fondo sigue alternando.
   - `Q` vuelve al mazo; `E` abre el administrador; `Ctrl`/`Cmd` + `C` copia la lectura si no hay texto seleccionado.
 - Global:

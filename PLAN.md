@@ -1476,3 +1476,48 @@ en la base neutra; mazo neutro; dorso de la carta neutro; todo en tokens.
 - Consola: solo el 404 de `favicon.ico`.
 - `tarot:settings:v1`, los contratos JSON y `specs/.spec-config.yml` sin
   cambios.
+
+## SPEC 38 — Halo de la posición seleccionada boca arriba
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-38-halo-seleccion-boca-arriba`
+> **Spec:** [`specs/38-halo-seleccion-boca-arriba.md`](specs/38-halo-seleccion-boca-arriba.md)
+> **Última actualización:** 2026-12-07
+
+### Objetivo
+
+Reforzar el anillo de la posición seleccionada cuando su carta está boca
+arriba, para que se distinga sobre la cara clara, sin tocar los estados vacío
+ni boca abajo.
+
+### Cambios
+
+- [x] Clase `card-face-up` en el `.slot` de la tirada, derivada de
+      `position.card?.faceUp`.
+- [x] Regla `.slot.selected.card-face-up:not(.crossed)` con separador oscuro,
+      anillo ámbar de 5 px y halo de 30 px.
+- [x] La misma regla para la posición girada sobre
+      `.crossed.selected.card-face-up::before`, excluyendo la caja vertical
+      invisible.
+- [x] Spec corregida con `:not(.crossed)` y `README.md`, `AGENTS.md`,
+      `KNOWLEDGE.md` y este PLAN.
+
+### Prueba manual
+
+- [x] Vacío seleccionado: idéntico a SPEC 32.
+- [x] Boca abajo seleccionado: idéntico a SPEC 32.
+- [x] Boca arriba seleccionado: separador oscuro, anillo ámbar reforzado y
+      halo mayor; el ámbar no toca el crema.
+- [x] Girada boca arriba: el anillo reforzado va sobre el contorno acostado y
+      la caja vertical sigue invisible.
+- [x] Al voltear la carta colocada, el anillo cambia entre normal y reforzado.
+- [x] La posición activa blanca y el `z-index: 5` no cambian.
+
+### Verificación
+
+- Playwright sobre HTTP: clases y valores computados de los cuatro casos.
+- Capturas 390×844 de las cuatro variantes.
+- `node --check` sobre el script de la app: sin errores de sintaxis.
+- Consola: solo el 404 de `favicon.ico`.
+- `tarot:settings:v1`, los contratos JSON y `specs/.spec-config.yml` sin
+  cambios.

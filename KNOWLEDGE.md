@@ -480,7 +480,9 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   al frente. `selectPosition` limpia `pendingTap` para que un tap a medias no
   pise la selección. Orden de lectura con vuelta (`↑`/`N` siguiente, `↓`/`P`
   anterior); sin navegación espacial. La posición se resalta con un anillo
-  ámbar; en las giradas va sobre `.crossed.selected::before`.
+  ámbar; en las giradas va sobre `.crossed.selected::before`. Con la carta boca
+  arriba (SPEC 38), el hueco lleva `card-face-up` y el anillo añade un separador
+  oscuro, un anillo de 3 px y un halo de 30 px; vacío y boca abajo no cambian.
 - **Barajado.** `shuffleDeckAnimated` usa `isShuffling`, rota la cima cada
   100 ms y a los 500 ms aplica `applyDeckOrientation` y `shuffle`; el cierre
   se guarda en `shuffleTimer`, que `restartGame` cancela.
@@ -691,3 +693,4 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-07 | SPEC 34: `ZONE_COMMANDS`/`KEY_GRID` como fuente única; admin arriba derecha, volteo abajo derecha y reset abajo izquierda; `E` admin en ambas pantallas, `C` voltea y `Z` restablece solo en el mazo; feedback de zonas solo en el mazo y destello del botón «⚙ Admin» en la tirada; los gestos pasan por `dispatch` con `flash: false`. |
 | 2026-12-07 | SPEC 35: tonos por comando (`spreads` morado, `deck` dorado, `danger` rojo, `admin` turquesa) derivados de `COMMAND_TONES`; tokens `--tone-*` en `:root` y clases `.tone-*`; `zoneClass`/`adminButtonClass`; puntos de color en la ayuda. |
 | 2026-12-07 | SPEC 37: superficies por pantalla (`--surface-*`); mazo neutro, tirada morada y admin cian con radial centrado que termina en la base; dorso neutro en mazo, carta colocada y miniatura de la franja. |
+| 2026-12-07 | SPEC 38: la posición seleccionada con carta boca arriba lleva `card-face-up` y un anillo reforzado (separador oscuro, anillo de 3 px y halo de 30 px); vacío y boca abajo no cambian. |
