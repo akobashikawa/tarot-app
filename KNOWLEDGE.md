@@ -520,8 +520,11 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 - La cara siempre contiene el bloque `symbol` + `name` debajo de la imagen.
   Si la imagen carga, la cubre; si falla, `@error` la oculta y queda el texto.
 - Tokens visuales:
-  - fondo `#1a1a24`; oro de interacción `rgba(255, 225, 150, …)`;
-  - dorso: degradado `#4b6cb7 → #182848`, borde `#5a7ec4`;
+  - superficies (SPEC 37): `--surface-base` `#1a1a24`, `--surface-deck` plano,
+    `--surface-spreads` radial `#2c0053 → base` y `--surface-admin` radial
+    `#004253 → base`, ambos centrados;
+  - oro de interacción `rgba(255, 225, 150, …)`;
+  - dorso: neutro `#2c2c36 → #16161e`, borde `#5c5c68`;
   - cara: `#f2ecd8`, borde `#b3a97a`, texto `#1a1a24`;
   - radio de carta 12 px; mini-cartas `min(8px, …)`;
   - puntero de 48 px.
@@ -687,3 +690,4 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-07 | SPEC 33: `S` muestra (idempotente) y `Esc` oculta; `Esc` cierra por capas (admin, descripciones de la tirada, vuelta al mazo) y decide por `spreadsOverlaysVisible`, no por `overlaysHidden`. El tap sigue alternando. |
 | 2026-12-07 | SPEC 34: `ZONE_COMMANDS`/`KEY_GRID` como fuente única; admin arriba derecha, volteo abajo derecha y reset abajo izquierda; `E` admin en ambas pantallas, `C` voltea y `Z` restablece solo en el mazo; feedback de zonas solo en el mazo y destello del botón «⚙ Admin» en la tirada; los gestos pasan por `dispatch` con `flash: false`. |
 | 2026-12-07 | SPEC 35: tonos por comando (`spreads` morado, `deck` dorado, `danger` rojo, `admin` turquesa) derivados de `COMMAND_TONES`; tokens `--tone-*` en `:root` y clases `.tone-*`; `zoneClass`/`adminButtonClass`; puntos de color en la ayuda. |
+| 2026-12-07 | SPEC 37: superficies por pantalla (`--surface-*`); mazo neutro, tirada morada y admin cian con radial centrado que termina en la base; dorso neutro en mazo, carta colocada y miniatura de la franja. |
