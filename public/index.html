@@ -763,17 +763,29 @@
       translate: -50% -50%;
       opacity: 0; /* apagado hasta que el gesto lo enciende */
       pointer-events: none; /* solo visual */
+      /* Salida rápida al cancelar o soltar; el cierre del barajado
+         (300 ms) llega en el paso 5 */
+      transition: opacity 0.2s ease, scale 0.2s ease;
     }
 
-    .shuffle-vfx.charging,
+    /* Carga (0–2 s): aparece, crece hasta el tamaño final y separa los dos
+       anillos. Sin giro. `ease-in` acelera el crecimiento, como el disco
+       de SPEC 05. */
+    .shuffle-vfx.charging {
+      opacity: 1;
+      scale: 1;
+      transition: opacity 0.15s ease, scale 2s ease-in;
+      will-change: transform;
+    }
+
+    /* Barajado: el tamaño y la separación ya son los finales; el giro
+       llega en el paso 5. Se mantiene la transición de 2 s para que el
+       cambio desde `charging` no corte el crecimiento a medias. */
     .shuffle-vfx.shuffling {
       opacity: 1;
-    }
-
-    /* A tamaño completo en el barajado. El crecimiento y la separación
-       animados llegan en el paso 4. */
-    .shuffle-vfx.shuffling {
       scale: 1;
+      transition: opacity 0.15s ease, scale 2s ease-in;
+      will-change: transform;
     }
 
     /* Anillo de marcas: un solo elemento por anillo. El conic reparte las
@@ -795,13 +807,26 @@
         transparent 0 60%, #000 60% 96%, transparent 96% 100%);
       translate: 0 0;
       pointer-events: none;
+      transition: translate 0.2s ease;
     }
 
-    /* Separación en el barajado: centros a 0,75 D, solape de 0,25 D */
+    .shuffle-vfx.charging .shuffle-ring {
+      transition: translate 2s ease-in;
+      will-change: transform;
+    }
+
+    .shuffle-vfx.shuffling .shuffle-ring {
+      transition: translate 2s ease-in;
+      will-change: transform;
+    }
+
+    /* Separación (carga y barajado): centros a 0,75 D, solape de 0,25 D */
+    .shuffle-vfx.charging .shuffle-ring.left,
     .shuffle-vfx.shuffling .shuffle-ring.left {
       translate: calc(-0.375 * var(--ring-d) * 1px) 0;
     }
 
+    .shuffle-vfx.charging .shuffle-ring.right,
     .shuffle-vfx.shuffling .shuffle-ring.right {
       translate: calc(0.375 * var(--ring-d) * 1px) 0;
     }
