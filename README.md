@@ -70,6 +70,12 @@ Baraja de tarot virtual.
 	- Las cartas boca arriba incluyen nombre, variante principal y significado; si están invertidas, la línea lo indica y se añade la lectura al derecho entre corchetes. Sus datos extra van entre corchetes. Las cartas boca abajo se copian como «boca abajo, sin revelar» y las posiciones vacías como «—».
 	- El botón se deshabilita sin cartas y muestra «✓ Copiado» durante unos segundos. No guarda nada: el portapapeles es el único destino.
 
+## Superficies
+- Cada pantalla tiene su superficie. El mazo es neutro (`#1a1a24`); la tirada usa un degradado radial morado centrado y el administrador el mismo degradado en cian; ambos terminan en la base neutra, no en negro.
+- El morado y el cian son los colores de grupo de los comandos de esas pantallas (SPEC 35): el destello del cuadrante ↖ y el del botón «⚙ Admin» previsualizan el color de la pantalla de destino.
+- El dorso de la carta es neutro, también en la carta colocada y en la miniatura de la franja; la imagen del dorso no cambia.
+- Los tres colores son tokens `--surface-*` en `:root`: cambiarlos ajusta las superficies sin tocar los componentes.
+
 ## Teclado
 - La app se puede manejar sin puntero. Las teclas se leen por su posición física (QWERTY); en otros layouts la mnemónica cambia.
 - Pantalla del mazo:

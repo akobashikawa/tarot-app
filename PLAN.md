@@ -1432,3 +1432,47 @@ fáciles de experimentar.
 - Consola: solo el 404 de `favicon.ico`.
 - `tarot:settings:v1`, los contratos JSON y `specs/.spec-config.yml` sin
   cambios.
+
+## SPEC 37 — Superficies por pantalla
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-37-superficies-por-pantalla`
+> **Spec:** [`specs/37-superficies-por-pantalla.md`](specs/37-superficies-por-pantalla.md)
+> **Última actualización:** 2026-12-07
+
+### Objetivo
+
+Tirada morada y administrador cian con un degradado radial centrado que termina
+en la base neutra; mazo neutro; dorso de la carta neutro; todo en tokens.
+
+### Cambios
+
+- [x] `--surface-base`, `--surface-deck`, `--surface-spreads` y
+      `--surface-admin` en `:root`.
+- [x] `body, html` usa `--surface-deck` plano.
+- [x] `.spreads-screen` y `.admin-screen` usan sus degradados centrados,
+      terminando en `--surface-base`.
+- [x] Dorso neutro en `.card .back`, en la carta colocada y en la miniatura de
+      la franja; la imagen del dorso no cambia.
+- [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y este PLAN.
+
+### Prueba manual
+
+- [x] El mazo sigue plano y neutro, sin degradado.
+- [x] La tirada se ve morada y el admin cian, ambos centrados y fundidos en la
+      base; sin negro puro.
+- [x] El dorso del mazo, el de la carta colocada y el de la miniatura son
+      neutros; ya no queda azul en el archivo.
+- [x] Los paneles y textos siguen legibles sobre las superficies teñidas.
+- [x] Los tonos de feedback y la ayuda no cambian.
+
+### Verificación
+
+- Playwright sobre HTTP: valores computados de las tres superficies y de los
+  tres dorsos.
+- Capturas 390×844: `/tmp/opencode/s37-deck.png`,
+  `/tmp/opencode/s37-spreads-back.png`, además de las de la tirada y el admin.
+- `node --check` sobre el script de la app: sin errores de sintaxis.
+- Consola: solo el 404 de `favicon.ico`.
+- `tarot:settings:v1`, los contratos JSON y `specs/.spec-config.yml` sin
+  cambios.
