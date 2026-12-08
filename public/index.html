@@ -831,6 +831,18 @@
       translate: calc(0.375 * var(--ring-d) * 1px) 0;
     }
 
+    /* Barajado por teclado (SPEC 39): aparece a tamaño completo y separado
+       sin la carga de 2 s; comparte el giro y la salida con el gesto. */
+    .shuffle-vfx.instant {
+      opacity: 1;
+      scale: 1;
+      transition: opacity 0.15s ease;
+    }
+
+    .shuffle-vfx.instant .shuffle-ring {
+      transition: translate 0.15s ease;
+    }
+
     /* Giro (SPEC 39): una vuelta por segundo, sentidos opuestos. La clase
        `spinning` se mantiene durante el barajado y la salida para que el
        cambio de clase no reinicie la animación a media vuelta. */
@@ -864,6 +876,16 @@
       translate: 0 0;
       transition: translate 0.3s ease;
       will-change: transform;
+    }
+
+    /* Accesibilidad (SPEC 39): sin crecimiento ni giro; el barajado ocurre
+       igual y la salida es instantánea. */
+    @media (prefers-reduced-motion: reduce) {
+      .shuffle-vfx,
+      .shuffle-ring {
+        transition: none !important;
+        animation: none !important;
+      }
     }
 
     @media (max-width: 430px) {
@@ -1548,7 +1570,7 @@
            acompañarlo en el arrastre; sustituye al disco de SPEC 05. -->
       <div
         class="shuffle-vfx"
-        :class="[shufflePhase, { leaving: isShuffleLeaving, spinning: isShuffling || isShuffleLeaving }]"
+        :class="[shufflePhase, { leaving: isShuffleLeaving, spinning: isShuffling || isShuffleLeaving, instant: isShuffleInstant && isShuffling }]"
         aria-hidden="true">
         <div class="shuffle-ring left"></div>
         <div class="shuffle-ring right"></div>
@@ -2806,6 +2828,9 @@
         // Salida visual (SPEC 39, fase 3): 300 ms de juntar, encoger y
         // desvanecer. No es un estado de entrada ni bloquea gestos.
         const isShuffleLeaving = ref(false);
+        // Barajado por teclado: muestra el VFX a tamaño completo sin la
+        // carga de 2 s (SPEC 39, paso 6).
+        const isShuffleInstant = ref(false);
         // Temporizador de la carga (2000 ms); interno, no reactivo
         let armTimer = null;
         // Tick del barajado real mientras se mantiene el gesto (1 s)
@@ -2898,6 +2923,7 @@
         const exitShuffling = () => {
           if (shufflePhase.value !== 'shuffling') return;
           shufflePhase.value = 'idle';
+          isShuffleInstant.value = false;
           leaveShuffle();
         };
         // Modo enfoque (SPEC 23): oculta de golpe la franja de tirada y las
@@ -3720,6 +3746,7 @@
           stopShuffleTick();
           clearTimeout(shuffleTimer); // barajado por teclado a medias
           clearShuffleLeave();
+          isShuffleInstant.value = false;
           shufflePhase.value = 'idle';
           selectedPosition.value = null; // la nueva tirada tiene nuevas
           // posiciones: la selección anterior queda sin efecto
@@ -4238,22 +4265,25 @@
           startIncoming({ x: 0, y: -(window.innerHeight + cardHeight.value) });
         };
 
-        // Barajar por teclado (SPEC 31/39): un único barajado protegido y un
-        // cierre visual breve. El gesto del puntero comparte `shuffleNow`, así
-        // que ambos caminos respetan las cartas boca arriba. El temporizador
-        // diferido lo cancela `restartGame` para no cerrar una partida nueva.
-        const shuffleDeckAnimated = () => {
+        // Barajar por teclado (SPEC 31/39): `play(ms)` reproduce un barajado
+        // protegido y un giro visual de `ms` (una vuelta por defecto) y luego
+        // la salida. El VFX aparece a tamaño completo sin la carga de 2 s. El
+        // gesto del puntero comparte `shuffleNow`, así que ambos caminos
+        // respetan las cartas boca arriba. El temporizador diferido lo
+        // cancela `restartGame` para no cerrar una partida nueva.
+        const playShuffle = (ms = 1000) => {
           if (deck.value.length === 0) return;
           clearTimeout(armTimer);
           armTimer = null;
           clearTimeout(shuffleTimer);
           clearShuffleLeave();
+          isShuffleInstant.value = true;
           shuffleNow();
           shufflePhase.value = 'shuffling';
           shuffleTimer = setTimeout(() => {
             shuffleTimer = null;
             exitShuffling();
-          }, 500);
+          }, ms);
         };
 
         // Cuando la cima termina de salir de pantalla, se recoloca en el
@@ -4759,7 +4789,7 @@
           recallLastPlacedCard: { run: recallLastPlaced,      guarded: true,  queueable: true  },
           turnDeck:             { run: turnDeck,              guarded: false, queueable: false },
           flipTopCard:          { run: flipTopCard,           guarded: true,  queueable: false },
-          shuffleDeck:          { run: shuffleDeckAnimated,   guarded: true,  queueable: true  },
+          shuffleDeck:          { run: () => playShuffle(1000), guarded: true, queueable: true },
           resetDeckAndSpread:   { run: resetGame,             guarded: true,  queueable: false },
           openSpreadsScreen:    { run: () => { activeScreen.value = 'spreads'; }, guarded: true,  queueable: false },
           openDeckScreen:       { run: () => { activeScreen.value = 'deck'; },    guarded: false, queueable: false },
@@ -4890,6 +4920,14 @@
           const onResize = () => {
             measureCard();
             setPan(pan.value);
+            // Un gesto de barajado en curso no sobrevive a un cambio de
+            // tamaño: se limpian timers y se vuelve a reposo (SPEC 39)
+            clearTimeout(armTimer);
+            armTimer = null;
+            stopShuffleTick();
+            clearShuffleLeave();
+            isShuffleInstant.value = false;
+            shufflePhase.value = 'idle';
           };
           window.addEventListener('resize', onResize);
           window.addEventListener('keydown', onKeyDown);
@@ -4939,6 +4977,7 @@
             .on('down', () => {
               clearTimeout(armTimer);
               clearShuffleLeave();
+              isShuffleInstant.value = false;
               shufflePhase.value = 'charging'; // el anillo aparece y crece
               armTimer = setTimeout(() => {
                 armTimer = null;
@@ -5068,6 +5107,7 @@
           isCounting,
           isShuffling,
           isShuffleLeaving,
+          isShuffleInstant,
           spread,
           changeSpread,
           isCrossedPosition,
