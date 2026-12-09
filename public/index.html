@@ -132,6 +132,15 @@
       transition: none;
     }
 
+    /* La carta de debajo es un fondo estático: su orientación cambia en el
+       mismo commit que el orden del mazo y nunca se anima (SPEC 26: la cima
+       anterior queda debajo sin moverse). Sin esto, traer la carta del fondo
+       (o devolver la última colocada) con la cima boca arriba gira 180° la
+       capa inferior mientras entra la nueva cima. */
+    .card.next-card {
+      transition: none;
+    }
+
     /* Imagen de carta/dorso: ocupa el contenedor y se ajusta */
     .card-image {
       position: absolute;
