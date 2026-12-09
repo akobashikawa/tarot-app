@@ -79,7 +79,7 @@ Baraja de tarot virtual.
 ## Teclado
 - La app se puede manejar sin puntero. Las teclas se leen por su posición física (QWERTY); en otros layouts la mnemónica cambia.
 - Pantalla del mazo:
-  - `Q` abre la pantalla de la tirada; `W` coloca la cima en la posición activa; `E` abre el administrador; `A` pasa la cima al fondo; `S` muestra la franja y la descripción de la cima; `Esc` las oculta; `D` trae la carta del fondo; `Z` restablece mazo y tirada; `X` devuelve la última carta colocada; `C` voltea el mazo; `B` baraja; `Enter` o `Espacio` voltean la cima.
+  - `Q` abre la pantalla de la tirada; `W` coloca la cima en la posición activa; `E` abre el administrador; `A` pasa la cima al fondo; `S` muestra la franja y la descripción de la cima; `Esc` las oculta; `D` trae la carta del fondo; `Z` restablece mazo y tirada; `X` devuelve la última carta colocada; `C` voltea el mazo; `B` baraja mientras se mantiene pulsada (igual que el puntero; al soltar se cierra); `Enter` o `Espacio` voltean la cima.
   - Las flechas equivalen a `W`, `A`, `D` y `X`.
   - En el mazo, al pulsar una tecla se ilumina la misma esquina o lado que su gesto durante un instante, con el color del grupo del comando: morado para lo relacionado con la tirada, dorado para el orden del mazo, rojo para el restablecimiento y turquesa para el administrador. En la tirada no se iluminan zonas: `E` enciende el botón «⚙ Admin» antes de abrirlo. Si el mazo está animando, el comando se encola (solo el último) o se descarta si es destructivo.
 - Pantalla de la tirada:
