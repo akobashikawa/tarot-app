@@ -154,6 +154,7 @@
 
     .card.preview-card {
       transition: transform 0.25s ease;
+      pointer-events: none;
     }
 
     .card.preview-card.dragging,
@@ -1602,6 +1603,27 @@
           </div>
         </div>
       </div>
+
+      <!-- Carta devuelta (SPEC 26): vista previa de la última carta enviada a
+           la tirada durante el arrastre hacia abajo. Baja desde el borde
+           superior de la pantalla (la pila desciende para recibirla) y al
+           soltar la entrada continúa desde esta misma posición. -->
+      <div
+        class="card preview-card"
+        aria-hidden="true"
+        :class="{ 'dragging': previewingReturn, 'no-transition': isIncoming, 'is-reversed': lastPlacedCard?.reversed }"
+        :style="{ transform: `translate(0, ${incomingReturnY}px) rotateY(${lastPlacedCard?.faceUp ? 180 : 0}deg)` }">
+        <div class="back">
+          <img v-if="deckBackImage" :src="deckBackImage" class="card-image" alt="" @error="hideFailedImage" />
+        </div>
+        <div v-if="lastPlacedCard" class="face">
+          <div class="face-text">
+            <span v-if="lastPlacedCard.symbol" class="card-symbol">{{ lastPlacedCard.symbol }}</span>
+            <span class="card-name">{{ lastPlacedCard.name }}</span>
+          </div>
+          <img v-if="getCardImageUrl(lastPlacedCard)" :src="getCardImageUrl(lastPlacedCard)" class="card-image" alt="" @error="hideFailedImage" />
+        </div>
+      </div>
     </div>
 
     <!-- Puntero: círculo arrastrable en el centro exacto de la pantalla, sobre la carta.
@@ -2182,7 +2204,7 @@
   </script>
 
   <script>
-    const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
+    const { createApp, ref, computed, onMounted, nextTick, watch, reactive } = Vue;
 
     // ===== Contrato y carga de mazos (SPEC 12) =====
 
@@ -3376,8 +3398,9 @@
         const selectedPosition = ref(null);
 
         // Historial efímero de posiciones colocadas, en orden (SPEC 26).
-        // Arriba coloca; abajo devuelve la última.
-        const placementHistory = [];
+        // Arriba coloca; abajo devuelve la última. Es reactivo para que la
+        // vista previa del gesto abajo siga colocaciones y devoluciones.
+        const placementHistory = reactive([]);
         const returnLastPlaced = () => {
           while (placementHistory.length) {
             const position = placementHistory.pop();
@@ -3388,6 +3411,16 @@
           }
           return null;
         };
+        // La carta más reciente enviada a la tirada que siga colocada: es la
+        // que devolvería el gesto abajo (LIFO). Si esa posición ya se vació,
+        // se salta a la anterior, igual que `returnLastPlaced`.
+        const lastPlacedCard = computed(() => {
+          for (let index = placementHistory.length - 1; index >= 0; index--) {
+            const card = placementHistory[index]?.card;
+            if (card) return card;
+          }
+          return null;
+        });
 
         // Acción del doble toque sobre la posición tocada: en vacío coloca
         // la cima del mazo y en ocupado voltea la carta
@@ -4246,6 +4279,32 @@
         const incomingFromLeft = ref(false);
         const incomingClipped = computed(() => isIncoming.value && incomingFromLeft.value);
 
+        // Vista previa de la carta devuelta (SPEC 26): espejo del gesto
+        // derecha. La carta llega de la tirada, así que baja desde el borde
+        // superior de la pantalla (sin recorte de pila) mientras el mazo
+        // desciende para recibirla. Es solo presentación: el mazo y la tirada
+        // no se tocan hasta soltar.
+        const RETURN_GAP = 40; // px para que quede oculta también su sombra
+        const viewportHeight = ref(window.innerHeight);
+        const downGesture = computed(() => {
+          const gesture = direction.value;
+          return !!(gesture && gesture.kind === 'cardinal' && gesture.side === 'bottom');
+        });
+        // Sin cartas colocadas no hay nada que devolver: sin vista previa
+        const previewingReturn = computed(() =>
+          isDragging.value && downGesture.value && !!lastPlacedCard.value);
+        // La pila queda centrada en la pantalla: separación entre el borde
+        // superior de la ventana y el de la pila.
+        const stackTopY = computed(() =>
+          Math.max(0, (viewportHeight.value - (cardHeight.value || 0)) / 2));
+        const incomingReturnHiddenY = computed(() =>
+          -((cardHeight.value || viewportHeight.value) + stackTopY.value + RETURN_GAP));
+        // 0 = centrada; negativa = bajando desde arriba
+        const incomingReturnY = computed(() => {
+          if (!previewingReturn.value) return incomingReturnHiddenY.value;
+          return Math.min(0, pointerY.value - cardHeight.value - stackTopY.value - RETURN_GAP);
+        });
+
         // Cierre de la salida y de la entrada. Además del transitionend, un
         // temporizador de respaldo evita que la app quede bloqueada si el
         // navegador no dispara la transición (pestaña en segundo plano, etc.).
@@ -4353,11 +4412,28 @@
         const recallLastPlaced = () => {
           // Devuelve la ultima carta colocada (LIFO) al tope con su
           // orientacion; la cima anterior queda debajo y la devuelta entra
-          // desde arriba (SPEC 26).
+          // desde arriba (SPEC 26). Si venía del arrastre, la vista previa ya
+          // la tiene en pantalla: la entrada arranca desde esa misma posición
+          // para que no haya salto. Sin arrastre (teclado) desde fuera de
+          // pantalla, como antes.
+          const previewing = previewingReturn.value;
+          const fromY = previewing
+            ? incomingReturnY.value
+            : -(window.innerHeight + cardHeight.value);
           const returnedCard = returnLastPlaced();
           if (!returnedCard) return;
           deck.value.unshift(returnedCard);
-          startIncoming({ x: 0, y: -(window.innerHeight + cardHeight.value) });
+          if (fromY < 0) {
+            startIncoming({ x: 0, y: fromY });
+            return;
+          }
+          // Vista previa ya centrada: basta el cambio de datos. La cima se
+          // recoloca sin animar el giro y la vista previa se oculta igual.
+          noTransition.value = true;
+          nextTick(() => {
+            if (cardRef.value) void cardRef.value.offsetHeight;
+            noTransition.value = false;
+          });
         };
 
         // Barajar por teclado (SPEC 31/39): recorre las mismas fases que el
@@ -5012,6 +5088,7 @@
           const measureCard = () => {
             cardWidth.value = cardRef.value.offsetWidth;
             cardHeight.value = cardRef.value.offsetHeight;
+            viewportHeight.value = window.innerHeight;
           };
           measureCard();
           // Al redimensionar cambian también los límites del contenido de
@@ -5211,6 +5288,9 @@
           underCard,
           previewingIncoming,
           incomingPreviewX,
+          previewingReturn,
+          incomingReturnY,
+          lastPlacedCard,
           isIncoming,
           incomingClipped,
           shufflePhase,

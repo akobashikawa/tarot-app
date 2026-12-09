@@ -20,9 +20,9 @@ Baraja de tarot virtual.
 	- En la esquina inferior izquierda, para restablecer el mazo y la tirada actuales; pide confirmación si hay algo que perder.
 	- La visualización previa del icono ayuda a asegurar la opción deseada.
 - Gestos
-	- En los gestos que sacan la cima (izquierda y arriba), las cartas se deslizan siguiendo el movimiento del puntero, iluminando el borde del lado hacia el que se dirigen, entonces se pueden soltarlo para completar el gesto. En el gesto derecha la cima no se mueve: la carta del fondo asoma desde detrás del canto izquierdo siguiendo al puntero y, al soltar, termina de posarse sobre la cima.
+	- En los gestos que sacan la cima (izquierda y arriba), las cartas se deslizan siguiendo el movimiento del puntero, iluminando el borde del lado hacia el que se dirigen, entonces se pueden soltarlo para completar el gesto. En el gesto derecha la cima no se mueve: la carta del fondo asoma desde detrás del canto izquierdo siguiendo al puntero y, al soltar, termina de posarse sobre la cima. En el gesto abajo, la última carta enviada a la tirada baja desde el borde superior de la pantalla siguiendo al puntero y la pila desciende para recibirla.
 	- Si el puntero cambia de dirección hacia una esquina, la iluminación del borde se apaga, la carta vuelve a su posición neutral y se muestra el icono hacia el que dirige, entonces puede soltarlo para completar el gesto.
-	- Si el puntero cambia de dirección hacia un borde, la carta se desliza para volver a acompañar al puntero (en el gesto derecha, la carta entrante se retrae tras el canto), y la iluminación del borde se enciende, entonces puede soltarlo para completar el gesto.
+	- Si el puntero cambia de dirección hacia un borde, la carta se desliza para volver a acompañar al puntero (en los gestos derecha y abajo, la carta entrante se retrae hacia su canto), y la iluminación del borde se enciende, entonces puede soltarlo para completar el gesto.
 - Cuando pasa mucho tiempo sin moverse, el aspecto del puntero empieza a cambiar
 	- Primero empieza a iluminarse
 	- Luego empieza a emitir ondas sutiles
@@ -35,7 +35,7 @@ Baraja de tarot virtual.
 	- Si el usuario desliza la carta o el puntero a la izquierda, la cima pasa al fondo del mazo y la siguiente ocupa la cima; cada carta conserva su orientación.
 	- Si desliza a la derecha, la carta del fondo asoma desde detrás del canto izquierdo siguiendo el deslizamiento y, al soltar, termina de entrar y ocupa la cima; la cima anterior queda debajo, no se mueve y no se voltea.
 	- Si desliza hacia arriba, la cima se coloca en la siguiente posición de la tirada activa con su orientación; la nueva cima trae la suya.
-	- Si desliza hacia abajo pasado el umbral, la última carta colocada vuelve al tope con la orientación que tenía en la tirada; repetir devuelve la anterior. La posición queda vacía y disponible.
+	- Si desliza hacia abajo, la última carta enviada a la tirada (la más reciente) baja desde el borde superior de la pantalla siguiendo el deslizamiento y, pasado el umbral, vuelve al tope con la orientación que tenía; la pila desciende para recibirla. Repetir devuelve la anterior. La posición queda vacía y disponible.
 	- Un doble toque sobre la carta la voltea; la orientación persiste al navegar y al barajar.
 	- La franja de tirada arranca oculta; un tap simple en el puntero la muestra u oculta. Si la cima está boca arriba, el mismo tap muestra u oculta su descripción. Un doble toque sobre la franja visible abre la pantalla de la tirada.
 	- Si el usuario mantiene pulsado el puntero, dos anillos de marcas crecen y se separan hasta solaparse en un cuarto del diámetro: a los 2 segundos empiezan a girar en sentidos opuestos y el mazo se baraja en ese instante y cada segundo mientras los mantenga; al soltar, los anillos se juntan, encogen y desaparecen. Solo se barajan las cartas boca abajo: la cima boca arriba se conserva. No hace falta mover el puntero.
