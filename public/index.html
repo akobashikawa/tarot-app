@@ -1562,7 +1562,7 @@
       <div
         ref="cardRef"
         class="card"
-        :class="{ 'dragging': isDragging, 'no-transition': noTransition, 'is-reversed': (isExiting ? outgoingCard : topCard)?.reversed }"
+        :class="{ 'dragging': isDragging, 'no-transition': noTransition || isTurningDeck, 'is-reversed': (isExiting ? outgoingCard : topCard)?.reversed }"
         :style="{ transform: `translate(${slideX}px, ${slideY}px) rotateY(${flipAngle}deg)` }"
         @transitionend="onTransitionEnd">
         <div class="back">
@@ -4672,6 +4672,10 @@
           turnAngle.value = 90;
           setTimeout(() => {
             if (token !== turnToken) return;
+            // El intercambio (orden y caras) ocurre en el canto, de perfil:
+            // la cima también se recoloca sin transición (isTurningDeck la
+            // desactiva) para que no quede un segundo volteo visible cuando
+            // la pila vuelve de frente. `.next-card` no tiene transición.
             turnDeckOver();
             stackNoTransition.value = true;
             turnAngle.value = -90;
