@@ -33,6 +33,11 @@
       --tone-admin-bg:     rgba(120, 255, 226, 0.38);  /* turquesa */
       --tone-admin-glow:   rgba(120, 255, 226, 0.30);
 
+      /* Pulso del barajado (SPEC 39): borde interior dorado que se enciende
+         una vez por permutación real del orden. Mismo dorado que los anillos. */
+      --shuffle-pulse-edge: rgba(255, 225, 150, 0.70);
+      --shuffle-pulse-glow: rgba(255, 225, 150, 0.32);
+
       /* Superficies por pantalla (SPEC 37): un color por contexto, separado de
          los tonos de feedback. Para experimentar basta cambiar estos valores;
          --surface-base es el final de los degradados y el fondo del mazo. */
@@ -903,12 +908,43 @@
       will-change: transform;
     }
 
+    /* Pulso del barajado (SPEC 39): destello breve en el borde interior de la
+       pila por cada permutación real del orden (una por tick de 1 s mientras
+       se mantiene el gesto). No es un estrobo continuo: señala el cambio, no
+       el ritual. Solo se anima la opacidad; el borde y el resplandor son
+       estáticos. La clave `shuffleEpoch` remonta el elemento y reinicia la
+       animación sin temporizadores. */
+    .shuffle-pulse {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow:
+        inset 0 0 0 2px var(--shuffle-pulse-edge),
+        inset 0 0 40px var(--shuffle-pulse-glow);
+      animation: shuffle-pulse 0.18s ease-out;
+      animation-fill-mode: forwards;
+    }
+
+    @keyframes shuffle-pulse {
+      0% { opacity: 0; }
+      12% { opacity: 1; }
+      45% { opacity: 0.35; }
+      100% { opacity: 0; }
+    }
+
     /* Accesibilidad (SPEC 39): se mantienen el crecimiento y la separación,
-       que son el feedback esencial del gesto; solo se desactiva el giro
-       continuo. */
+       que son el feedback esencial del gesto; se desactivan el giro continuo
+       y el pulso. */
     @media (prefers-reduced-motion: reduce) {
       .shuffle-vfx.spinning .shuffle-ring {
         animation: none !important;
+      }
+
+      .shuffle-pulse {
+        animation: none;
+        opacity: 0;
       }
     }
 
@@ -1624,6 +1660,15 @@
           <img v-if="getCardImageUrl(lastPlacedCard)" :src="getCardImageUrl(lastPlacedCard)" class="card-image" alt="" @error="hideFailedImage" />
         </div>
       </div>
+
+      <!-- Pulso del barajado (SPEC 39): borde interior que destella una vez por
+           permutación real del orden. `shuffleEpoch` como clave remonta el
+           elemento y reinicia la animación CSS; no necesita temporizadores. -->
+      <div
+        v-if="shuffleEpoch"
+        :key="shuffleEpoch"
+        class="shuffle-pulse"
+        aria-hidden="true"></div>
     </div>
 
     <!-- Puntero: círculo arrastrable en el centro exacto de la pantalla, sobre la carta.
@@ -2898,6 +2943,10 @@
         const SHUFFLE_TURN_MS = 1000;
         const SHUFFLE_LEAVE_MS = 300;
 
+        // Permutaciones reales del orden (SPEC 39): la plantilla la usa como
+        // clave para reiniciar el pulso del borde interior. Solo cuenta que
+        // las posiciones cambien; la orientación y el ritual visual no cuentan.
+        const shuffleEpoch = ref(0);
         const shufflePhase = ref('idle'); // 'idle' | 'charging' | 'shuffling'
         const isCounting = computed(() => shufflePhase.value === 'charging');
         const isShuffling = computed(() => shufflePhase.value === 'shuffling');
@@ -2953,17 +3002,24 @@
         const shuffleUnprotected = (cards) => {
           const indices = [];
           for (let i = 0; i < cards.length; i++) if (!cards[i].faceUp) indices.push(i);
-          if (indices.length < 2) return;
-          const subset = indices.map((i) => cards[i]);
+          if (indices.length < 2) return false;
+          const before = indices.map((i) => cards[i]);
+          const subset = before.slice();
           shuffle(subset);
+          // Un barajado puede devolver el mismo orden: solo es cambio real si
+          // alguna carta termina en una posición distinta.
+          const changed = subset.some((card, k) => card !== before[k]);
           indices.forEach((idx, k) => { cards[idx] = subset[k]; });
+          return changed;
         };
 
         // Un tick del barajado real: orienta las ocultas y permuta solo ese
         // subconjunto. Se aplica al entrar en `shuffling` y cada segundo.
+        // `shuffleEpoch` avanza solo cuando el orden cambia de verdad: es el
+        // evento de presentación que enciende el pulso del borde interior.
         const shuffleNow = () => {
           applyDeckOrientation(deck.value);
-          shuffleUnprotected(deck.value);
+          if (shuffleUnprotected(deck.value)) shuffleEpoch.value += 1;
         };
 
         // Tick de 1 s mientras el gesto se mantiene (SPEC 39). El temporizador
@@ -5298,6 +5354,7 @@
           isIncoming,
           incomingClipped,
           shufflePhase,
+          shuffleEpoch,
           isCounting,
           isShuffling,
           isShuffleLeaving,
