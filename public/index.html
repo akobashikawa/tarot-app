@@ -1365,18 +1365,18 @@
        mide contra el ancho y el vertical contra el alto, y la caja no es
        cuadrada; el resultado sería una elipse. La letra se coloca en la
        mitad visible, no en el centro de la caja. */
-    .help-map-side.top { top: 0; left: 38%; clip-path: inset(50% 0 0 0); }
-    .help-map-side.bottom { bottom: 0; left: 38%; clip-path: inset(0 0 50% 0); }
+    .help-map-side.top { top: 0; left: 38%; clip-path: inset(50% 0 0 0); transform: translateY(-50%); }
+    .help-map-side.bottom { bottom: 0; left: 38%; clip-path: inset(0 0 50% 0); transform: translateY(50%); }
     .help-map-side.left {
       left: 0;
       top: 50%;
-      transform: translateY(-50%);
+      transform: translateY(-50%) translateX(-50%);
       clip-path: inset(0 0 0 50%);
     }
     .help-map-side.right {
       right: 0;
       top: 50%;
-      transform: translateY(-50%);
+      transform: translateY(-50%) translateX(50%);
       clip-path: inset(0 50% 0 0);
     }
 
