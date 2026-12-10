@@ -1226,6 +1226,29 @@
       user-select: none;
     }
 
+    /* Velo de la cabecera fija (SPEC 42): funde el contenido que pasa por
+       debajo del botón de volver y de las acciones al hacer scroll. Va por
+       encima del contenido y por debajo de los botones. Se comparte con el
+       administrador, que también fija su botón de volver; la tirada no lo
+       lleva porque debajo hay un lienzo, no texto. */
+    .help-screen::before,
+    .admin-screen::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 76px;
+      z-index: 4;
+      pointer-events: none;
+      background: linear-gradient(
+        to bottom,
+        rgba(16, 16, 22, 0.94) 0%,
+        rgba(16, 16, 22, 0.90) 70%,
+        rgba(16, 16, 22, 0) 100%
+      );
+    }
+
     .help-content {
       max-width: 1200px;
       margin: 0 auto;

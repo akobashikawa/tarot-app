@@ -202,6 +202,11 @@ Reglas:
     restaura el foco de origen y muestra el mazo reiniciado.
 - Los botones se envuelven en pantallas estrechas, comparten el estilo
   `.help-button` y usan `touch-action: manipulation`.
+- La cabecera fija lleva un velo superior (gradiente de 76 px) sobre el
+  contenido, por debajo de los botones, para que el texto que pasa al hacer
+  scroll no se lea a través de ellos. El mismo velo se aplica a la pantalla
+  del administrador, que también tiene el botón de volver fijo; la tirada no lo
+  lleva porque debajo hay un lienzo y no texto.
 - El reset de la esquina inferior izquierda del mazo sigue funcionando igual y
   comparte `resetGame`; la duplicación es temporal y queda anotada.
 
