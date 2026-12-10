@@ -181,9 +181,10 @@
       overflow: hidden;
     }
 
-    /* Imagen de carta/dorso: ocupa el contenedor y se ajusta. Aparece con un
-       fundido corto (SPEC 43); el elemento solo existe cuando su URL ya está
-       decodificada, así que la animación nunca tapa una espera. */
+    /* Imagen de carta/dorso: ocupa el contenedor y se ajusta. No lleva
+       animación (SPEC 43): el elemento solo existe cuando su URL ya está
+       decodificada, y un fundido por montaje destellaría en cada cambio de
+       carta. */
     .card-image {
       position: absolute;
       inset: 0;
@@ -192,19 +193,6 @@
       object-fit: cover;
       border-radius: inherit;
       pointer-events: none;
-      animation: image-in 120ms ease-out;
-    }
-
-    @keyframes image-in {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    /* SPEC 43: con movimiento reducido, el arte aparece ya completo. */
-    @media (prefers-reduced-motion: reduce) {
-      .card-image {
-        animation: none;
-      }
     }
 
     /* Ajuste por mazo (`imageFit: "contain"`): muestra la imagen de la cara

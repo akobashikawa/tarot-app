@@ -555,8 +555,9 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   descargas simultáneas y el dorso y la cima primero; no hay prefetch.
 - Un 404 o un corte de red queda en `failedImageUrls`, sin icono roto ni
   reintento por render; el evento `online` lo vacía y recalienta lo montado.
-- `.card-image` entra con un fundido de 120 ms; `prefers-reduced-motion` lo
-  desactiva.
+- `.card-image` no lleva animación: el elemento se remonta en cada cambio de
+  carta, así que un fundido por montaje destella en cada paso. El arte aparece
+  ya decodificado, con corte directo.
 - Tokens visuales:
   - superficies (SPEC 37): `--surface-base` `#1a1a24`, `--surface-deck` plano,
     `--surface-spreads` radial `#2c0053 → base` y `--surface-admin` radial

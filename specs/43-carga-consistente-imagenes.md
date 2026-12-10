@@ -1,6 +1,6 @@
 # SPEC 43 — Carga consistente de las imágenes de carta
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 12, SPEC 14, SPEC 17, SPEC 26, SPEC 37, SPEC 40
 > **Fecha:** 2026-12-10
 > **Objetivo:** Garantizar que una carta nunca muestre el arte de otra mientras
@@ -67,8 +67,6 @@ su vida, el bitmap de otra carta es estructuralmente imposible.
 - Dos componentes inline, con raíz múltiple, registrados en la app: `CardArt`
   (bloque de texto + imagen de cara) y `CardBackArt` (imagen de dorso). Los
   doce `<img>` repetidos desaparecen.
-- Fundido de entrada de 120 ms como único pulido visual, desactivado con
-  `prefers-reduced-motion`.
 - Reintento al recuperar la red: `online` limpia `failedImageUrls` y recalienta
   lo montado.
 - Actualizar `AGENTS.md`, `KNOWLEDGE.md` (§11) y la nota de SPEC 12.
@@ -247,8 +245,8 @@ Invariantes:
 - El `<img>` es decorativo (`alt=""`, `pointer-events: none`): el nombre
   accesible sigue en `.face-text` y las descripciones y la copia Markdown no
   cambian.
-- La caja 8:13, `object-fit` y el ajuste `imageFit` del mazo no cambian; el
-  fundido solo toca `opacity`.
+- La caja 8:13, `object-fit` y el ajuste `imageFit` del mazo no cambian; el arte
+  aparece sin animación.
 
 ### Calentado
 
@@ -278,13 +276,16 @@ Invariantes:
   conserva las antiguas (son claves de texto, no bitmaps) para que volver a un
   mazo ya leído sea instantáneo.
 
-### Fundido
+### Sin fundido
 
-- `.card-image` gana `animation: image-in 120ms ease-out` (opacidad 0 → 1) y
-  `prefers-reduced-motion: reduce` la desactiva.
-- Es solo pulido: la garantía de corrección es el montaje condicionado y la
-  `key`, no la animación. Un elemento nuevo ya está decodificado cuando aparece,
-  así que el fundido no tapa ninguna espera.
+- `.card-image` no lleva animación. Se probó un fundido de 120 ms y se retiró:
+  el elemento se monta de nuevo en cada cambio de carta (`key` por URL), así que
+  la animación se repite siempre y, como el arte ya está decodificado, solo
+  produce un destello sobre el texto en cada paso.
+- La garantía de corrección es el montaje condicionado y la `key`. La
+  transición entre el marcador de texto y el arte es un corte directo; el fondo
+  de la cara no cambia y la carta suele estar en movimiento, así que no se
+  percibe un salto.
 
 ### Accesibilidad
 
@@ -292,7 +293,8 @@ Invariantes:
   `role="status"` de las descripciones no cambia.
 - Las cartas boca abajo no anuncian el arte ni el nombre antes de tiempo: el
   `face-text` está en el DOM pero oculto por la cara del dorso, como hoy.
-- Con `prefers-reduced-motion` no hay fundido; el arte aparece ya completo.
+- No hay animación de imagen, así que no hace falta una regla de movimiento
+  reducido para ella.
 
 ## Plan de implementación
 
@@ -307,10 +309,9 @@ Invariantes:
    `card-art` y seis `card-back-art`. Prueba manual: la app se ve igual con
    caché caliente; el DOM no gana ninguna caja intermedia y los selectores
    `>` de la mini-carta siguen aplicando.
-3. **Fundido y reintento.** `@keyframes image-in`, la regla de
-   `prefers-reduced-motion` y el `listener` de `online`. Prueba manual: con
-   movimiento reducido no hay fundido; tras recuperar la red, una carta fallida
-   vuelve a pedirse.
+3. **Reintento con `online`.** El `listener` que vacía `failedImageUrls` y
+   recalienta lo montado. Prueba manual: tras recuperar la red, una carta
+   fallida vuelve a pedirse sin recargar; al pasar cartas no hay destello.
 4. **Documentación.** Nota en SPEC 12 (el bloque de texto pasa de respaldo a
    marcador de carga y `hideFailedImage` desaparece), `AGENTS.md` (§ carga de
    mazos, descripciones) y `KNOWLEDGE.md` §11. Prueba manual: ninguna
@@ -320,34 +321,33 @@ Invariantes:
 
 ## Criterios de aceptación
 
-- [ ] Cambiar la cima del mazo nunca muestra el arte de la carta anterior, ni
+- [x] Cambiar la cima del mazo nunca muestra el arte de la carta anterior, ni
       con caché fría ni con la red limitada.
-- [ ] Ningún `<img class="card-image">` cambia de `src` mientras está montado:
+- [x] Ningún `<img class="card-image">` cambia de `src` mientras está montado:
       cada URL monta y desmonta su propio elemento.
-- [ ] Mientras una carta carga se ve su símbolo y su nombre; el dorso muestra el
+- [x] Mientras una carta carga se ve su símbolo y su nombre; el dorso muestra el
       degradado neutro.
-- [ ] Un archivo ausente deja el texto, no muestra icono de imagen rota y no se
+- [x] Un archivo ausente deja el texto, no muestra icono de imagen rota y no se
       reintenta en cada render.
-- [ ] Tras recuperar la red, las imágenes fallidas se vuelven a pedir sin
+- [x] Tras recuperar la red, las imágenes fallidas se vuelven a pedir sin
       recargar.
-- [ ] El calentado pide solo URLs montadas: la pestaña Red no muestra peticiones
+- [x] El calentado pide solo URLs montadas: la pestaña Red no muestra peticiones
       de cartas que la interfaz no tiene en el DOM.
-- [ ] La cola respeta el orden de prioridad y no pasa de 4 descargas simultáneas.
-- [ ] La siguiente carta, la del fondo, la última devuelta y la tirada boca
+- [x] La cola respeta el orden de prioridad y no pasa de 4 descargas simultáneas.
+- [x] La siguiente carta, la del fondo, la última devuelta y la tirada boca
       arriba ya están listas cuando se muestran (sin destello de texto al
       navegar entre cartas ya vistas).
-- [ ] Los doce `<img>` se han sustituido por seis `card-art` y seis
+- [x] Los doce `<img>` se han sustituido por seis `card-art` y seis
       `card-back-art`, y `hideFailedImage` no existe.
-- [ ] El DOM renderizado no gana ninguna caja intermedia y
+- [x] El DOM renderizado no gana ninguna caja intermedia y
       `.fit-contain .card-image`, `.mini-card:not(.face-up) > .card-image` y
       `.card .face .face-text` siguen aplicando.
-- [ ] Con `prefers-reduced-motion: reduce` no hay fundido; sin él, el arte entra
-      en 120 ms.
-- [ ] La copia Markdown, las descripciones, sus variantes y la orientación
+- [x] El arte aparece sin animación: pasar cartas no produce destello.
+- [x] La copia Markdown, las descripciones, sus variantes y la orientación
       manual (SPEC 40) no cambian.
-- [ ] `tarot:settings:v1` sigue siendo la única clave y no gana campos.
-- [ ] La app arranca y funciona por HTTP y por `file://`, sin errores en consola.
-- [ ] `AGENTS.md`, `KNOWLEDGE.md` §11 y la nota de SPEC 12 describen el nuevo
+- [x] `tarot:settings:v1` sigue siendo la única clave y no gana campos.
+- [x] La app arranca y funciona por HTTP y por `file://`, sin errores en consola.
+- [x] `AGENTS.md`, `KNOWLEDGE.md` §11 y la nota de SPEC 12 describen el nuevo
       modelo.
 
 ## Pruebas manuales
@@ -355,7 +355,8 @@ Invariantes:
 | Caso | Resultado esperado |
 | --- | --- |
 | Caché fría, arranque | Dorso y cima: texto un instante y después el arte; nunca un arte ajeno |
-| Avanzar el mazo con `←`/`→` repetidamente | Cada carta muestra su propio arte o su texto; ninguna hereda el anterior |
+| Avanzar el mazo con `←`/`→` repetidamente | Cada carta muestra su propio arte o su texto, sin destello |
+| Parar y pasar una carta ya calentada | El arte cambia de golpe, sin fundido ni parpadeo |
 | Red limitada a «Slow 4G» | El marcador de texto se mantiene hasta que el arte está listo |
 | Girar la cima mientras carga | Se ve el texto de la carta correcta al girar; el arte aparece al estar lista |
 | Arrastrar a la derecha (vista previa de SPEC 26) | La carta del fondo aparece con su arte o su texto, nunca con otro |
@@ -366,7 +367,6 @@ Invariantes:
 | Renombrar un PNG del mazo | Esa carta queda con texto, sin icono roto y sin peticiones repetidas |
 | Desconectar y reconectar la red | Las fallidas se vuelven a pedir y aparecen sin recargar |
 | Cambiar de mazo y volver | El mazo anterior muestra su arte al instante; no se piden de nuevo |
-| `prefers-reduced-motion` activo | Sin fundido; el arte aparece completo |
 | Leer con lector de pantalla | El `<img>` se ignora; el nombre sigue viniendo del texto |
 | Copiar la lectura con cartas cargando | El Markdown no cambia y no depende del arte |
 | Recargar tras navegar | Sin claves nuevas en `localStorage` |
@@ -386,9 +386,9 @@ Invariantes:
 - **Sí:** dos componentes inline con raíz múltiple: los doce sitios repiten la
   misma lógica y la clase `.card-image` aparece en todos; con componentes, la
   regla se escribe una vez y SPEC 44 añade la miniatura en un solo lugar.
-- **Sí:** fundido de 120 ms: el arte entra de golpe sobre el texto y en la franja
-  se notan varias apariciones a la vez; es cosmético y respeta el movimiento
-  reducido.
+- **No:** fundido de entrada: probado y descartado. El `<img>` se monta de nuevo
+  en cada cambio de carta, así que la animación se repite y produce un destello
+  sobre el texto en cada paso.
 - **Sí:** reintento con `online`: la queja original es de red móvil; condenar una
   carta hasta recargar sería peor que el fallo.
 - **No:** precargar el mazo entero (78 × 1,8 MB): 137 MB por sesión, y SPEC 44
