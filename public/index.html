@@ -1230,9 +1230,11 @@
       padding: 80px 24px 32px; /* deja libre el botón de volver */
     }
 
-    /* Una sola columna de lectura, más estrecha que las tablas del admin */
+    /* Una sola columna de lectura, más estrecha que las tablas del admin y
+       centrada en pantallas anchas */
     .help-column {
       max-width: 640px;
+      margin: 0 auto;
     }
 
     /* El título recibe el foco al entrar (SPEC 41): es el ancla para lectores
@@ -1312,6 +1314,116 @@
       background: rgba(255, 110, 110, 0.22);
     }
 
+    /* Diagrama del mapa (SPEC 42): carta 8:13 con las ocho zonas y el
+       puntero central. Decorativo: la tabla de gestos es la fuente accesible. */
+    .help-map {
+      max-width: 300px;
+      margin: 0 0 28px;
+      pointer-events: none; /* decorativo: no captura punteros (SPEC 42) */
+    }
+
+    .help-map-card {
+      position: relative;
+      aspect-ratio: 8 / 13;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.3);
+    }
+
+    .help-map-corner,
+    .help-map-side,
+    .help-map-pointer {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .help-map-corner {
+      width: 30%;
+      aspect-ratio: 1;
+      background: var(--tone-bg, var(--tone-deck-bg));
+      border: 1px solid var(--tone-glow, var(--tone-deck-glow));
+    }
+
+    .help-map-corner.tl { top: 6px; left: 6px; border-radius: 0 0 100% 0; }
+    .help-map-corner.tr { top: 6px; right: 6px; border-radius: 0 0 0 100%; }
+    .help-map-corner.bl { bottom: 6px; left: 6px; border-radius: 0 100% 0 0; }
+    .help-map-corner.br { bottom: 6px; right: 6px; border-radius: 100% 0 0 0; }
+
+    .help-map-side {
+      width: 26%;
+      height: 9%;
+      background: var(--tone-bg, var(--tone-deck-bg));
+      border: 1px solid var(--tone-glow, var(--tone-deck-glow));
+    }
+
+    .help-map-side.top { top: 0; left: 37%; border-radius: 0 0 100% 100%; }
+    .help-map-side.bottom { bottom: 0; left: 37%; border-radius: 100% 100% 0 0; }
+    .help-map-side.left { left: 0; top: 45.5%; border-radius: 0 100% 100% 0; }
+    .help-map-side.right { right: 0; top: 45.5%; border-radius: 100% 0 0 100%; }
+
+    .help-map-pointer {
+      top: 50%;
+      left: 50%;
+      width: 20%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 1px solid rgba(255, 225, 150, 0.75);
+      background: rgba(255, 225, 150, 0.14);
+      box-shadow: 0 0 14px rgba(255, 225, 150, 0.25);
+    }
+
+    .help-map kbd {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 0.78rem;
+      font-weight: bold;
+    }
+
+    .help-map-caption {
+      margin: 8px 0 0;
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
+
+    /* Glosario (SPEC 42): término y definición en dos columnas; en móvil se
+       apilan sin perder la jerarquía dl/dt/dd. */
+    .help-glossary {
+      display: grid;
+      grid-template-columns: minmax(150px, 200px) 1fr;
+      gap: 6px 16px;
+      margin: 0;
+    }
+
+    .help-glossary dt {
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 0.9rem;
+    }
+
+    .help-glossary dd {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 600px) {
+      .help-glossary {
+        grid-template-columns: 1fr;
+        gap: 2px 0;
+      }
+
+      .help-glossary dd {
+        margin: 0 0 10px;
+      }
+    }
+
     /* Tablas de gestos y teclas (SPEC 41): mismo lenguaje que las del
        administrador, dentro de la columna de lectura */
     .help-keys {
@@ -1336,6 +1448,12 @@
       vertical-align: top;
       padding: 5px 8px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* La tecla no se parte en dos líneas (p. ej. «Ctrl/Cmd + C»); en la tabla
+       de gestos el ancho se adapta a la etiqueta de la zona. */
+    .help-keys th {
+      white-space: nowrap;
     }
 
     /* En pantallas estrechas cada fila se apila: la tecla o zona arriba y
@@ -2355,15 +2473,20 @@
                 class="help-button danger"
                 @click="resetFromHelp">⟲ Reiniciar</button>
             </div>
-            <section
-              v-for="section in helpSections"
-              :key="section.id"
-              class="help-section">
-              <h2>{{ section.title }}</h2>
-              <p
-                v-for="(paragraph, index) in section.paragraphs"
-                :key="index">{{ paragraph }}</p>
-            </section>
+            <div class="help-map" aria-hidden="true">
+              <div class="help-map-card">
+                <span class="help-map-corner tl tone-spreads"><kbd>Q</kbd></span>
+                <span class="help-map-side top tone-spreads"><kbd>W</kbd></span>
+                <span class="help-map-corner tr tone-help"><kbd>E</kbd></span>
+                <span class="help-map-side left tone-deck"><kbd>A</kbd></span>
+                <span class="help-map-pointer"><kbd>S</kbd></span>
+                <span class="help-map-side right tone-deck"><kbd>D</kbd></span>
+                <span class="help-map-corner bl tone-danger"><kbd>Z</kbd></span>
+                <span class="help-map-side bottom tone-spreads"><kbd>X</kbd></span>
+                <span class="help-map-corner br tone-deck"><kbd>C</kbd></span>
+              </div>
+              <p class="help-map-caption">La rejilla QWERTY sobre la carta: esquinas y lados.</p>
+            </div>
             <section class="help-section">
               <h2>Gestos del puntero</h2>
               <table class="help-keys">
@@ -2408,6 +2531,15 @@
                   </tr>
                 </tbody>
               </table>
+            </section>
+            <section class="help-section">
+              <h2>Glosario</h2>
+              <dl class="help-glossary">
+                <template v-for="entry in helpGlossary" :key="entry.term">
+                  <dt>{{ entry.term }}</dt>
+                  <dd>{{ entry.definition }}</dd>
+                </template>
+              </dl>
             </section>
             <p class="help-doc">
               <a
@@ -5571,40 +5703,19 @@
           help: {},
         };
 
-        // Guía breve de la pantalla de ayuda (SPEC 41). Son datos puros: el
-        // texto es la única copia y la plantilla solo itera. Las tablas de
-        // teclas y gestos se derivan de sus mapas, nunca se escriben aquí.
-        const HELP_SECTIONS = [
-          {
-            id: 'deck',
-            title: 'El mazo',
-            paragraphs: [
-              'La pantalla principal muestra el dorso de la cima. Arrastra la carta o el puntero para pasarla al fondo, traer la del fondo, colocarla en la tirada o devolver la última carta colocada.',
-              'Un doble toque en la carta la voltea; un doble toque en la franja superior abre la tirada.',
-            ],
-          },
-          {
-            id: 'pointer',
-            title: 'El puntero y sus gestos',
-            paragraphs: [
-              'El puntero flota sobre la carta y vuelve a su sitio al soltarlo. Las esquinas abren la tirada, el administrador, giran el mazo o reinician la partida; los lados colocan, pasan, traen y devuelven cartas.',
-            ],
-          },
-          {
-            id: 'reading',
-            title: 'Colocar y leer',
-            paragraphs: [
-              'La cima va a la primera posición vacía de la tirada. La posición seleccionada muestra su lectura arriba y la carta visible abajo, y las flechas cambian de variante.',
-              'La orientación importa: una carta invertida se lee con su descripción invertida y la copia la marca como tal.',
-            ],
-          },
-          {
-            id: 'copy',
-            title: 'Guardar la lectura',
-            paragraphs: [
-              'En la tirada, «📋 Copiar» guarda la lectura completa en Markdown en el portapapeles, con las descripciones y las posiciones vacías marcadas. La aplicación no guarda nada de la partida.',
-            ],
-          },
+        // Glosario breve de la ayuda (SPEC 42). Datos puros: la plantilla
+        // pinta un <dl> y el texto no se repite. Los atajos no viven aquí.
+        const HELP_GLOSSARY = [
+          { term: 'Mazo', definition: 'El conjunto de cartas que se barajan y se pasan de una en una.' },
+          { term: 'Tirada', definition: 'El conjunto de posiciones que se está leyendo.' },
+          { term: 'Posición', definition: 'Cada hueco de la tirada, con su nombre y su lugar; puede estar vacío o tener una carta.' },
+          { term: 'Puntero', definition: 'El icono que flota sobre la carta; se arrastra a una esquina o a un lado para ejecutar su acción.' },
+          { term: 'Barajar', definition: 'Mezclar el orden de las cartas ocultas. Las que están boca arriba conservan su sitio.' },
+          { term: 'Invertir', definition: 'Girar una carta 180° para leerla en su orientación invertida.' },
+          { term: 'Al derecho / invertida', definition: 'Las dos orientaciones de una carta.' },
+          { term: 'Boca arriba / boca abajo', definition: 'Si se ve la cara o el dorso.' },
+          { term: 'Lectura principal / alternativa', definition: 'Las variantes de significado de una carta o posición; se recorren con las flechas.' },
+          { term: 'Copiar', definition: 'Guardar la lectura completa en Markdown, en el portapapeles.' },
         ];
 
         // Numeros: seleccionan la posicion 1..10 (0 = decima). Teclado
@@ -6241,7 +6352,7 @@
           spreadStatus,
           debugLine,
           activeScreen,
-          helpSections: HELP_SECTIONS,
+          helpGlossary: HELP_GLOSSARY,
           helpTitleRef,
           canvasRef,
           zoom,
