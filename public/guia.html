@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tarot — Guía</title>
+  <!-- Documento estático y autocontenido: sin Vue, sin CDN, sin JavaScript y
+       sin fuentes externas. Debe abrirse igual por HTTP y por file://. No
+       repite la tabla de atajos: para eso está la ayuda en vivo (SPEC 41). -->
+  <style>
+    :root {
+      --surface-base: #1a1a24;
+      --surface-help: radial-gradient(circle at 50% 20%, #0b3a2e 0%, var(--surface-base) 70%);
+      --ink: rgba(255, 255, 255, 0.82);
+      --ink-soft: rgba(255, 255, 255, 0.56);
+      --gold: rgba(255, 225, 150, 0.9);
+      --line: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--surface-base);
+      background-image: var(--surface-help);
+      background-attachment: fixed;
+      color: var(--ink);
+      font-family: sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    .guide-head,
+    .guide {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .guide-head {
+      padding-top: 24px;
+    }
+
+    .guide {
+      padding-bottom: 48px;
+    }
+
+    a {
+      color: var(--gold);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(255, 225, 150, 0.4);
+    }
+
+    a:hover,
+    a:focus-visible {
+      color: #fff;
+      border-bottom-color: #fff;
+      outline: none;
+    }
+
+    .back {
+      display: inline-block;
+      padding: 8px 14px;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 0.95rem;
+      letter-spacing: 0.06em;
+    }
+
+    .back:hover,
+    .back:focus-visible {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    h1 {
+      margin: 32px 0 8px;
+      color: rgba(255, 255, 255, 0.95);
+      font-size: 1.9rem;
+      font-weight: normal;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .lead {
+      margin: 0 0 36px;
+      color: var(--ink-soft);
+      font-size: 1rem;
+    }
+
+    section {
+      margin-bottom: 36px;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      color: var(--gold);
+      font-size: 0.82rem;
+      font-weight: normal;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h3 {
+      margin: 20px 0 6px;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 0.95rem;
+      font-weight: normal;
+      letter-spacing: 0.04em;
+    }
+
+    p {
+      margin: 0 0 12px;
+    }
+
+    ul {
+      margin: 0 0 12px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    strong {
+      color: rgba(255, 255, 255, 0.95);
+      font-weight: normal;
+      letter-spacing: 0.02em;
+    }
+
+    kbd {
+      font: inherit;
+      font-size: 0.85em;
+      padding: 2px 6px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    code {
+      font-family: monospace;
+      font-size: 0.9em;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .note {
+      margin-top: 16px;
+      color: var(--ink-soft);
+      font-size: 0.85rem;
+    }
+
+    footer {
+      margin-top: 40px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+    }
+  </style>
+</head>
+<body>
+  <header class="guide-head">
+    <a class="back" href="./index.html">← Volver a la aplicación</a>
+  </header>
+
+  <main class="guide">
+    <h1>Guía del tarot</h1>
+    <p class="lead">
+      Cómo se maneja el mazo, cómo se arma una tirada y cómo se lee. Para la
+      tabla completa de teclas y gestos, abre la ayuda dentro de la aplicación:
+      se genera desde los comandos reales y siempre está al día.
+    </p>
+
+    <section>
+      <h2>El mazo</h2>
+      <p>
+        La pantalla principal muestra el dorso de la carta que está encima. Cada
+        carta conserva su orientación mientras viaja del mazo a la tirada y de
+        vuelta.
+      </p>
+      <p>
+        Arrastra la carta o el puntero para pasarla al fondo, traer la del fondo,
+        colocarla en la tirada o devolver la última carta colocada. Un doble
+        toque sobre la carta la voltea; un doble toque sobre la franja superior
+        abre la tirada.
+      </p>
+    </section>
+
+    <section>
+      <h2>El puntero y sus gestos</h2>
+      <p>
+        El puntero flota sobre la carta y vuelve a su sitio al soltarlo. Mientras
+        lo arrastras, la zona hacia la que se dirige se ilumina: al soltar, esa
+        acción se ejecuta. Si cambias de dirección, la vista previa cambia
+        contigo.
+      </p>
+      <h3>Las cuatro esquinas</h3>
+      <ul>
+        <li><strong>Superior izquierda:</strong> abre la tirada.</li>
+        <li><strong>Superior derecha:</strong> abre el administrador.</li>
+        <li><strong>Inferior derecha:</strong> gira el mazo: invierte el orden y voltea cada carta.</li>
+        <li><strong>Inferior izquierda:</strong> reinicia el mazo y la tirada actuales; pide confirmación si hay algo que perder.</li>
+      </ul>
+      <h3>Los cuatro lados</h3>
+      <ul>
+        <li><strong>Superior:</strong> coloca la cima en la siguiente posición de la tirada.</li>
+        <li><strong>Izquierdo:</strong> pasa la cima al fondo del mazo.</li>
+        <li><strong>Derecho:</strong> trae la carta del fondo a la cima.</li>
+        <li><strong>Inferior:</strong> devuelve la última carta que enviaste a la tirada.</li>
+      </ul>
+      <p>
+        Mantén pulsado el puntero para barajar. Si lo mueves más de unos píxeles
+        antes de que termine la carga, el gesto se cancela y vuelve a ser un
+        arrastre normal.
+      </p>
+    </section>
+
+    <section>
+      <h2>Colocar y leer</h2>
+      <p>
+        La cima va a la primera posición vacía de la tirada. Selecciona una
+        posición para leerla: su descripción aparece arriba y, si la carta está
+        boca arriba, la de la carta abajo. Las flechas de cada panel cambian
+        entre la lectura principal, la invertida y los datos extra.
+      </p>
+      <p>
+        En la tirada puedes acercar con la rueda o con dos dedos, y arrastrar el
+        tapete para moverte. Un doble toque en un hueco vacío coloca la cima; en
+        un hueco ocupado, voltea su carta.
+      </p>
+    </section>
+
+    <section>
+      <h2>Dar la vuelta a una carta</h2>
+      <p>
+        Una carta tiene dos orientaciones: al derecho e invertida. La orientación
+        cambia cómo se lee y cómo se copia, pero no cambia el significado de la
+        posición.
+      </p>
+      <p>
+        Puedes invertir la carta que tienes delante con <kbd>R</kbd> o girándola
+        con dos dedos; el gesto necesita ver la cara y confirma el cambio con un
+        pulso en el borde. El barajado también puede repartir orientaciones al
+        azar si lo activas en «Ajustes».
+      </p>
+    </section>
+
+    <section>
+      <h2>Guardar la lectura</h2>
+      <p>
+        En la tirada, «📋 Copiar» guarda la lectura completa en Markdown en el
+        portapapeles: incluye las descripciones, marca las cartas invertidas y
+        deja una raya en las posiciones vacías. Es una copia para llevar; la
+        aplicación no guarda la partida.
+      </p>
+    </section>
+
+    <section>
+      <h2>Mazos y tiradas</h2>
+      <p>
+        Los mazos y las tiradas son datos: los mazos viven en
+        <code>decks/&lt;id&gt;/deck.json</code> y las tiradas en
+        <code>spreads/&lt;id&gt;.json</code>. El administrador permite elegir el
+        mazo y la tirada activos, ver su definición en JSON y cargar otros por
+        identificador.
+      </p>
+      <p>
+        Las preferencias —mazo y tirada activos, visibilidad de franjas y
+        descripciones, y si el barajado puede invertir— se guardan en este
+        navegador. El estado de la partida, la orientación de cada carta y el
+        zoom no se guardan.
+      </p>
+    </section>
+
+    <section>
+      <h2>La ayuda dentro de la aplicación</h2>
+      <p>
+        Abre la ayuda con <kbd>?</kbd> o <kbd>F1</kbd> desde cualquier pantalla,
+        o con el botón «?» de la tirada y del administrador. Allí está la guía
+        breve junto a la tabla de gestos y de teclas; esta página no la repite
+        para que no pueda quedar desactualizada.
+      </p>
+    </section>
+
+    <footer>
+      <a class="back" href="./index.html">← Volver a la aplicación</a>
+      <p class="note">
+        Guía estática de la aplicación. Si algo no coincide con lo que ves, manda
+        la ayuda en vivo: se genera desde los comandos reales.
+      </p>
+    </footer>
+  </main>
+</body>
+</html>

@@ -20,6 +20,7 @@
       --z-description: 35; /* capa de descripciones contextuales */
       --z-feedback: 36;    /* feedback efímero de arrastre */
       --z-admin: 40;       /* administrador general */
+      --z-help: 45;        /* pantalla de ayuda (SPEC 41) */
 
       /* Tonos del feedback por comando (SPEC 35): el color sigue al comando,
          no a la zona. Para experimentar basta cambiar estos valores; las
@@ -50,6 +51,7 @@
       --surface-deck:    var(--surface-base);
       --surface-spreads: radial-gradient(circle, #2c0053 0%, var(--surface-base) 100%); /* morado */
       --surface-admin:   radial-gradient(circle, #004253 0%, var(--surface-base) 100%); /* cian */
+      --surface-help:    radial-gradient(circle, #0b3a2e 0%, var(--surface-base) 100%); /* verde */
     }
 
     /* Clases de tono (SPEC 35): solo definen variables; cualquier elemento
@@ -1125,7 +1127,8 @@
     .spreads-screen .back-button,
     .spreads-screen .admin-button,
     .spreads-screen .copy-button,
-    .admin-screen .back-button {
+    .admin-screen .back-button,
+    .help-screen .back-button {
       padding: 10px 16px;
       border-radius: 10px;
       border: 2px solid rgba(255, 255, 255, 0.45);
@@ -1141,7 +1144,8 @@
 
     /* El botón de volver se fija arriba a la izquierda */
     .spreads-screen .back-button,
-    .admin-screen .back-button {
+    .admin-screen .back-button,
+    .help-screen .back-button {
       position: fixed;
       top: 16px;
       left: 16px;
@@ -1166,7 +1170,8 @@
     .spreads-screen .back-button:hover,
     .spreads-screen .admin-button:hover,
     .spreads-screen .copy-button:not(:disabled):hover,
-    .admin-screen .back-button:hover {
+    .admin-screen .back-button:hover,
+    .help-screen .back-button:hover {
       background: rgba(255, 255, 255, 0.25);
     }
 
@@ -1174,7 +1179,8 @@
        (SPEC 34/35): allí no hay cuadrantes que iluminar, así que el feedback
        del comando es su propio botón, con el tono del comando (turquesa). Se ve
        durante el fundido de la pantalla. */
-    .spreads-screen .admin-button.flash {
+    .spreads-screen .admin-button.flash,
+    .spreads-screen .help-button.flash {
       background: var(--tone-bg, var(--tone-admin-bg));
       border-color: rgba(255, 255, 255, 0.9);
       box-shadow: 0 0 18px var(--tone-glow, var(--tone-admin-glow));
@@ -1190,7 +1196,8 @@
        para no chocar con el de volver */
     @media (max-width: 420px) {
       .spreads-screen .copy-button,
-      .spreads-screen .admin-button {
+      .spreads-screen .admin-button,
+      .spreads-screen .help-button {
         padding: 8px 10px;
         font-size: 0.85rem;
         letter-spacing: 0.03em;
@@ -1199,6 +1206,158 @@
       .spreads-actions {
         gap: 6px;
       }
+    }
+
+    /* ===== Pantalla de ayuda (SPEC 41) ===== */
+
+    /* Pantalla completa hermana del administrador: opaca y por encima de
+       todo. La superficie sigue el patrón de SPEC 37: un degradado radial
+       que termina en la base neutra. */
+    .help-screen {
+      position: fixed;
+      inset: 0;
+      z-index: var(--z-help);
+      background: var(--surface-help);
+      color: rgba(255, 255, 255, 0.85);
+      overflow-y: auto;
+      overflow-x: hidden;
+      touch-action: pan-y; /* la pantalla de ayuda hace scroll con el dedo */
+      user-select: none;
+    }
+
+    .help-content {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 80px 24px 32px; /* deja libre el botón de volver */
+    }
+
+    /* Una sola columna de lectura, más estrecha que las tablas del admin */
+    .help-column {
+      max-width: 640px;
+    }
+
+    /* El título recibe el foco al entrar (SPEC 41): es el ancla para lectores
+       de pantalla y no debe dibujar el anillo de foco de un control. */
+    .help-title {
+      margin: 0 0 8px;
+      color: rgba(255, 255, 255, 0.95);
+      font-size: 1.6rem;
+      font-weight: normal;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      outline: none;
+    }
+
+    .help-intro {
+      margin: 0 0 28px;
+      color: rgba(255, 255, 255, 0.55);
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+
+    .help-section {
+      margin-bottom: 26px;
+    }
+
+    .help-section h2 {
+      margin: 0 0 8px;
+      color: rgba(255, 225, 150, 0.9); /* acento dorado, como la pestaña activa */
+      font-size: 0.8rem;
+      font-weight: normal;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .help-section p {
+      margin: 0 0 8px;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 0.95rem;
+      line-height: 1.55;
+    }
+
+    /* Botón «?» de la ayuda (SPEC 41): misma forma que los botones de
+       esquina; se reutiliza en la tirada y en la cabecera del administrador */
+    .help-button {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.85);
+      font-family: sans-serif;
+      font-size: 0.95rem;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .help-button:hover {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Tablas de gestos y teclas (SPEC 41): mismo lenguaje que las del
+       administrador, dentro de la columna de lectura */
+    .help-keys {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 16px;
+      font-size: 0.88rem;
+    }
+
+    .help-keys caption {
+      text-align: left;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.5);
+      padding: 0 0 6px;
+    }
+
+    .help-keys th,
+    .help-keys td {
+      text-align: left;
+      vertical-align: top;
+      padding: 5px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* En pantallas estrechas cada fila se apila: la tecla o zona arriba y
+       la acción debajo, sin scroll horizontal */
+    @media (max-width: 600px) {
+      .help-keys tr {
+        display: block;
+        padding: 6px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .help-keys th,
+      .help-keys td {
+        display: block;
+        width: auto;
+        padding: 2px 0;
+        border-bottom: 0;
+      }
+    }
+
+    .help-doc-link {
+      display: inline-block;
+      margin-top: 4px;
+      color: rgba(255, 225, 150, 0.9);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(255, 225, 150, 0.5);
+      padding-bottom: 2px;
+    }
+
+    .help-doc-link:hover {
+      color: #fff;
+      border-bottom-color: #fff;
+    }
+
+    .help-doc-path {
+      display: block;
+      margin-top: 6px;
+      color: rgba(255, 255, 255, 0.4);
+      font-size: 0.75rem;
     }
 
     /* ===== Administrador general (SPEC 08/15) ===== */
@@ -1225,14 +1384,22 @@
       padding: 80px 24px 32px; /* deja libre el botón de volver */
     }
 
-    /* Pestañas del administrador general (SPEC 15): una fila de botones
-       sobre el contenido; la activa se subraya en el color de acento */
+    /* Pestañas del administrador general (SPEC 15): fila con la ayuda a la
+       derecha (SPEC 41); la pestaña activa se subraya en el color de acento */
+    .admin-tabs-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
     .admin-tabs {
       display: flex;
       flex-wrap: wrap;
       gap: 4px;
-      margin-bottom: 24px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
     }
 
     .admin-tab {
@@ -1448,36 +1615,8 @@
       line-height: 1.5;
     }
 
-    /* Ayuda de atajos de teclado (SPEC 31): tabla generada desde KEYMAPS */
-    .admin-keys {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 8px 0 16px;
-      font-size: 0.88rem;
-    }
-
-    .admin-keys caption {
-      text-align: left;
-      font-size: 0.72rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.5);
-      padding: 0 0 6px;
-    }
-
-    .admin-keys th,
-    .admin-keys td {
-      text-align: left;
-      vertical-align: top;
-      padding: 5px 8px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .admin-keys th {
-      width: 42%;
-      font-weight: 400;
-      white-space: nowrap;
-    }
+    /* Ayuda de atajos de teclado: las tablas de la pantalla de ayuda llevan
+       su propio estilo (.help-keys). */
 
     kbd {
       font: inherit;
@@ -1849,10 +1988,10 @@
         @pointercancel="onPointerUp">
         <!-- Botón de volver: fijo arriba a la izquierda (espejo del gesto
              que llega a esta pantalla desde la pantalla del mazo) -->
-        <button class="back-button" @click="activeScreen = 'deck'">← Mazo</button>
-        <!-- Acciones de la esquina superior derecha (SPEC 27): copiar la
-             lectura y abrir el administrador. El grupo queda excluido de
-             los gestos de la pantalla (SPEC 08/15/27) -->
+        <button class="back-button" @click="replaceScreen('deck')">← Mazo</button>
+        <!-- Acciones de la esquina superior derecha (SPEC 27/41): copiar la
+             lectura, abrir el administrador y abrir la ayuda. El grupo queda
+             excluido de los gestos de la pantalla (SPEC 08/15/27) -->
         <div class="spreads-actions">
           <button
             type="button"
@@ -1867,6 +2006,13 @@
             class="admin-button"
             :class="adminButtonClass"
             @click="openAdmin('spreads')">⚙ Admin</button>
+          <button
+            type="button"
+            class="help-button"
+            :class="helpButtonClass"
+            title="Ayuda"
+            aria-label="Abrir la ayuda"
+            @click="openHelp">?</button>
         </div>
         <span class="sr-only" role="status" aria-live="polite">{{ copyStatus }}</span>
         <!-- Lienzo de la tirada: la ubicación de la tirada es absoluta
@@ -1945,31 +2091,38 @@
       <div
         class="admin-screen"
         v-show="activeScreen === 'admin'">
-        <button class="back-button" @click="closeAdmin">{{ adminBackLabel }}</button>
+        <button class="back-button" @click="closeScreen">{{ backLabel }}</button>
         <div class="admin-content">
-          <nav class="admin-tabs" role="tablist" aria-label="Secciones del administrador">
+          <div class="admin-tabs-row">
+            <nav class="admin-tabs" role="tablist" aria-label="Secciones del administrador">
+              <button
+                type="button"
+                class="admin-tab"
+                :class="{ active: adminTab === 'decks' }"
+                role="tab"
+                :aria-selected="adminTab === 'decks'"
+                @click="switchAdminTab('decks')">Mazos</button>
+              <button
+                type="button"
+                class="admin-tab"
+                :class="{ active: adminTab === 'spreads' }"
+                role="tab"
+                :aria-selected="adminTab === 'spreads'"
+                @click="switchAdminTab('spreads')">Tiradas</button>
+              <button
+                type="button"
+                class="admin-tab"
+                :class="{ active: adminTab === 'settings' }"
+                role="tab"
+                :aria-selected="adminTab === 'settings'"
+                @click="switchAdminTab('settings')">Ajustes</button>
+            </nav>
             <button
               type="button"
-              class="admin-tab"
-              :class="{ active: adminTab === 'decks' }"
-              role="tab"
-              :aria-selected="adminTab === 'decks'"
-              @click="switchAdminTab('decks')">Mazos</button>
-            <button
-              type="button"
-              class="admin-tab"
-              :class="{ active: adminTab === 'spreads' }"
-              role="tab"
-              :aria-selected="adminTab === 'spreads'"
-              @click="switchAdminTab('spreads')">Tiradas</button>
-            <button
-              type="button"
-              class="admin-tab"
-              :class="{ active: adminTab === 'settings' }"
-              role="tab"
-              :aria-selected="adminTab === 'settings'"
-              @click="switchAdminTab('settings')">Ajustes</button>
-          </nav>
+              class="help-button"
+              :class="helpButtonClass"
+              @click="openHelp">? Ayuda</button>
+          </div>
 
           <div class="admin-panel" role="tabpanel" v-show="adminTab === 'decks'">
             <section class="admin-section">
@@ -2136,50 +2289,16 @@
               <p v-else class="admin-warning" role="alert">No se pudieron guardar las preferencias; los cambios duran solo esta sesión.</p>
             </section>
             <section class="admin-section">
-              <h2>Atajos de teclado</h2>
+              <h2>Ayuda</h2>
               <p class="admin-hint">
-                Se usa la posición física de las teclas (QWERTY). <kbd>?</kbd> o
-                <kbd>F1</kbd> abren esta sección.
+                La guía y la tabla de atajos viven en su propia pantalla; la tabla se
+                genera desde los comandos reales. <kbd>?</kbd> y <kbd>F1</kbd> la abren
+                desde cualquier pantalla.
               </p>
-              <table class="admin-keys">
-                <caption>Mazo</caption>
-                <tbody>
-                  <tr v-for="row in keyboardHelp.deck" :key="row.keys">
-                    <th scope="row"><kbd>{{ row.keys }}</kbd></th>
-                    <td><span v-if="row.tone" class="key-tone" :class="`tone-${row.tone}`"></span>{{ row.action }}</td>
-                  </tr>
-                </tbody>
-              </table>
-              <table class="admin-keys">
-                <caption>Tirada</caption>
-                <tbody>
-                  <tr v-for="row in keyboardHelp.spreads" :key="row.keys">
-                    <th scope="row"><kbd>{{ row.keys }}</kbd></th>
-                    <td><span v-if="row.tone" class="key-tone" :class="`tone-${row.tone}`"></span>{{ row.action }}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row"><kbd>1–9</kbd> / <kbd>0</kbd></th>
-                    <td>Seleccionar la posición 1–10</td>
-                  </tr>
-                </tbody>
-              </table>
-              <table class="admin-keys">
-                <caption>Global</caption>
-                <tbody>
-                  <tr>
-                    <th scope="row"><kbd>?</kbd> / <kbd>F1</kbd></th>
-                    <td>Abrir esta ayuda</td>
-                  </tr>
-                  <tr>
-                    <th scope="row"><kbd>Esc</kbd></th>
-                    <td>Ocultar franjas y descripciones; si no hay nada, volver al mazo o cerrar el administrador</td>
-                  </tr>
-                  <tr>
-                    <th scope="row"><kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + <kbd>C</kbd></th>
-                    <td>Copiar la lectura en la tirada</td>
-                  </tr>
-                </tbody>
-              </table>
+              <button
+                type="button"
+                class="admin-action"
+                @click="openHelp">Ver guía y atajos</button>
             </section>
             <section class="admin-section">
               <h2>Restaurar</h2>
@@ -2191,6 +2310,88 @@
                 @click="restoreDefaults">Restaurar valores por defecto</button>
             </section>
           </div>
+        </div>
+      </div>
+    </transition>
+
+    <!-- ===== Pantalla de ayuda (SPEC 41) ===== -->
+
+    <!-- Pantalla completa hermana del administrador. Se abre con ?/F1 desde
+         cualquier pantalla, se apila encima del origen y vuelve a él con el
+         botón de volver o Esc. El contenido se completa más adelante en la
+         spec. -->
+    <transition name="fade">
+      <div
+        class="help-screen"
+        v-show="activeScreen === 'help'">
+        <button class="back-button" @click="closeHelp">{{ backLabel }}</button>
+        <div class="help-content">
+          <section class="help-column" aria-labelledby="help-title">
+            <h1 id="help-title" ref="helpTitleRef" class="help-title" tabindex="-1">Ayuda</h1>
+            <p class="help-intro">Se usa la posición física de las teclas (QWERTY).</p>
+            <section
+              v-for="section in helpSections"
+              :key="section.id"
+              class="help-section">
+              <h2>{{ section.title }}</h2>
+              <p
+                v-for="(paragraph, index) in section.paragraphs"
+                :key="index">{{ paragraph }}</p>
+            </section>
+            <section class="help-section">
+              <h2>Gestos del puntero</h2>
+              <table class="help-keys">
+                <tbody>
+                  <tr v-for="row in gestureHelp" :key="row.keys">
+                    <th scope="row"><kbd>{{ row.keys }}</kbd></th>
+                    <td><span v-if="row.tone" class="key-tone" :class="`tone-${row.tone}`"></span>{{ row.action }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+            <section class="help-section">
+              <h2>Teclas</h2>
+              <table class="help-keys">
+                <caption>Mazo</caption>
+                <tbody>
+                  <tr v-for="row in keyboardHelp.deck" :key="row.keys">
+                    <th scope="row"><kbd>{{ row.keys }}</kbd></th>
+                    <td><span v-if="row.tone" class="key-tone" :class="`tone-${row.tone}`"></span>{{ row.action }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <table class="help-keys">
+                <caption>Tirada</caption>
+                <tbody>
+                  <tr v-for="row in keyboardHelp.spreads" :key="row.keys">
+                    <th scope="row"><kbd>{{ row.keys }}</kbd></th>
+                    <td><span v-if="row.tone" class="key-tone" :class="`tone-${row.tone}`"></span>{{ row.action }}</td>
+                  </tr>
+                  <tr v-for="row in helpExtraRows" :key="row.keys">
+                    <th scope="row"><kbd>{{ row.keys }}</kbd></th>
+                    <td>{{ row.action }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <table class="help-keys">
+                <caption>Global</caption>
+                <tbody>
+                  <tr v-for="row in globalKeyRows" :key="row.keys">
+                    <th scope="row"><kbd>{{ row.keys }}</kbd></th>
+                    <td>{{ row.action }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+            <p class="help-doc">
+              <a
+                class="help-doc-link"
+                :href="docsUrl"
+                target="_blank"
+                rel="noopener noreferrer">Leer la guía completa</a>
+              <span class="help-doc-path">{{ docsUrl }}</span>
+            </p>
+          </section>
         </div>
       </div>
     </transition>
@@ -3484,17 +3685,60 @@
           };
         };
 
-        // Pantalla activa (SPEC 06/08/15): cuál de las pantallas se muestra.
-        // La del mazo es la inicial y la principal (puntero, franja de la
-        // tirada y barra de debug); la de tiradas la cubre cuando
-        // está activa y el administrador general la cubre a su vez.
-        const activeScreen = ref('deck'); // 'deck' | 'spreads' | 'admin'
+        // Pantalla activa (SPEC 06/08/15/41): pila de pantallas. La cima es
+        // la visible y el frame anterior da la etiqueta de volver. La del
+        // mazo es la inicial y la principal; la de tiradas la cubre, el
+        // administrador se apila encima y la ayuda se apila sobre
+        // cualquiera. El estado es efímero: no se persiste.
+        const screenStack = ref(['deck']); // 'deck' | 'spreads' | 'admin' | 'help'
+        const activeScreen = computed(() => screenStack.value[screenStack.value.length - 1]);
+        const previousScreen = computed(() => screenStack.value[screenStack.value.length - 2] ?? null);
 
-        // Administrador general (SPEC 15): pestaña activa y pantalla de
-        // regreso. La pestaña se recuerda solo durante la sesión; el botón
-        // de volver regresa a la pantalla desde la que se abrió.
+        const pushScreen = (id) => {
+          if (activeScreen.value === id) return;
+          screenStack.value = [...screenStack.value, id];
+        };
+
+        const popScreen = () => {
+          if (screenStack.value.length > 1) {
+            screenStack.value = screenStack.value.slice(0, -1);
+          }
+        };
+
+        // Volver a una pantalla que puede estar ya debajo: pop si es la
+        // anterior, replace si no. Así la pila no crece al repetir.
+        const replaceScreen = (id) => {
+          popScreen();
+          pushScreen(id);
+        };
+
+        // El foco no debe quedarse en un control que se oculta: si no, los
+        // atajos de teclado se ignoran al volver a la pantalla anterior.
+        const blurActiveElement = () => {
+          const active = document.activeElement;
+          if (active && active !== document.body && typeof active.blur === 'function') active.blur();
+        };
+
+        const closeScreen = () => {
+          blurActiveElement();
+          popScreen();
+        };
+
+        // Etiqueta del botón de volver según la pantalla de origen (SPEC 41)
+        const backLabel = computed(() => ({
+          deck: '← Mazo',
+          spreads: '← Tiradas',
+          admin: '← Admin',
+        }[previousScreen.value] ?? '← Volver'));
+
+        // Título de la ayuda: recibe el foco al entrar para que lectores de
+        // pantalla anuncien la pantalla nueva (SPEC 41).
+        const helpTitleRef = ref(null);
+
+        // Administrador general (SPEC 15): pestaña activa. La pestaña se
+        // recuerda solo durante la sesión; el botón de volver regresa a la
+        // pantalla desde la que se abrió.
         const adminTab = ref('decks'); // 'decks' | 'spreads' | 'settings'
-        const adminReturnScreen = ref('deck'); // 'deck' | 'spreads'
 
         // Filas del administrador (SPEC 15): la del mazo y la de la tirada
         // que se muestran en el JSON. Al abrir se selecciona el recurso
@@ -3510,7 +3754,6 @@
 
         const openAdmin = (tab = null) => {
           if (activeScreen.value !== 'admin') {
-            adminReturnScreen.value = activeScreen.value === 'spreads' ? 'spreads' : 'deck';
             selectedDeckId.value = currentDeckId.value;
             selectedSpreadId.value = spread.value.id;
             deckIdInput.value = '';
@@ -3518,24 +3761,35 @@
             adminError.value = '';
           }
           if (tab) adminTab.value = tab;
-          activeScreen.value = 'admin';
+          pushScreen('admin');
         };
 
-        const closeAdmin = () => {
-          // El foco no debe quedarse en un campo que se oculta: si no, los
-          // atajos de teclado se ignorarian al volver al mazo o a la tirada.
+        // Ayuda (SPEC 41): pantalla hermana del administrador. Se abre con
+        // ?/F1 desde cualquier pantalla y vuelve al origen exacto. Un toque
+        // pendiente de la pantalla de origen no debe dispararse al volver.
+        // El foco que tenía la pantalla de origen se restaura al cerrar.
+        let helpReturnFocus = null;
+        const openHelp = () => {
           const active = document.activeElement;
-          if (active && active !== document.body && typeof active.blur === 'function') active.blur();
-          activeScreen.value = adminReturnScreen.value;
+          helpReturnFocus = active && active !== document.body ? active : null;
+          clearPendingDeckTap();
+          clearPendingTap();
+          pushScreen('help');
+        };
+
+        const closeHelp = () => {
+          clearPendingDeckTap();
+          clearPendingTap();
+          closeScreen();
+          const target = helpReturnFocus;
+          helpReturnFocus = null;
+          if (target && target.isConnected) nextTick(() => target.focus());
         };
 
         const switchAdminTab = (tab) => {
           adminTab.value = tab;
           adminError.value = '';
         };
-
-        const adminBackLabel = computed(() =>
-          adminReturnScreen.value === 'spreads' ? '← Tiradas' : '← Mazo');
 
         // Vista de la pantalla de tiradas (SPEC 06): la escala de la vista
         // y su desplazamiento (scroll) en px; recuerdan mientras viva la
@@ -3948,11 +4202,13 @@
           const focused = document.activeElement;
           if (focused && focused !== document.body) {
             if ((screen !== 'spreads' && focused.closest?.('.spreads-screen')) ||
-                (screen !== 'admin' && focused.closest?.('.admin-screen'))) {
+                (screen !== 'admin' && focused.closest?.('.admin-screen')) ||
+                (screen !== 'help' && focused.closest?.('.help-screen'))) {
               focused.blur();
             }
           }
           if (screen === 'spreads') scheduleFitView();
+          if (screen === 'help') nextTick(() => helpTitleRef.value?.focus());
         }, { flush: 'post' });
 
         // Si la tirada cambia con la pantalla visible, el ajuste se hace
@@ -3994,7 +4250,7 @@
         // saliente. No se persigue el ciclo del barajado.
         const cardDescriptionCard = computed(() => {
           if (!showCardDescription.value) return null;
-          if (activeScreen.value === 'admin') return null;
+          if (activeScreen.value === 'admin' || activeScreen.value === 'help') return null;
 
           // En el mazo, la descripción de la cima acompaña al revelado de la
           // franja (SPEC 25): sin revelado, la pantalla queda limpia. En la
@@ -4939,6 +5195,8 @@
           invertSelectedCard:   'deck',
           resetDeckAndSpread:   'danger',    // destructivo
           openAdminScreen:      'admin',     // configuración
+          openHelpScreen:       'admin',     // misma familia que la configuración
+          toggleHelp:           'admin',     // la tecla de ayuda
         };
         const toneOf = (commandId) => COMMAND_TONES[commandId] ?? null;
         const zoneTone = (gesture) => toneOf(gestureCommand(gesture));
@@ -4949,7 +5207,11 @@
         // se enciende el botón. Es efímero y solo visual (la capa es
         // aria-hidden). Si hay un gesto en curso, manda el gesto.
         const FLASH_MS = 180;
-        const COMMAND_BUTTONS = { openAdminScreen: 'admin-button' };
+        const COMMAND_BUTTONS = {
+          openAdminScreen: 'admin-button',
+          openHelpScreen: 'help-button',
+          toggleHelp: 'help-button', // es el comando real de ? y F1
+        };
         const flashCorner = ref(null);
         const flashSide = ref(null);
         let flashTimer = null;
@@ -4985,14 +5247,18 @@
           clearTimeout(buttonTimer);
           buttonTimer = setTimeout(() => { buttonFlash.value = null; }, FLASH_MS);
         };
-        // Clases del botón «⚙ Admin» (SPEC 35): al destellar toma el tono del
-        // comando que lo enciende; el color no se escribe en la plantilla.
-        const adminButtonClass = computed(() => {
+        // Clases de los botones «⚙ Admin» y «?» (SPEC 35/41): al destellar
+        // toman el tono del comando que los enciende; el color no se escribe
+        // en la plantilla. Cada botón responde solo a sus comandos (la ayuda
+        // tiene dos: abrir con el botón o alternar con la tecla).
+        const buttonClassFor = (commandIds) => computed(() => {
           const id = buttonFlash.value;
-          if (!id) return [];
+          if (!commandIds.includes(id)) return [];
           const tone = toneOf(id);
           return tone ? ['flash', `tone-${tone}`] : ['flash'];
         });
+        const adminButtonClass = buttonClassFor(['openAdminScreen']);
+        const helpButtonClass = buttonClassFor(['openHelpScreen', 'toggleHelp']);
         const flashFeedback = (id) => {
           if (activeScreen.value === 'deck') flashZone(KEY_FEEDBACK[id], toneOf(id));
           else if (activeScreen.value === 'spreads' && COMMAND_BUTTONS[id]) flashButton(id);
@@ -5088,7 +5354,7 @@
           // pantalla estable
           if (isExiting.value || isIncoming.value || isTurningDeck.value || isShuffling.value) return;
           if (target === 'strip') {
-            activeScreen.value = 'spreads';
+            replaceScreen('spreads');
             return;
           }
           if (target !== 'card' || !topCard.value) return;
@@ -5271,7 +5537,44 @@
             Space: 'confirmSelection',
           },
           admin: {},
+          help: {},
         };
+
+        // Guía breve de la pantalla de ayuda (SPEC 41). Son datos puros: el
+        // texto es la única copia y la plantilla solo itera. Las tablas de
+        // teclas y gestos se derivan de sus mapas, nunca se escriben aquí.
+        const HELP_SECTIONS = [
+          {
+            id: 'deck',
+            title: 'El mazo',
+            paragraphs: [
+              'La pantalla principal muestra el dorso de la cima. Arrastra la carta o el puntero para pasarla al fondo, traer la del fondo, colocarla en la tirada o devolver la última carta colocada.',
+              'Un doble toque en la carta la voltea; un doble toque en la franja superior abre la tirada.',
+            ],
+          },
+          {
+            id: 'pointer',
+            title: 'El puntero y sus gestos',
+            paragraphs: [
+              'El puntero flota sobre la carta y vuelve a su sitio al soltarlo. Las esquinas abren la tirada, el administrador, giran el mazo o reinician la partida; los lados colocan, pasan, traen y devuelven cartas.',
+            ],
+          },
+          {
+            id: 'reading',
+            title: 'Colocar y leer',
+            paragraphs: [
+              'La cima va a la primera posición vacía de la tirada. La posición seleccionada muestra su lectura arriba y la carta visible abajo, y las flechas cambian de variante.',
+              'La orientación importa: una carta invertida se lee con su descripción invertida y la copia la marca como tal.',
+            ],
+          },
+          {
+            id: 'copy',
+            title: 'Guardar la lectura',
+            paragraphs: [
+              'En la tirada, «📋 Copiar» guarda la lectura completa en Markdown en el portapapeles, con las descripciones y las posiciones vacías marcadas. La aplicación no guarda nada de la partida.',
+            ],
+          },
+        ];
 
         // Numeros: seleccionan la posicion 1..10 (0 = decima). Teclado
         // numerico incluido. Fuera de rango no hacen nada.
@@ -5282,7 +5585,7 @@
           Numpad6: 5, Numpad7: 6, Numpad8: 7, Numpad9: 8, Numpad0: 9,
         };
 
-        // Texto legible de cada comando para la ayuda de «Ajustes».
+        // Texto legible de cada comando para la pantalla de ayuda.
         const COMMAND_LABELS = {
           openSpreadsScreen: 'Ir a la tirada',
           placeTopCard: 'Colocar la cima en la posición activa',
@@ -5296,6 +5599,8 @@
           turnDeck: 'Voltear el mazo',
           recallLastPlacedCard: 'Devolver la última carta colocada',
           openAdminScreen: 'Abrir el administrador',
+          openHelpScreen: 'Abrir la ayuda',
+          closeHelpScreen: 'Cerrar la ayuda',
           shuffleDeck: 'Barajar',
           openDeckScreen: 'Volver al mazo',
           moveSelectionNext: 'Siguiente posición',
@@ -5303,6 +5608,34 @@
           confirmSelection: 'Colocar o voltear la posición',
           copyReading: 'Copiar la lectura',
         };
+
+        // Etiqueta legible de cada zona de ZONE_COMMANDS (SPEC 41): la tabla
+        // de gestos se deriva del mismo mapa que el feedback y el teclado.
+        const ZONE_LABELS = {
+          'top-left': 'Esquina superior izquierda',
+          'top-right': 'Esquina superior derecha',
+          'bottom-left': 'Esquina inferior izquierda',
+          'bottom-right': 'Esquina inferior derecha',
+          top: 'Lado superior',
+          bottom: 'Lado inferior',
+          left: 'Lado izquierdo',
+          right: 'Lado derecho',
+        };
+
+        // Filas que no viven en KEYMAPS: dígitos y atajos globales. Son las
+        // únicas que se escriben a mano; el resto se genera desde los mapas.
+        const HELP_EXTRA_ROWS = [
+          { keys: '1–9 / 0', action: 'Seleccionar la posición 1–10' },
+        ];
+        const GLOBAL_KEY_ROWS = [
+          { keys: '? / F1', action: 'Abrir o cerrar la ayuda' },
+          { keys: 'Esc', action: 'Cerrar la ayuda, el administrador o las descripciones; si no hay nada, volver al mazo' },
+          { keys: 'Ctrl/Cmd + C', action: 'Copiar la lectura en la tirada' },
+        ];
+
+        // Guía completa enlazada desde la ayuda. Ruta relativa: funciona por
+        // HTTP y por file://, porque comparte carpeta con index.html.
+        const DOCS_URL = './guia.html';
 
         // Etiqueta de una tecla a partir de su event.code.
         const keyLabel = (code) => {
@@ -5316,24 +5649,32 @@
           }[code] ?? code;
         };
 
-        // Ayuda generada desde KEYMAPS: agrupa las teclas que comparten
-        // comando. Los números y los atajos globales no viven en el mapa de
-        // pantalla y se listan aparte en la plantilla.
-        const keyboardHelp = computed(() => {
-          const rowsFor = (map) => {
-            const byCommand = new Map();
-            for (const [code, id] of Object.entries(map)) {
-              if (!byCommand.has(id)) byCommand.set(id, []);
-              byCommand.get(id).push(keyLabel(code));
-            }
-            return [...byCommand].map(([id, keys]) => ({
-              keys: [...new Set(keys)].join(' / '),
-              action: COMMAND_LABELS[id] ?? id,
-              tone: COMMAND_TONES[id] ?? null,
-            }));
-          };
-          return { deck: rowsFor(KEYMAPS.deck), spreads: rowsFor(KEYMAPS.spreads) };
-        });
+        // Agrupa un mapa (tecla→comando o zona→comando) en filas de ayuda:
+        // las entradas que comparten comando comparten fila.
+        const groupHelpRows = (map, labelOf) => {
+          const byCommand = new Map();
+          for (const [key, id] of Object.entries(map)) {
+            if (!byCommand.has(id)) byCommand.set(id, []);
+            byCommand.get(id).push(labelOf(key));
+          }
+          return [...byCommand].map(([id, keys]) => ({
+            keys: [...new Set(keys)].join(' / '),
+            action: COMMAND_LABELS[id] ?? id,
+            tone: COMMAND_TONES[id] ?? null,
+          }));
+        };
+
+        // Teclas por pantalla (SPEC 31/41): se generan desde KEYMAPS, así una
+        // tecla nueva aparece sin tocar la plantilla de la ayuda.
+        const keyboardHelp = computed(() => ({
+          deck: groupHelpRows(KEYMAPS.deck, keyLabel),
+          spreads: groupHelpRows(KEYMAPS.spreads, keyLabel),
+        }));
+
+        // Gestos por comando (SPEC 34/41): misma fuente que las esquinas y
+        // los lados iluminados, sin una segunda tabla que mantener.
+        const gestureHelp = computed(() =>
+          groupHelpRows(ZONE_COMMANDS, (zone) => ZONE_LABELS[zone] ?? zone));
 
         // Comandos: mismo punto de entrada para el teclado y para cualquier
         // boton futuro. `guarded` exige que el mazo no este animando;
@@ -5354,9 +5695,13 @@
                                   guarded: false, queueable: false },
           shuffleDeck:          { run: startKeyboardShuffle, guarded: true,  queueable: true  },
           resetDeckAndSpread:   { run: resetGame,             guarded: true,  queueable: false },
-          openSpreadsScreen:    { run: () => { activeScreen.value = 'spreads'; }, guarded: true,  queueable: false },
-          openDeckScreen:       { run: () => { activeScreen.value = 'deck'; },    guarded: false, queueable: false },
+          openSpreadsScreen:    { run: () => pushScreen('spreads'), guarded: true,  queueable: false },
+          openDeckScreen:       { run: () => replaceScreen('deck'), guarded: false, queueable: false },
           openAdminScreen:      { run: () => openAdmin(),     guarded: true,  queueable: false },
+          openHelpScreen:       { run: openHelp,              guarded: false, queueable: false },
+          closeHelpScreen:      { run: closeHelp,             guarded: false, queueable: false },
+          toggleHelp:           { run: () => (activeScreen.value === 'help' ? closeHelp() : openHelp()),
+                                  guarded: false, queueable: false },
           showOverlays:         { run: showOverlays,          guarded: false, queueable: false },
           copyReading:          { run: copyReadingMarkdown,   guarded: false, queueable: false },
           // Tirada
@@ -5534,13 +5879,16 @@
           }
           if (event.ctrlKey || event.metaKey || event.altKey) return;
           if (event.key === 'Escape') {
-            if (activeScreen.value === 'admin') {
-              closeAdmin();
+            // Esc cierra por capas (SPEC 33/41): primero la ayuda, después
+            // el administrador, después las descripciones visibles de la
+            // tirada y, si no hay nada que cerrar, vuelve al mazo.
+            if (activeScreen.value === 'help') {
+              closeHelp();
+            } else if (activeScreen.value === 'admin') {
+              closeScreen();
             } else if (activeScreen.value === 'spreads') {
-              // Esc cierra por capas (SPEC 33): primero las descripciones
-              // visibles; si no hay nada que ocultar, vuelve al mazo.
               if (spreadsOverlaysVisible.value) hideOverlays();
-              else activeScreen.value = 'deck';
+              else replaceScreen('deck');
             } else {
               hideOverlays(); // mazo: franja y descripcion de la cima
             }
@@ -5553,10 +5901,11 @@
           if ((event.code === 'Enter' || event.code === 'NumpadEnter' ||
                event.code === 'Space') &&
               target && target.closest?.('button, a, [role="button"]')) return;
-          // Ayuda de atajos: se abre en la pestaña «Ajustes».
+          // Ayuda (SPEC 41): ? y F1 abren la pantalla de ayuda desde
+          // cualquier pantalla y la cierran si ya está abierta.
           if (event.key === '?' || event.code === 'F1') {
             event.preventDefault();
-            openAdmin('settings');
+            dispatch('toggleHelp');
             return;
           }
           // Numeros (solo en la tirada): seleccionan la posicion 1..10 sin
@@ -5851,9 +6200,11 @@
           adminError,
           isLoadingResource,
           adminTab,
-          adminBackLabel,
+          backLabel,
           switchAdminTab,
-          closeAdmin,
+          closeScreen,
+          closeHelp,
+          replaceScreen,
           openAdmin,
           activePosition,
           placedCardCount,
@@ -5863,6 +6214,8 @@
           spreadStatus,
           debugLine,
           activeScreen,
+          helpSections: HELP_SECTIONS,
+          helpTitleRef,
           canvasRef,
           zoom,
           pan,
@@ -5880,7 +6233,13 @@
           zoneClass,
           buttonFlash,
           adminButtonClass,
+          helpButtonClass,
           keyboardHelp,
+          gestureHelp,
+          helpExtraRows: HELP_EXTRA_ROWS,
+          globalKeyRows: GLOBAL_KEY_ROWS,
+          docsUrl: DOCS_URL,
+          openHelp,
           flipAngle,
           slideX,
           slideY,
