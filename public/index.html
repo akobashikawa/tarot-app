@@ -51,6 +51,7 @@
       --surface-deck:    var(--surface-base);
       --surface-spreads: radial-gradient(circle, #2c0053 0%, var(--surface-base) 100%); /* morado */
       --surface-admin:   radial-gradient(circle, #004253 0%, var(--surface-base) 100%); /* cian */
+      --surface-help:    radial-gradient(circle, #0b3a2e 0%, var(--surface-base) 100%); /* verde */
     }
 
     /* Clases de tono (SPEC 35): solo definen variables; cualquier elemento
@@ -1208,13 +1209,13 @@
     /* ===== Pantalla de ayuda (SPEC 41) ===== */
 
     /* Pantalla completa hermana del administrador: opaca y por encima de
-       todo. En este paso solo el contenedor y el botón de volver; el
-       contenido llega con el resto de la spec. */
+       todo. La superficie sigue el patrón de SPEC 37: un degradado radial
+       que termina en la base neutra. */
     .help-screen {
       position: fixed;
       inset: 0;
       z-index: var(--z-help);
-      background: var(--surface-base);
+      background: var(--surface-help);
       color: rgba(255, 255, 255, 0.85);
       overflow-y: auto;
       overflow-x: hidden;
@@ -1226,6 +1227,50 @@
       max-width: 1200px;
       margin: 0 auto;
       padding: 80px 24px 32px; /* deja libre el botón de volver */
+    }
+
+    /* Una sola columna de lectura, más estrecha que las tablas del admin */
+    .help-column {
+      max-width: 640px;
+    }
+
+    /* El título recibe el foco al entrar (SPEC 41): es el ancla para lectores
+       de pantalla y no debe dibujar el anillo de foco de un control. */
+    .help-title {
+      margin: 0 0 8px;
+      color: rgba(255, 255, 255, 0.95);
+      font-size: 1.6rem;
+      font-weight: normal;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      outline: none;
+    }
+
+    .help-intro {
+      margin: 0 0 28px;
+      color: rgba(255, 255, 255, 0.55);
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+
+    .help-section {
+      margin-bottom: 26px;
+    }
+
+    .help-section h2 {
+      margin: 0 0 8px;
+      color: rgba(255, 225, 150, 0.9); /* acento dorado, como la pestaña activa */
+      font-size: 0.8rem;
+      font-weight: normal;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .help-section p {
+      margin: 0 0 8px;
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 0.95rem;
+      line-height: 1.55;
     }
 
     /* ===== Administrador general (SPEC 08/15) ===== */
@@ -2232,9 +2277,21 @@
       <div
         class="help-screen"
         v-show="activeScreen === 'help'">
-        <button class="back-button" @click="closeScreen">{{ backLabel }}</button>
+        <button class="back-button" @click="closeHelp">{{ backLabel }}</button>
         <div class="help-content">
-          <h1>Ayuda</h1>
+          <section class="help-column" aria-labelledby="help-title">
+            <h1 id="help-title" ref="helpTitleRef" class="help-title" tabindex="-1">Ayuda</h1>
+            <p class="help-intro">Se usa la posición física de las teclas (QWERTY).</p>
+            <section
+              v-for="section in helpSections"
+              :key="section.id"
+              class="help-section">
+              <h2>{{ section.title }}</h2>
+              <p
+                v-for="(paragraph, index) in section.paragraphs"
+                :key="index">{{ paragraph }}</p>
+            </section>
+          </section>
         </div>
       </div>
     </transition>
@@ -3574,6 +3631,10 @@
           admin: '← Admin',
         }[previousScreen.value] ?? '← Volver'));
 
+        // Título de la ayuda: recibe el foco al entrar para que lectores de
+        // pantalla anuncien la pantalla nueva (SPEC 41).
+        const helpTitleRef = ref(null);
+
         // Administrador general (SPEC 15): pestaña activa. La pestaña se
         // recuerda solo durante la sesión; el botón de volver regresa a la
         // pantalla desde la que se abrió.
@@ -3606,7 +3667,11 @@
         // Ayuda (SPEC 41): pantalla hermana del administrador. Se abre con
         // ?/F1 desde cualquier pantalla y vuelve al origen exacto. Un toque
         // pendiente de la pantalla de origen no debe dispararse al volver.
+        // El foco que tenía la pantalla de origen se restaura al cerrar.
+        let helpReturnFocus = null;
         const openHelp = () => {
+          const active = document.activeElement;
+          helpReturnFocus = active && active !== document.body ? active : null;
           clearPendingDeckTap();
           clearPendingTap();
           pushScreen('help');
@@ -3616,6 +3681,9 @@
           clearPendingDeckTap();
           clearPendingTap();
           closeScreen();
+          const target = helpReturnFocus;
+          helpReturnFocus = null;
+          if (target && target.isConnected) nextTick(() => target.focus());
         };
 
         const switchAdminTab = (tab) => {
@@ -4040,6 +4108,7 @@
             }
           }
           if (screen === 'spreads') scheduleFitView();
+          if (screen === 'help') nextTick(() => helpTitleRef.value?.focus());
         }, { flush: 'post' });
 
         // Si la tirada cambia con la pantalla visible, el ajuste se hace
@@ -4081,7 +4150,7 @@
         // saliente. No se persigue el ciclo del barajado.
         const cardDescriptionCard = computed(() => {
           if (!showCardDescription.value) return null;
-          if (activeScreen.value === 'admin') return null;
+          if (activeScreen.value === 'admin' || activeScreen.value === 'help') return null;
 
           // En el mazo, la descripción de la cima acompaña al revelado de la
           // franja (SPEC 25): sin revelado, la pantalla queda limpia. En la
@@ -5362,6 +5431,42 @@
           help: {},
         };
 
+        // Guía breve de la pantalla de ayuda (SPEC 41). Son datos puros: el
+        // texto es la única copia y la plantilla solo itera. Las tablas de
+        // teclas y gestos se derivan de sus mapas, nunca se escriben aquí.
+        const HELP_SECTIONS = [
+          {
+            id: 'deck',
+            title: 'El mazo',
+            paragraphs: [
+              'La pantalla principal muestra el dorso de la cima. Arrastra la carta o el puntero para pasarla al fondo, traer la del fondo, colocarla en la tirada o devolver la última carta colocada.',
+              'Un doble toque en la carta la voltea; un doble toque en la franja superior abre la tirada.',
+            ],
+          },
+          {
+            id: 'pointer',
+            title: 'El puntero y sus gestos',
+            paragraphs: [
+              'El puntero flota sobre la carta y vuelve a su sitio al soltarlo. Las esquinas abren la tirada, el administrador, giran el mazo o reinician la partida; los lados colocan, pasan, traen y devuelven cartas.',
+            ],
+          },
+          {
+            id: 'reading',
+            title: 'Colocar y leer',
+            paragraphs: [
+              'La cima va a la primera posición vacía de la tirada. La posición seleccionada muestra su lectura arriba y la carta visible abajo, y las flechas cambian de variante.',
+              'La orientación importa: una carta invertida se lee con su descripción invertida y la copia la marca como tal.',
+            ],
+          },
+          {
+            id: 'copy',
+            title: 'Guardar la lectura',
+            paragraphs: [
+              'En la tirada, «📋 Copiar» guarda la lectura completa en Markdown en el portapapeles, con las descripciones y las posiciones vacías marcadas. La aplicación no guarda nada de la partida.',
+            ],
+          },
+        ];
+
         // Numeros: seleccionan la posicion 1..10 (0 = decima). Teclado
         // numerico incluido. Fuera de rango no hacen nada.
         const DIGIT_INDEX = {
@@ -5953,6 +6058,7 @@
           backLabel,
           switchAdminTab,
           closeScreen,
+          closeHelp,
           replaceScreen,
           openAdmin,
           activePosition,
@@ -5963,6 +6069,8 @@
           spreadStatus,
           debugLine,
           activeScreen,
+          helpSections: HELP_SECTIONS,
+          helpTitleRef,
           canvasRef,
           zoom,
           pan,
