@@ -33,11 +33,12 @@
 | Ruta | Qué es |
 | --- | --- |
 | `public/index.html` | Toda la app: estilos, plantilla Vue y lógica. |
+| `public/guia.html` | Guía estática enlazada desde la ayuda: HTML y CSS autocontenidos, sin atajos duplicados. |
 | `public/decks/rws/deck.json` | Mazo Rider-Waite-Smith: 78 cartas + `back-03.png`. |
 | `public/decks/rws/img/` | 78 imágenes (`major_00…21`, `cups`, `pents`, `swords`, `wands` 01–14) y el dorso. |
 | `public/decks/french/deck.json` | Baraja francesa: 52 cartas sin imágenes, con símbolos Unicode. |
 | `public/spreads/` | Tiradas de producto: `celtic-cross.json` y variantes de tres cartas. |
-| `specs/` | 27 specs del producto, en español. |
+| `specs/` | Specs del producto, en español. |
 | `README.md` | Spec de producto (ventanas flotantes, onboarding, administrador general). Describe el horizonte, no solo lo implementado. |
 | `AGENTS.md` | Resumen operativo para agentes. |
 | `.agents/skills/spec`, `spec-impl` | Flujo para redactar e implementar specs. |
@@ -51,14 +52,19 @@ y tiradas son recursos externos.
 
 La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 
-| `activeScreen` | Capa | z-index | Qué muestra |
+| Pantalla (`screenStack`) | Capa | z-index | Qué muestra |
 | --- | --- | --- | --- |
 | `'deck'` | Base | — | Pila de cartas, puntero, franja de tirada, franja de debug, indicadores. |
-| `'spreads'` | Overlay | 30 | Tirada completa con zoom/pan y botones «← Mazo» / «⚙ Admin». |
+| `'spreads'` | Overlay | 30 | Tirada completa con zoom/pan y botones «← Mazo» / «⚙ Admin» / «?». |
 | `'admin'` | Overlay | 40 | Pestañas «Mazos», «Tiradas» y «Ajustes». |
+| `'help'` | Overlay | 45 | Ayuda: guía breve, gestos y tabla de teclas generada desde los mapas. |
 | Descripciones | Capa global (SPEC 17) | 35 | Zona inferior de carta y zona superior de posición. |
 | Feedback de gesto | Capa global (SPEC 24) | 36 | Cuadrantes, semicírculos y puntero arrastrado. |
 
+- La pantalla visible es la cima de `screenStack`; `activeScreen` y
+  `previousScreen` son computeds. `pushScreen`/`popScreen`/`replaceScreen`
+  evitan duplicar pantallas y `backLabel` se deriva del frame anterior
+  («← Mazo», «← Tiradas», «← Admin»).
 - El cambio de pantalla usa `v-show` + transición `fade` (~200 ms); las capas
   inferiores no se desmontan, siguen vivas debajo.
 - Layering fino dentro de la pantalla del mazo: puntero `10`, franja y barra
@@ -70,6 +76,9 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
   `pointer-events: none` y solo sus paneles capturan punteros: no hay que
   excluirlos de `onWheel`, `onPointerDown`, `onPointerMove` ni `onPointerUp`.
 - `openAdmin` selecciona la tirada activa y abre la pestaña correspondiente.
+- La ayuda (`'help'`, SPEC 41) se apila sobre el mazo, la tirada o el
+  administrador; su `h1` recibe el foco al entrar y el control de origen lo
+  recupera al cerrar. `?`/`F1` alternan y `Esc` la cierra antes que el admin.
 - `changeSpread` reinicia mazo, tirada, puntero, modo de caras, toques,
   temporizadores y animaciones; deja pendiente el ajuste de vista.
 
@@ -417,7 +426,8 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   - «Ajustes» alterna con `v-if` la franja de debug, la franja de tirada y
     las dos zonas de descripción, y permite restaurar los valores por defecto
     (franja de debug oculta, franja de tirada disponible y descripciones
-    visibles).
+    visibles). Ya no contiene la tabla de atajos: el botón «Ver guía y
+    atajos» abre la pantalla de ayuda (SPEC 41).
   - Los cambios de recurso usan `restartGame`; la persistencia guarda solo
     ids y booleanos en `tarot:settings:v1`.
 - **Descripciones (SPEC 17/22):**
@@ -460,7 +470,8 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   por `event.code` (posición física, QWERTY): mazo `Q/W/E/A/S/D/Z/X/C`,
   flechas, `Enter`/`Espacio` (voltear) y `B`; tirada `S`, `Q`, `E`, `N`/`P`,
   flechas, `Enter`/`NumpadEnter`/`Espacio` y números `1`–`9`/`0`. El
-  administrador no tiene atajos propios. Las ocho teclas de zona no se
+  administrador y la ayuda no tienen atajos propios; `?`/`F1` y `Esc` se
+  resuelven antes de `KEYMAPS`. Las ocho teclas de zona no se
   declaran a mano: `KEY_GRID` (tecla→zona) y `ZONE_COMMANDS` (zona→comando)
   generan `DECK_KEYMAP` y `KEY_FEEDBACK`; el gesto y la tecla comparten comando.
 - **Despacho.** `dispatch(id, payload, { flash })` es el punto único; los
@@ -470,7 +481,8 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   en el `watch` de `isDeckBusy`; los destructivos se descartan. `restartGame`
   vacía la ranura.
 - **Entrada.** `onKeyDown` ignora `defaultPrevented`, `repeat`, `isComposing`,
-  modificadores y campos editables; `Esc` actúa antes del filtro de campos.
+  modificadores y campos editables; `Esc` actúa antes del filtro de campos y
+  `?`/`F1` después, para no dispararse al escribir.
   Solo llama a `preventDefault` cuando resuelve un comando. `Ctrl`/`Cmd`+`C`
   copia si no hay texto seleccionado. `Enter`/`Espacio` se ceden a un botón o
   enlace enfocado (SPEC 32) y el `watch(activeScreen)` hace `blur()` del foco
@@ -490,8 +502,9 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   `litCorner`/`litSide` en `activeCorner`/`activeSide`; la capa sigue siendo la
   de SPEC 24. `flashFeedback` decide el destino por pantalla: zonas solo en el
   mazo y, en la tirada, el botón del comando si existe (`E` enciende
-  `.admin-button` con `COMMAND_BUTTONS` y `FLASH_MS`). `lastCommand` se añade a
-  `debugLine` y ahora también registra los gestos.
+  `.admin-button` y `?` enciende `.help-button`, con `COMMAND_BUTTONS` y
+  `FLASH_MS`). `lastCommand` se añade a `debugLine` y ahora también registra
+  los gestos.
 - **Tonos (SPEC 35).** `COMMAND_TONES` asigna un grupo a cada comando
   (`spreads`, `deck`, `danger`, `admin`) y `zoneTone` lo deriva del comando, no
   de la zona, así el gesto y la tecla del mismo comando coinciden. `litCorner`/
@@ -500,16 +513,21 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   tokens `--tone-*-bg` / `--tone-*-glow` en `:root` y las clases `.tone-*` solo
   los asignan: ajustar la paleta no toca componentes. El puntero agarrado y el
   círculo de barajado siguen dorados.
-- **Ayuda.** `keyboardHelp` invierte `KEYMAPS` y agrupa teclas por comando;
-  `?`/`F1` abren «Ajustes». Cada fila con tono añade `tone` y la plantilla pinta
-  un `.key-tone` con `--tone-bg`/`--tone-glow`; las filas sin tono no llevan
-  punto. Los números y los atajos globales se listan a mano.
+- **Ayuda (SPEC 41).** `keyboardHelp` invierte `KEYMAPS` y agrupa teclas por
+  comando; `gestureHelp` hace lo mismo con `ZONE_COMMANDS` y `ZONE_LABELS`.
+  `?`/`F1` abren o cierran la pantalla `'help'` (`toggleHelp`, sin guarda ni
+  cola) y las tablas se pintan allí, no en «Ajustes». `HELP_SECTIONS` guarda la
+  guía breve; `HELP_EXTRA_ROWS` (dígitos) y `GLOBAL_KEY_ROWS` (atajos globales)
+  son las únicas filas escritas a mano. Cada fila con tono añade `tone` y la
+  plantilla pinta un `.key-tone` con `--tone-bg`/`--tone-glow`. El foco entra
+  en el `h1` y vuelve al control de origen al cerrar.
 - **Mostrar y ocultar (SPEC 33).** `S` llama a `showOverlays` y `Esc` a
   `hideOverlays`, ambos idempotentes; el tap del puntero y el fondo de la
   tirada siguen usando `toggleOverlays`. `Esc` cierra por capas:
-  administrador, descripciones visibles de la tirada y vuelta al mazo. En la
-  tirada «hay algo que ocultar» se decide por `spreadsOverlaysVisible` (textos
-  renderizados), no por `overlaysHidden`: sin selección no hay nada que cerrar.
+  ayuda, administrador, descripciones visibles de la tirada y vuelta al mazo.
+  En la tirada «hay algo que ocultar» se decide por `spreadsOverlaysVisible`
+  (textos renderizados), no por `overlaysHidden`: sin selección no hay nada que
+  cerrar.
 - **Límites.** No se persisten atajos, cursor ni ayuda; no hay navegación por
   `Tab`; las letras sueltas pueden chocar con extensiones del navegador.
 
@@ -694,3 +712,4 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-07 | SPEC 35: tonos por comando (`spreads` morado, `deck` dorado, `danger` rojo, `admin` turquesa) derivados de `COMMAND_TONES`; tokens `--tone-*` en `:root` y clases `.tone-*`; `zoneClass`/`adminButtonClass`; puntos de color en la ayuda. |
 | 2026-12-07 | SPEC 37: superficies por pantalla (`--surface-*`); mazo neutro, tirada morada y admin cian con radial centrado que termina en la base; dorso neutro en mazo, carta colocada y miniatura de la franja. |
 | 2026-12-07 | SPEC 38: la posición seleccionada con carta boca arriba lleva `card-face-up` y un anillo reforzado (separador oscuro, anillo de 3 px y halo de 30 px); vacío y boca abajo no cambian. |
+| 2026-12-10 | SPEC 41: pantalla de ayuda propia (`'help'`, `--z-help`, superficie verde) con pila de pantallas; `?`/`F1` alternan la ayuda, `Esc` cierra por capas y la tabla de atajos sale de «Ajustes»; gestos derivados de `ZONE_COMMANDS`, botones «?», guía estática `public/guia.html` en pestaña nueva; sin persistencia nueva. |

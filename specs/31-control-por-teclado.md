@@ -17,6 +17,11 @@
 > tirada `Esc` cierra primero las descripciones visibles y solo después vuelve
 > al mazo. El tap del puntero y el fondo de la tirada siguen alternando.
 
+> **Nota (SPEC 41):** `?` y `F1` ya no abren «Ajustes»: abren o cierran la
+> pantalla de ayuda, que reutiliza la tabla generada desde `KEYMAPS` y añade la
+> tabla de gestos derivada de `ZONE_COMMANDS`. «Ajustes» conserva un botón
+> «Ver guía y atajos». `Esc` añade la ayuda como primera capa.
+
 ## Por qué existe este spec
 
 Con SPEC 30 la app se maneja solo con puntero y sin atajos: `F` ya no existe y

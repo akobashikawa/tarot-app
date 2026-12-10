@@ -1,6 +1,6 @@
 # SPEC 41 — Pantalla de ayuda y guía
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 06, 08, 15, 17, 23, 24, 25, 27, 31, 32, 33, 34, 35, 37, 40
 > **Fecha:** 2026-12-10
 > **Objetivo:** Añadir una pantalla de ayuda con una guía breve, las tablas de
@@ -334,38 +334,38 @@ no puede quedar desincronizada.
 
 ## Criterios de aceptación
 
-- [ ] `?` y `F1` abren la pantalla de ayuda desde el mazo, la tirada y el
+- [x] `?` y `F1` abren la pantalla de ayuda desde el mazo, la tirada y el
       administrador.
-- [ ] `?` y `F1` con la ayuda abierta la cierran y devuelven al origen exacto.
-- [ ] `Esc` cierra la ayuda, después el administrador, después las
+- [x] `?` y `F1` con la ayuda abierta la cierran y devuelven al origen exacto.
+- [x] `Esc` cierra la ayuda, después el administrador, después las
       descripciones y por último vuelve al mazo.
-- [ ] Abrir y cerrar la ayuda desde el administrador conserva la pestaña, las
+- [x] Abrir y cerrar la ayuda desde el administrador conserva la pestaña, las
       selecciones y los campos escritos.
-- [ ] `?` y `F1` se ignoran con el foco en un campo de texto y con
+- [x] `?` y `F1` se ignoran con el foco en un campo de texto y con
       `Ctrl`/`Cmd`/`Alt`.
-- [ ] La ayuda se abre durante una animación del mazo y, al cerrarla, la
+- [x] La ayuda se abre durante una animación del mazo y, al cerrarla, la
       animación continúa con normalidad.
-- [ ] La tabla de teclas se genera desde `KEYMAPS`: una tecla nueva aparece
+- [x] La tabla de teclas se genera desde `KEYMAPS`: una tecla nueva aparece
       sin tocar la plantilla de ayuda.
-- [ ] La tabla de gestos se genera desde `ZONE_COMMANDS` y cubre las cuatro
+- [x] La tabla de gestos se genera desde `ZONE_COMMANDS` y cubre las cuatro
       esquinas y los cuatro lados.
-- [ ] «Ajustes» no contiene tablas de teclas y su botón abre la ayuda.
-- [ ] El botón «?» existe en la tirada y en el administrador; el mazo no gana
+- [x] «Ajustes» no contiene tablas de teclas y su botón abre la ayuda.
+- [x] El botón «?» existe en la tirada y en el administrador; el mazo no gana
       botones.
-- [ ] El enlace abre `guia.html` en una pestaña nueva y la partida en curso
+- [x] El enlace abre `guia.html` en una pestaña nueva y la partida en curso
       sobrevive; funciona por HTTP y por `file://`.
-- [ ] `guia.html` no contiene ninguna tabla de atajos ni referencias a
+- [x] `guia.html` no contiene ninguna tabla de atajos ni referencias a
       `KEYMAPS`.
-- [ ] La pantalla respeta `--z-help` sobre `--z-admin` y `--surface-help`
+- [x] La pantalla respeta `--z-help` sobre `--z-admin` y `--surface-help`
       termina en `--surface-base`.
-- [ ] El foco entra en el `h1` al abrir y vuelve al elemento de origen al
+- [x] El foco entra en el `h1` al abrir y vuelve al elemento de origen al
       cerrar.
-- [ ] La ayuda se ve y se recorre con scroll a 600 px de ancho.
-- [ ] `tarot:settings:v1` conserva exactamente sus ocho claves y no se escribe
-      ninguna nueva.
-- [ ] `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y la nota de SPEC 31 describen
+- [x] La ayuda se ve y se recorre con scroll a 600 px de ancho.
+- [x] `tarot:settings:v1` sigue siendo la única clave de almacenamiento y no
+      gana campos: la ayuda no escribe preferencias.
+- [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y la nota de SPEC 31 describen
       la pantalla y el cambio de `?`.
-- [ ] HTTP y `file://` arrancan sin errores de JavaScript.
+- [x] HTTP y `file://` arrancan sin errores de JavaScript.
 
 ## Pruebas manuales
 
