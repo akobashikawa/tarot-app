@@ -31,8 +31,8 @@
       --tone-spreads-glow: rgba(190, 150, 255, 0.30);
       --tone-danger-bg:    rgba(255, 110, 110, 0.38);  /* rojo */
       --tone-danger-glow:  rgba(255, 110, 110, 0.30);
-      --tone-admin-bg:     rgba(120, 255, 226, 0.38);  /* turquesa */
-      --tone-admin-glow:   rgba(120, 255, 226, 0.30);
+      --tone-help-bg:      rgba(140, 245, 150, 0.38);  /* verde de la ayuda */
+      --tone-help-glow:    rgba(140, 245, 150, 0.30);
 
       /* Pulso del barajado (SPEC 39): borde interior dorado que se enciende
          una vez por permutación real del orden. Mismo dorado que los anillos. */
@@ -59,7 +59,7 @@
     .tone-deck    { --tone-bg: var(--tone-deck-bg);    --tone-glow: var(--tone-deck-glow); }
     .tone-spreads { --tone-bg: var(--tone-spreads-bg); --tone-glow: var(--tone-spreads-glow); }
     .tone-danger  { --tone-bg: var(--tone-danger-bg);  --tone-glow: var(--tone-danger-glow); }
-    .tone-admin   { --tone-bg: var(--tone-admin-bg);   --tone-glow: var(--tone-admin-glow); }
+    .tone-help    { --tone-bg: var(--tone-help-bg);    --tone-glow: var(--tone-help-glow); }
 
     /* Texto solo para lectores de pantalla (anuncios de estado) */
     .sr-only {
@@ -1175,15 +1175,14 @@
       background: rgba(255, 255, 255, 0.25);
     }
 
-    /* Destello breve del botón «⚙ Admin» al pulsar E en la pantalla de tiradas
-       (SPEC 34/35): allí no hay cuadrantes que iluminar, así que el feedback
-       del comando es su propio botón, con el tono del comando (turquesa). Se ve
-       durante el fundido de la pantalla. */
-    .spreads-screen .admin-button.flash,
+    /* Destello breve del botón «?» al pulsar `?` o `E` en la pantalla de
+       tiradas (SPEC 34/35/42): allí no hay cuadrantes que iluminar, así que el
+       feedback del comando es su propio botón, con el tono verde de la ayuda.
+       Se ve durante el fundido de la pantalla. */
     .spreads-screen .help-button.flash {
-      background: var(--tone-bg, var(--tone-admin-bg));
+      background: var(--tone-bg, var(--tone-help-bg));
       border-color: rgba(255, 255, 255, 0.9);
-      box-shadow: 0 0 18px var(--tone-glow, var(--tone-admin-glow));
+      box-shadow: 0 0 18px var(--tone-glow, var(--tone-help-glow));
     }
 
     /* Sin cartas no hay lectura que copiar */
@@ -1293,6 +1292,24 @@
 
     .help-button:hover {
       background: rgba(255, 255, 255, 0.25);
+    }
+
+    /* Acciones de la ayuda (SPEC 42): configuración y reinicio, bajo el
+       título y antes del diagrama. Se envuelven en pantallas estrechas. */
+    .help-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 28px;
+    }
+
+    .help-button.danger {
+      border-color: rgba(255, 110, 110, 0.55);
+      color: rgba(255, 195, 195, 0.95);
+    }
+
+    .help-button.danger:hover {
+      background: rgba(255, 110, 110, 0.22);
     }
 
     /* Tablas de gestos y teclas (SPEC 41): mismo lenguaje que las del
@@ -2004,7 +2021,6 @@
           </button>
           <button
             class="admin-button"
-            :class="adminButtonClass"
             @click="openAdmin('spreads')">⚙ Admin</button>
           <button
             type="button"
@@ -2329,6 +2345,16 @@
           <section class="help-column" aria-labelledby="help-title">
             <h1 id="help-title" ref="helpTitleRef" class="help-title" tabindex="-1">Ayuda</h1>
             <p class="help-intro">Se usa la posición física de las teclas (QWERTY).</p>
+            <div class="help-actions">
+              <button
+                type="button"
+                class="help-button"
+                @click="openAdmin()">⚙ Configuración</button>
+              <button
+                type="button"
+                class="help-button danger"
+                @click="resetFromHelp">⟲ Reiniciar</button>
+            </div>
             <section
               v-for="section in helpSections"
               :key="section.id"
@@ -3729,6 +3755,7 @@
           deck: '← Mazo',
           spreads: '← Tiradas',
           admin: '← Admin',
+          help: '← Ayuda',
         }[previousScreen.value] ?? '← Volver'));
 
         // Título de la ayuda: recibe el foco al entrar para que lectores de
@@ -3784,6 +3811,15 @@
           const target = helpReturnFocus;
           helpReturnFocus = null;
           if (target && target.isConnected) nextTick(() => target.focus());
+        };
+
+        // Reinicio desde la ayuda (SPEC 42): solo navega si el usuario
+        // confirmó. Si cancela, la ayuda sigue abierta y el foco no cambia.
+        // Al reiniciar no se devuelve el foco al origen: puede ocultarse.
+        const resetFromHelp = () => {
+          if (!resetGame()) return;
+          helpReturnFocus = null;
+          screenStack.value = ['deck'];
         };
 
         const switchAdminTab = (tab) => {
@@ -4460,12 +4496,15 @@
           if (deck.value.some(isReversed)) return true;
           return deck.value.some((card, index) => card.deckIndex !== index);
         };
+        // Devuelve si el reinicio se completó: los botones que además navegan
+        // (el de la ayuda, SPEC 42) necesitan distinguir cancelar de reiniciar.
         const resetGame = () => {
           if (hasGameStateToLose() &&
               !window.confirm('¿Restablecer el mazo y la tirada? Se perderán las cartas colocadas, el orden y las orientaciones actuales.')) {
-            return;
+            return false;
           }
           restartGame(currentDeckId.value, spread.value.id);
+          return true;
         };
 
         // ¿Hay alguna carta colocada? (SPEC 15): las acciones del
@@ -5144,7 +5183,7 @@
         // esquina y cada lado. El teclado y el gesto se derivan de aquí.
         const ZONE_COMMANDS = {
           'top-left':     'openSpreadsScreen',
-          'top-right':    'openAdminScreen',
+          'top-right':    'toggleHelp',
           'bottom-right': 'turnDeck',
           'bottom-left':  'resetDeckAndSpread',
           top:            'placeTopCard',
@@ -5194,9 +5233,7 @@
           invertTopCard:        'deck',      // orientación de la carta
           invertSelectedCard:   'deck',
           resetDeckAndSpread:   'danger',    // destructivo
-          openAdminScreen:      'admin',     // configuración
-          openHelpScreen:       'admin',     // misma familia que la configuración
-          toggleHelp:           'admin',     // la tecla de ayuda
+          toggleHelp:           'help',      // ayuda: gesto, E, ? y F1
         };
         const toneOf = (commandId) => COMMAND_TONES[commandId] ?? null;
         const zoneTone = (gesture) => toneOf(gestureCommand(gesture));
@@ -5208,9 +5245,7 @@
         // aria-hidden). Si hay un gesto en curso, manda el gesto.
         const FLASH_MS = 180;
         const COMMAND_BUTTONS = {
-          openAdminScreen: 'admin-button',
-          openHelpScreen: 'help-button',
-          toggleHelp: 'help-button', // es el comando real de ? y F1
+          toggleHelp: 'help-button', // único comando con botón en la tirada
         };
         const flashCorner = ref(null);
         const flashSide = ref(null);
@@ -5247,18 +5282,14 @@
           clearTimeout(buttonTimer);
           buttonTimer = setTimeout(() => { buttonFlash.value = null; }, FLASH_MS);
         };
-        // Clases de los botones «⚙ Admin» y «?» (SPEC 35/41): al destellar
-        // toman el tono del comando que los enciende; el color no se escribe
-        // en la plantilla. Cada botón responde solo a sus comandos (la ayuda
-        // tiene dos: abrir con el botón o alternar con la tecla).
-        const buttonClassFor = (commandIds) => computed(() => {
-          const id = buttonFlash.value;
-          if (!commandIds.includes(id)) return [];
-          const tone = toneOf(id);
+        // Clases del botón «?» (SPEC 35/41/42): al destellar toma el tono del
+        // comando que lo enciende; el color no se escribe en la plantilla.
+        // `toggleHelp` es el único comando de ayuda (gesto, E, ? y F1).
+        const helpButtonClass = computed(() => {
+          if (buttonFlash.value !== 'toggleHelp') return [];
+          const tone = toneOf('toggleHelp');
           return tone ? ['flash', `tone-${tone}`] : ['flash'];
         });
-        const adminButtonClass = buttonClassFor(['openAdminScreen']);
-        const helpButtonClass = buttonClassFor(['openHelpScreen', 'toggleHelp']);
         const flashFeedback = (id) => {
           if (activeScreen.value === 'deck') flashZone(KEY_FEEDBACK[id], toneOf(id));
           else if (activeScreen.value === 'spreads' && COMMAND_BUTTONS[id]) flashButton(id);
@@ -5524,7 +5555,7 @@
           spreads: {
             KeyS: 'showOverlays',           // mostrar descripciones
             KeyQ: 'openDeckScreen',
-            KeyE: 'openAdminScreen',
+            KeyE: 'toggleHelp',             // ayuda (esquina superior derecha)
             KeyR: 'invertSelectedCard',     // invertir la carta seleccionada
             KeyN: 'moveSelectionNext',
             KeyP: 'moveSelectionPrevious',
@@ -5598,9 +5629,7 @@
           bringBottomToTop: 'Traer la carta del fondo',
           turnDeck: 'Voltear el mazo',
           recallLastPlacedCard: 'Devolver la última carta colocada',
-          openAdminScreen: 'Abrir el administrador',
-          openHelpScreen: 'Abrir la ayuda',
-          closeHelpScreen: 'Cerrar la ayuda',
+          toggleHelp: 'Abrir o cerrar la ayuda',
           shuffleDeck: 'Barajar',
           openDeckScreen: 'Volver al mazo',
           moveSelectionNext: 'Siguiente posición',
@@ -5697,9 +5726,6 @@
           resetDeckAndSpread:   { run: resetGame,             guarded: true,  queueable: false },
           openSpreadsScreen:    { run: () => pushScreen('spreads'), guarded: true,  queueable: false },
           openDeckScreen:       { run: () => replaceScreen('deck'), guarded: false, queueable: false },
-          openAdminScreen:      { run: () => openAdmin(),     guarded: true,  queueable: false },
-          openHelpScreen:       { run: openHelp,              guarded: false, queueable: false },
-          closeHelpScreen:      { run: closeHelp,             guarded: false, queueable: false },
           toggleHelp:           { run: () => (activeScreen.value === 'help' ? closeHelp() : openHelp()),
                                   guarded: false, queueable: false },
           showOverlays:         { run: showOverlays,          guarded: false, queueable: false },
@@ -6204,6 +6230,7 @@
           switchAdminTab,
           closeScreen,
           closeHelp,
+          resetFromHelp,
           replaceScreen,
           openAdmin,
           activePosition,
@@ -6232,7 +6259,6 @@
           activeCorner,
           zoneClass,
           buttonFlash,
-          adminButtonClass,
           helpButtonClass,
           keyboardHelp,
           gestureHelp,
