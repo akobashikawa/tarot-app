@@ -1353,16 +1353,42 @@
     .help-map-corner.br { bottom: 6px; right: 6px; border-radius: 100% 0 0 0; }
 
     .help-map-side {
-      width: 26%;
-      height: 9%;
+      width: 24%;
+      aspect-ratio: 1;
+      border-radius: 50%;
       background: var(--tone-bg, var(--tone-deck-bg));
       border: 1px solid var(--tone-glow, var(--tone-deck-glow));
     }
 
-    .help-map-side.top { top: 0; left: 37%; border-radius: 0 0 100% 100%; }
-    .help-map-side.bottom { bottom: 0; left: 37%; border-radius: 100% 100% 0 0; }
-    .help-map-side.left { left: 0; top: 45.5%; border-radius: 0 100% 100% 0; }
-    .help-map-side.right { right: 0; top: 45.5%; border-radius: 100% 0 0 100%; }
+    /* Media circunferencia real: un círculo recortado por la mitad. Con
+       border-radius en porcentajes no sirve porque el radio horizontal se
+       mide contra el ancho y el vertical contra el alto, y la caja no es
+       cuadrada; el resultado sería una elipse. La letra se coloca en la
+       mitad visible, no en el centro de la caja. */
+    .help-map-side.top { top: 0; left: 38%; clip-path: inset(50% 0 0 0); }
+    .help-map-side.bottom { bottom: 0; left: 38%; clip-path: inset(0 0 50% 0); }
+    .help-map-side.left {
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      clip-path: inset(0 0 0 50%);
+    }
+    .help-map-side.right {
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      clip-path: inset(0 50% 0 0);
+    }
+
+    .help-map-side kbd {
+      position: absolute;
+      transform: translate(-50%, -50%);
+    }
+
+    .help-map-side.top kbd { top: 75%; left: 50%; }
+    .help-map-side.bottom kbd { top: 25%; left: 50%; }
+    .help-map-side.left kbd { top: 50%; left: 75%; }
+    .help-map-side.right kbd { top: 50%; left: 25%; }
 
     .help-map-pointer {
       top: 50%;
