@@ -12,6 +12,11 @@
 > absorbe el comando de la esquina). El reset por la esquina inferior izquierda
 > se mantiene, de momento, en paralelo al botón de la ayuda.
 
+> **Nota de pulido:** las acciones pasan a una fila fija arriba a la derecha
+> (espejo de la pantalla de tirada), el botón de la ayuda se llama «⚙ Admin»
+> como el de la tirada, las tablas y el glosario se compactan a una fila por
+> ítem sin apilarse en móvil, y el diagrama se replica en `public/guia.html`.
+
 ## Por qué existe este spec
 
 Hoy las cuatro esquinas son cuatro destinos equivalentes, y el gesto superior
@@ -38,7 +43,7 @@ colateral.
   la ayuda; `E` (posición física de esa esquina) hace lo mismo en el mazo y en
   la tirada.
 - La ayuda se convierte en el punto de entrada de la configuración y del reset:
-  botón «⚙ Configuración» (abre el administrador encima) y botón «⟲ Reiniciar».
+  botón «⚙ Admin» (abre el administrador encima) y botón «⟲ Reiniciar».
 - `resetGame` devuelve si el reinicio se completó; el botón de la ayuda vuelve
   al mazo solo si se confirmó y no si se canceló.
 - Grupo de tono `help` en verde (`--tone-help-bg`/`--tone-help-glow`), usado por
@@ -61,8 +66,8 @@ colateral.
 - Mantener el reset de la esquina inferior izquierda, documentado como
   duplicación temporal.
 - Actualizar `public/guia.html` (la esquina superior derecha ya no abre la
-  administración) y `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y las notas de
-  SPEC 34, 35 y 41.
+  administración y el diagrama de la carta se replica) y `README.md`,
+  `AGENTS.md`, `KNOWLEDGE.md` y las notas de SPEC 34, 35 y 41.
 - Matriz manual de pruebas.
 
 **Fuera de alcance:**
@@ -170,7 +175,7 @@ memoria; `tarot:settings:v1` no gana claves.
 | `?` / `F1` | abre/cierra ayuda | igual |
 | `E` en la ayuda | — | nada (`KEYMAPS.help` vacío) |
 | «⚙ Admin» en la tirada | administrador | igual |
-| «⚙ Configuración» en la ayuda | — | administrador encima de la ayuda |
+| «⚙ Admin» en la ayuda | — | administrador encima de la ayuda |
 | Volver desde ese administrador | — | «← Ayuda» |
 | `Esc` desde ese administrador | — | vuelve a la ayuda |
 
@@ -181,20 +186,22 @@ Reglas:
 - `E` en la ayuda no hace nada: para cerrarla están `?`/`F1`, `Esc` y el botón
   de volver.
 - El administrador ya no tiene gesto ni tecla: se abre desde «⚙ Admin» en la
-  tirada, desde «⚙ Configuración» en la ayuda y desde «Ver guía y atajos» para
+  tirada, desde «⚙ Admin» en la ayuda y desde «Ver guía y atajos» para
   ir en sentido contrario.
 - Sin estado que perder, el reset no pregunta; con cartas, orden alterado,
   orientaciones o historial, confirma.
 
 ### Acciones de la ayuda
 
-- Justo bajo el título, antes del diagrama, una fila con dos botones:
-  - **«⚙ Configuración»**: `openAdmin()`, que apila el administrador encima.
+- Fijas arriba a la derecha, como el grupo «⚙ Admin» / «?» de la pantalla de
+  tirada, dos botones:
+  - **«⚙ Admin»**: `openAdmin()`, que apila el administrador encima. Usa la
+    misma etiqueta que el botón de la tirada.
   - **«⟲ Reiniciar»**: ejecuta el reset con confirmación. Si se cancela, la
     ayuda sigue abierta y no cambia nada. Si se completa, cierra la ayuda, no
     restaura el foco de origen y muestra el mazo reiniciado.
-- Los botones se envuelven en pantallas estrechas y usan `touch-action:
-  manipulation`.
+- Los botones se envuelven en pantallas estrechas, comparten el estilo
+  `.help-button` y usan `touch-action: manipulation`.
 - El reset de la esquina inferior izquierda del mazo sigue funcionando igual y
   comparte `resetGame`; la duplicación es temporal y queda anotada.
 
@@ -216,13 +223,18 @@ Reglas:
 
 Orden de la pantalla:
 
-1. Botón de volver.
-2. `h1` «Ayuda», intro de teclado físico y fila de acciones.
+1. Botón de volver y, arriba a la derecha, la fila fija de acciones.
+2. `h1` «Ayuda» e intro de teclado físico.
 3. Diagrama.
 4. Tabla de gestos (generada desde `ZONE_COMMANDS`).
 5. Tablas de teclas por pantalla y globales (generadas desde `KEYMAPS`).
 6. Glosario breve (`<dl>`).
 7. Enlace «Leer la guía completa» y ruta visible.
+
+Las tablas y el glosario son compactos: una fila por ítem, sin apilar la
+entrada y su descripción en dos líneas en móvil. La acción puede envolver
+dentro de su celda; el término y la definición mantienen dos columnas incluso
+a 400 px.
 
 `HELP_GLOSSARY` son datos puros; el `<dl>` usa `<dt>` para el término y `<dd>`
 para la definición. Nada de negritas dentro de párrafos: el glosario es una
@@ -275,14 +287,15 @@ lista de definiciones, no prosa.
    cancelar conserva la ayuda; confirmar deja el mazo limpio; el reset del mazo
    sigue pidiendo confirmación igual que antes.
 3. **Diagrama y glosario.** Markup y CSS del mapa con cuadrantes, semicírculos,
-   letras y puntero central; `HELP_GLOSSARY` y el `<dl>`; reordenar la pantalla.
-   Prueba manual: el diagrama no recibe foco ni punteros, las letras coinciden
-   con `KEY_GRID`, la tabla sigue siendo la fuente para lectores de pantalla y
-   a 400 px no hay desbordamiento.
-4. **Guía y documentación.** `guia.html`, `README.md`, `AGENTS.md`,
-   `KNOWLEDGE.md`, notas de SPEC 34/35/41 y matriz completa. Prueba manual:
-   ninguna documentación dice que la esquina superior derecha abre el
-   administrador y `tarot:settings:v1` no cambia.
+   letras y puntero central; `HELP_GLOSSARY` y el `<dl>`; reordenar la pantalla
+   y compactar tablas y glosario a una fila por ítem. Prueba manual: el
+   diagrama no recibe foco ni punteros, las letras coinciden con `KEY_GRID`, la
+   tabla sigue siendo la fuente para lectores de pantalla y a 400 px no hay
+   desbordamiento ni filas apiladas.
+4. **Guía y documentación.** `guia.html` (con el diagrama), `README.md`,
+   `AGENTS.md`, `KNOWLEDGE.md`, notas de SPEC 34/35/41 y matriz completa.
+   Prueba manual: ninguna documentación dice que la esquina superior derecha
+   abre el administrador y `tarot:settings:v1` no cambia.
 
 ## Criterios de aceptación
 
@@ -291,9 +304,10 @@ lista de definiciones, no prosa.
       comando y feedback.
 - [x] `?` y `F1` siguen abriendo y cerrando la ayuda desde cualquier pantalla.
 - [x] `E` en la ayuda no hace nada; `?`/`F1`, `Esc` y volver la cierran.
-- [x] «⚙ Configuración» abre el administrador encima de la ayuda y volver dice
+- [x] «⚙ Admin» abre el administrador encima de la ayuda y volver dice
       «← Ayuda»; `Esc` vuelve a la ayuda y otro `Esc` al mazo.
-- [x] «⚙ Admin» de la tirada sigue abriendo el administrador.
+- [x] «⚙ Admin» de la tirada sigue abriendo el administrador y usa la misma
+      etiqueta que el de la ayuda.
 - [x] El administrador ya no se abre con ningún gesto ni tecla, y no quedan
       `openAdminScreen`, `openHelpScreen` ni `closeHelpScreen` en el bus.
 - [x] «⟲ Reiniciar» pide confirmación solo si hay estado; cancelar deja la
@@ -308,11 +322,12 @@ lista de definiciones, no prosa.
 - [x] El diagrama muestra cuatro cuadrantes, cuatro semicírculos y `S` en el
       puntero; es decorativo y no recibe foco ni punteros.
 - [x] El glosario se renderiza como `<dl>` con 9–10 términos.
-- [x] El orden es volver → título → acciones → diagrama → gestos → teclas →
-      glosario → enlace.
-- [x] A 400 px no hay scroll horizontal y las tablas se apilan.
-- [x] `public/guia.html` dice que la esquina superior derecha abre la ayuda y
-      no repite atajos.
+- [x] El orden es volver arriba a la izquierda, acciones fijas arriba a la
+      derecha, título, diagrama, gestos, teclas, glosario y enlace.
+- [x] A 400 px no hay scroll horizontal y las tablas mantienen una fila por
+      ítem, sin apilar entrada y descripción.
+- [x] `public/guia.html` dice que la esquina superior derecha abre la ayuda, no
+      repite atajos y muestra el mismo diagrama de la carta.
 - [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y las notas de SPEC 34/35/41
       describen el cambio.
 - [x] `tarot:settings:v1` sigue siendo la única clave y no gana campos.
@@ -327,7 +342,7 @@ lista de definiciones, no prosa.
 | `E` en la tirada | Abre la ayuda y destella «?» en verde |
 | `E` dentro de la ayuda | No hace nada |
 | `?` en la ayuda | La cierra y vuelve al origen |
-| «⚙ Configuración» en la ayuda | Admin encima; volver «← Ayuda»; `Esc` ayuda; `Esc` mazo |
+| «⚙ Admin» en la ayuda | Admin encima; volver «← Ayuda»; `Esc` ayuda; `Esc` mazo |
 | «⚙ Admin» en la tirada | Admin normal, volver «← Tiradas» |
 | «⟲ Reiniciar» con cartas colocadas | Confirma; al aceptar, mazo limpio; al cancelar, ayuda abierta |
 | «⟲ Reiniciar» sin estado | Reinicia sin preguntar y muestra el mazo |

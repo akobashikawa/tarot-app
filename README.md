@@ -98,15 +98,15 @@ Baraja de tarot virtual.
 ## Ayuda
 - La ayuda vive en su propia pantalla, hermana del administrador, con superficie verde y por encima de todo. Se apila sobre la pantalla actual y el botón de volver regresa al origen: «← Mazo», «← Tiradas» o «← Admin».
 - Se abre con `?`, `F1` o `E`, arrastrando el puntero a la esquina superior derecha, y con los botones «?» de la tirada y «? Ayuda» del administrador; el mazo no gana botones y conserva su superficie limpia.
-- Dentro están «⚙ Configuración», que abre el administrador encima (volver dice «← Ayuda»), y «⟲ Reiniciar», que confirma solo si hay estado y, al completarse, cierra la ayuda y muestra el mazo. El reset de la esquina inferior izquierda sigue disponible.
-- La pantalla empieza por un diagrama de la carta con la rejilla QWERTY —cuatro esquinas, cuatro lados y el puntero en el centro—, sigue con la tabla de gestos y las de teclas y termina con un glosario breve de diez términos.
+- Dentro están «⚙ Admin», que abre el administrador encima (volver dice «← Ayuda»), y «⟲ Reiniciar», que confirma solo si hay estado y, al completarse, cierra la ayuda y muestra el mazo. Ambos quedan fijos arriba a la derecha, como en la tirada. El reset de la esquina inferior izquierda sigue disponible.
+- La pantalla empieza por un diagrama de la carta con la rejilla QWERTY —cuatro esquinas, cuatro lados y el puntero en el centro—, sigue con la tabla de gestos y las de teclas y termina con un glosario breve de diez términos. Las tablas y el glosario son compactos: una fila por ítem, también en móvil.
 - La tabla de gestos se genera desde `ZONE_COMMANDS` y la de teclas desde `KEYMAPS`: una tecla nueva aparece sin tocar la plantilla. Los dígitos `1`–`9`/`0` y los atajos globales son las únicas filas escritas a mano.
 - «Ajustes» ya no contiene la tabla de atajos: muestra un párrafo y el botón «Ver guía y atajos».
 - El enlace «Leer la guía completa» abre `public/guia.html` en una pestaña nueva, para no perder la partida en curso. La guía es estática, no repite atajos y remite a la ayuda en vivo.
 - La ayuda no se persiste: al recargar, la app arranca en el mazo.
 
 ## Administrador
-- Se abre desde «⚙ Configuración» de la ayuda o desde el botón «⚙ Admin» de la pantalla de la tirada; volver regresa a la ayuda o a la tirada.
+- Se abre desde «⚙ Admin» de la ayuda o desde el botón «⚙ Admin» de la pantalla de la tirada; volver regresa a la ayuda o a la tirada.
 - Una sola pantalla con tres pestañas:
 	- **Mazos:** lista los mazos disponibles con nombre, id, número de cartas y distintivo `ACTIVO`; por HTTP incluye `rws`, `french` y `marseille`; muestra la definición JSON del seleccionado; «Usar este mazo» lo activa y reinicia mazo y tirada; «Cargar por id» carga `decks/<id>/deck.json`, lo registra y lo selecciona sin activarlo.
 	- **Tiradas:** lista las tiradas con número de posiciones y distintivo `ACTIVA`; por HTTP incluye `celtic-cross` y las variantes `three-cards-*`; muestra su JSON; «Usar esta tirada» la activa y reinicia mazo y tirada; «Cargar por id» carga `spreads/<id>.json`, la registra y la selecciona sin activarla.

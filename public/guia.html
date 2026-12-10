@@ -15,7 +15,20 @@
       --ink-soft: rgba(255, 255, 255, 0.56);
       --gold: rgba(255, 225, 150, 0.9);
       --line: rgba(255, 255, 255, 0.12);
+      --tone-deck-bg: rgba(255, 225, 150, 0.38);
+      --tone-deck-glow: rgba(255, 225, 150, 0.30);
+      --tone-spreads-bg: rgba(190, 150, 255, 0.38);
+      --tone-spreads-glow: rgba(190, 150, 255, 0.30);
+      --tone-danger-bg: rgba(255, 110, 110, 0.38);
+      --tone-danger-glow: rgba(255, 110, 110, 0.30);
+      --tone-help-bg: rgba(140, 245, 150, 0.38);
+      --tone-help-glow: rgba(140, 245, 150, 0.30);
     }
+
+    .tone-deck { --tone-bg: var(--tone-deck-bg); --tone-glow: var(--tone-deck-glow); }
+    .tone-spreads { --tone-bg: var(--tone-spreads-bg); --tone-glow: var(--tone-spreads-glow); }
+    .tone-danger { --tone-bg: var(--tone-danger-bg); --tone-glow: var(--tone-danger-glow); }
+    .tone-help { --tone-bg: var(--tone-help-bg); --tone-glow: var(--tone-help-glow); }
 
     * {
       box-sizing: border-box;
@@ -147,6 +160,105 @@
       color: rgba(255, 255, 255, 0.85);
     }
 
+    /* Diagrama del mapa de gestos: copia autocontenida del de la ayuda.
+       Decorativo: las listas de esta página son la fuente accesible. */
+    .help-map {
+      max-width: 300px;
+      margin: 8px 0 24px;
+      pointer-events: none;
+    }
+
+    .help-map-card {
+      position: relative;
+      aspect-ratio: 8 / 13;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.3);
+    }
+
+    .help-map-corner,
+    .help-map-side,
+    .help-map-pointer {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .help-map-corner {
+      width: 30%;
+      aspect-ratio: 1;
+      background: var(--tone-bg, var(--tone-deck-bg));
+      border: 1px solid var(--tone-glow, var(--tone-deck-glow));
+    }
+
+    .help-map-corner.tl { top: 6px; left: 6px; border-radius: 0 0 100% 0; }
+    .help-map-corner.tr { top: 6px; right: 6px; border-radius: 0 0 0 100%; }
+    .help-map-corner.bl { bottom: 6px; left: 6px; border-radius: 0 100% 0 0; }
+    .help-map-corner.br { bottom: 6px; right: 6px; border-radius: 100% 0 0 0; }
+
+    .help-map-side {
+      width: 24%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--tone-bg, var(--tone-deck-bg));
+      border: 1px solid var(--tone-glow, var(--tone-deck-glow));
+    }
+
+    .help-map-side.top { top: 0; left: 38%; clip-path: inset(50% 0 0 0); transform: translateY(-50%); }
+    .help-map-side.bottom { bottom: 0; left: 38%; clip-path: inset(0 0 50% 0); transform: translateY(50%); }
+    .help-map-side.left {
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%) translateX(-50%);
+      clip-path: inset(0 0 0 50%);
+    }
+    .help-map-side.right {
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%) translateX(50%);
+      clip-path: inset(0 50% 0 0);
+    }
+
+    .help-map-side kbd {
+      position: absolute;
+      transform: translate(-50%, -50%);
+    }
+
+    .help-map-side.top kbd { top: 75%; left: 50%; }
+    .help-map-side.bottom kbd { top: 25%; left: 50%; }
+    .help-map-side.left kbd { top: 50%; left: 75%; }
+    .help-map-side.right kbd { top: 50%; left: 25%; }
+
+    .help-map-pointer {
+      top: 50%;
+      left: 50%;
+      width: 20%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 1px solid rgba(255, 225, 150, 0.75);
+      background: rgba(255, 225, 150, 0.14);
+      box-shadow: 0 0 14px rgba(255, 225, 150, 0.25);
+    }
+
+    .help-map kbd {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 0.78rem;
+      font-weight: bold;
+    }
+
+    .help-map-caption {
+      margin: 8px 0 0;
+      color: var(--ink-soft);
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
+
     .note {
       margin-top: 16px;
       color: var(--ink-soft);
@@ -196,10 +308,24 @@
         acción se ejecuta. Si cambias de dirección, la vista previa cambia
         contigo.
       </p>
+      <div class="help-map">
+        <div class="help-map-card" aria-hidden="true">
+          <span class="help-map-corner tl tone-spreads"><kbd>Q</kbd></span>
+          <span class="help-map-side top tone-spreads"><kbd>W</kbd></span>
+          <span class="help-map-corner tr tone-help"><kbd>E</kbd></span>
+          <span class="help-map-side left tone-deck"><kbd>A</kbd></span>
+          <span class="help-map-pointer"><kbd>S</kbd></span>
+          <span class="help-map-side right tone-deck"><kbd>D</kbd></span>
+          <span class="help-map-corner bl tone-danger"><kbd>Z</kbd></span>
+          <span class="help-map-side bottom tone-spreads"><kbd>X</kbd></span>
+          <span class="help-map-corner br tone-deck"><kbd>C</kbd></span>
+        </div>
+        <p class="help-map-caption">La rejilla QWERTY sobre la carta: esquinas y lados.</p>
+      </div>
       <h3>Las cuatro esquinas</h3>
       <ul>
         <li><strong>Superior izquierda:</strong> abre la tirada.</li>
-        <li><strong>Superior derecha:</strong> abre la ayuda; dentro están la configuración y el reinicio.</li>
+        <li><strong>Superior derecha:</strong> abre la ayuda; dentro están el administrador y el reinicio.</li>
         <li><strong>Inferior derecha:</strong> gira el mazo: invierte el orden y voltea cada carta.</li>
         <li><strong>Inferior izquierda:</strong> reinicia el mazo y la tirada actuales; pide confirmación si hay algo que perder.</li>
       </ul>
@@ -279,11 +405,12 @@
       <p>
         Abre la ayuda con <kbd>?</kbd>, <kbd>F1</kbd> o <kbd>E</kbd>, arrastrando
         el puntero a la esquina superior derecha, o con el botón «?» de la
-        tirada y del administrador. Dentro están «⚙ Configuración», que abre el
-        administrador, y «⟲ Reiniciar», que pide confirmación si hay algo que
-        perder. Debajo tienes el diagrama de la carta con la rejilla QWERTY, la
-        tabla de gestos y de teclas y un glosario breve; esta página no repite
-        los atajos para que no pueda quedar desactualizada.
+        tirada y del administrador. Dentro están «⚙ Admin», fijo arriba a la
+        derecha, que abre el administrador, y «⟲ Reiniciar», que pide
+        confirmación si hay algo que perder. Debajo tienes el diagrama de la
+        carta con la rejilla QWERTY, la tabla de gestos y de teclas y un
+        glosario breve; esta página no repite los atajos para que no pueda
+        quedar desactualizada.
       </p>
     </section>
 

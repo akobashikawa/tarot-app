@@ -1196,13 +1196,15 @@
     @media (max-width: 420px) {
       .spreads-screen .copy-button,
       .spreads-screen .admin-button,
-      .spreads-screen .help-button {
+      .spreads-screen .help-button,
+      .help-screen .help-button {
         padding: 8px 10px;
         font-size: 0.85rem;
         letter-spacing: 0.03em;
       }
 
-      .spreads-actions {
+      .spreads-actions,
+      .help-actions {
         gap: 6px;
       }
     }
@@ -1257,7 +1259,7 @@
     }
 
     .help-section {
-      margin-bottom: 26px;
+      margin-bottom: 20px;
     }
 
     .help-section h2 {
@@ -1296,13 +1298,19 @@
       background: rgba(255, 255, 255, 0.25);
     }
 
-    /* Acciones de la ayuda (SPEC 42): configuración y reinicio, bajo el
-       título y antes del diagrama. Se envuelven en pantallas estrechas. */
+    /* Acciones de la ayuda (SPEC 42): fijas arriba a la derecha, como el
+       grupo «⚙ Admin» / «?» de la pantalla de tirada; no ocupan altura del
+       contenido. Se envuelven en pantallas estrechas. */
     .help-actions {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 5; /* dentro de la pantalla de ayuda */
       display: flex;
       flex-wrap: wrap;
+      justify-content: flex-end;
       gap: 8px;
-      margin: 0 0 28px;
+      max-width: calc(100vw - 130px);
     }
 
     .help-button.danger {
@@ -1418,61 +1426,60 @@
       line-height: 1.4;
     }
 
-    /* Glosario (SPEC 42): término y definición en dos columnas; en móvil se
-       apilan sin perder la jerarquía dl/dt/dd. */
+    /* Glosario (SPEC 42): término y definición en dos columnas también en
+       móvil; se compacta la fuente pero no se apila en dos filas. */
     .help-glossary {
       display: grid;
-      grid-template-columns: minmax(150px, 200px) 1fr;
-      gap: 6px 16px;
+      grid-template-columns: minmax(130px, 180px) 1fr;
+      gap: 4px 14px;
       margin: 0;
+      font-size: 0.85rem;
     }
 
     .help-glossary dt {
       color: rgba(255, 255, 255, 0.9);
-      font-size: 0.9rem;
+      font-size: inherit;
     }
 
     .help-glossary dd {
       margin: 0;
       color: rgba(255, 255, 255, 0.7);
-      font-size: 0.9rem;
-      line-height: 1.5;
+      font-size: inherit;
+      line-height: 1.45;
     }
 
     @media (max-width: 600px) {
       .help-glossary {
-        grid-template-columns: 1fr;
-        gap: 2px 0;
-      }
-
-      .help-glossary dd {
-        margin: 0 0 10px;
+        grid-template-columns: minmax(100px, 130px) 1fr;
+        gap: 4px 10px;
+        font-size: 0.8rem;
       }
     }
 
-    /* Tablas de gestos y teclas (SPEC 41): mismo lenguaje que las del
-       administrador, dentro de la columna de lectura */
+    /* Tablas de gestos, teclas y glosario (SPEC 42): compactas, una fila por
+       ítem; la acción puede envolver dentro de su celda, pero no se apilan
+       tecla y descripción en dos líneas. */
     .help-keys {
       width: 100%;
       border-collapse: collapse;
-      margin: 8px 0 16px;
-      font-size: 0.88rem;
+      margin: 4px 0 12px;
+      font-size: 0.85rem;
     }
 
     .help-keys caption {
       text-align: left;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       letter-spacing: 0.12em;
       text-transform: uppercase;
       color: rgba(255, 255, 255, 0.5);
-      padding: 0 0 6px;
+      padding: 0 0 4px;
     }
 
     .help-keys th,
     .help-keys td {
       text-align: left;
       vertical-align: top;
-      padding: 5px 8px;
+      padding: 4px 6px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
@@ -1482,21 +1489,14 @@
       white-space: nowrap;
     }
 
-    /* En pantallas estrechas cada fila se apila: la tecla o zona arriba y
-       la acción debajo, sin scroll horizontal */
     @media (max-width: 600px) {
-      .help-keys tr {
-        display: block;
-        padding: 6px 0;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      .help-keys {
+        font-size: 0.8rem;
       }
 
       .help-keys th,
       .help-keys td {
-        display: block;
-        width: auto;
-        padding: 2px 0;
-        border-bottom: 0;
+        padding: 4px;
       }
     }
 
@@ -2485,20 +2485,20 @@
         class="help-screen"
         v-show="activeScreen === 'help'">
         <button class="back-button" @click="closeHelp">{{ backLabel }}</button>
+        <div class="help-actions">
+          <button
+            type="button"
+            class="help-button"
+            @click="openAdmin()">⚙ Admin</button>
+          <button
+            type="button"
+            class="help-button danger"
+            @click="resetFromHelp">⟲ Reiniciar</button>
+        </div>
         <div class="help-content">
           <section class="help-column" aria-labelledby="help-title">
             <h1 id="help-title" ref="helpTitleRef" class="help-title" tabindex="-1">Ayuda</h1>
             <p class="help-intro">Se usa la posición física de las teclas (QWERTY).</p>
-            <div class="help-actions">
-              <button
-                type="button"
-                class="help-button"
-                @click="openAdmin()">⚙ Configuración</button>
-              <button
-                type="button"
-                class="help-button danger"
-                @click="resetFromHelp">⟲ Reiniciar</button>
-            </div>
             <div class="help-map" aria-hidden="true">
               <div class="help-map-card">
                 <span class="help-map-corner tl tone-spreads"><kbd>Q</kbd></span>
