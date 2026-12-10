@@ -1,6 +1,6 @@
 # SPEC 40 — Orientación manual de la carta
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 06, 07, 14, 17, 26, 27, 29, 31, 32, 35, 38, 39
 > **Fecha:** 2026-12-09
 > **Objetivo:** Permitir invertir manualmente una carta (0°/180°) con la tecla `R`
@@ -282,29 +282,29 @@ Reglas:
 
 ## Criterios de aceptación
 
-- [ ] `R` invierte la cima en el mazo y la carta de la posición seleccionada en
+- [x] `R` invierte la cima en el mazo y la carta de la posición seleccionada en
       la tirada; con posición vacía o sin selección no hace nada.
-- [ ] `R` funciona con la carta boca arriba y boca abajo; en el segundo caso el
+- [x] `R` funciona con la carta boca arriba y boca abajo; en el segundo caso el
       pulso es el feedback visible.
-- [ ] `R` aparece en la ayuda de «Ajustes» en las dos pantallas y en la franja
+- [x] `R` aparece en la ayuda de «Ajustes» en las dos pantallas y en la franja
       de debug como último comando.
-- [ ] `Ctrl`/`Cmd` + `R` no se intercepta y recarga el navegador.
-- [ ] Dos dedos sobre la cima boca arriba muestran preview a partir de 12° y
+- [x] `Ctrl`/`Cmd` + `R` no se intercepta y recarga el navegador.
+- [x] Dos dedos sobre la cima boca arriba muestran preview a partir de 12° y
       invierten a partir de 60°; por debajo, la carta vuelve.
-- [ ] Lo mismo sobre la carta seleccionada boca arriba; el pellizco normal
+- [x] Lo mismo sobre la carta seleccionada boca arriba; el pellizco normal
       sobre el tapete sigue haciendo zoom.
-- [ ] El gesto no arranca con carta boca abajo, con `isDeckBusy`, con arrastre
+- [x] El gesto no arranca con carta boca abajo, con `isDeckBusy`, con arrastre
       ya iniciado ni con más de dos punteros.
-- [ ] El segundo dedo cancela la carga del barajado y no la reinicia.
-- [ ] Cada inversión efectiva produce exactamente un pulso de borde; un `R`
+- [x] El segundo dedo cancela la carga del barajado y no la reinicia.
+- [x] Cada inversión efectiva produce exactamente un pulso de borde; un `R`
       sin cambio no pulsa.
-- [ ] El pulso se dibuja sobre el contorno real de una posición cruzada.
-- [ ] La copia Markdown marca `· Invertida` y `[Al derecho: …]`, y la
+- [x] El pulso se dibuja sobre el contorno real de una posición cruzada.
+- [x] La copia Markdown marca `· Invertida` y `[Al derecho: …]`, y la
       descripción arranca en `description-inverted`, sin código nuevo.
-- [ ] `restartGame`, `blur` y el cambio de pantalla no dejan preview, pulso ni
+- [x] `restartGame`, `blur` y el cambio de pantalla no dejan preview, pulso ni
       temporizadores vivos.
-- [ ] Con `prefers-reduced-motion` no hay asentado, retorno ni pulso animado.
-- [ ] `localStorage`, los contratos JSON y los mazos/tiradas no cambian.
+- [x] Con `prefers-reduced-motion` no hay asentado, retorno ni pulso animado.
+- [x] `localStorage`, los contratos JSON y los mazos/tiradas no cambian.
 
 ## Pruebas manuales
 

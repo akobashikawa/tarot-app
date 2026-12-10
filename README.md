@@ -37,6 +37,7 @@ Baraja de tarot virtual.
 	- Si desliza hacia arriba, la cima se coloca en la siguiente posición de la tirada activa con su orientación; la nueva cima trae la suya.
 	- Si desliza hacia abajo, la última carta enviada a la tirada (la más reciente) baja desde el borde superior de la pantalla siguiendo el deslizamiento y, pasado el umbral, vuelve al tope con la orientación que tenía; la pila desciende para recibirla. Repetir devuelve la anterior. La posición queda vacía y disponible.
 	- Un doble toque sobre la carta la voltea; la orientación persiste al navegar y al barajar.
+	- Una rotación de dos dedos sobre la cima boca arriba la gira en vivo; al soltar, si el giro supera ~60°, queda invertida y el borde de la pila da un pulso dorado. El gesto solo actúa con la cara visible; `R` invierte la cima también boca abajo.
 	- La franja de tirada arranca oculta; un tap simple en el puntero la muestra u oculta. Si la cima está boca arriba, el mismo tap muestra u oculta su descripción. Un doble toque sobre la franja visible abre la pantalla de la tirada.
 	- Si el usuario mantiene pulsado el puntero, dos anillos de marcas crecen y se separan hasta solaparse en un cuarto del diámetro: a los 2 segundos empiezan a girar en sentidos opuestos y el mazo se baraja en ese instante y cada segundo mientras los mantenga; al soltar, los anillos se juntan, encogen y desaparecen. Solo se barajan las cartas boca abajo: la cima boca arriba se conserva. No hace falta mover el puntero. Cada vez que el orden cambia de verdad, el borde interior de la pila da un destello dorado breve (un pulso por cambio; con movimiento reducido no se anima).
 	- Si «Barajar puede invertir» está activo en Ajustes, al barajar cada carta oculta del mazo puede quedar invertida; las que ya están boca arriba y las colocadas en la tirada no cambian. Con la opción apagada, el barajado deja las cartas ocultas al derecho.
@@ -56,6 +57,7 @@ Baraja de tarot virtual.
 - Puntero
   - Un toque simple sobre una posición la lleva al frente (la desactiva si ya lo estaba), para que su carta quede visible cuando tiene otra encima. Un doble toque, tras colocar o voltear la carta, también la lleva al frente.
   - Un doble toque sobre una posición vacía trae la carta de la cima del mazo tal como se estaba viendo, y la siguiente pasa a ocupar la cima con su propia orientación. Un doble toque sobre una carta colocada la voltea, alternando dorso y cara; esa orientación persiste y, si la carta vuelve al mazo, se conserva.
+  - Dos dedos sobre la carta de la posición seleccionada boca arriba la giran en vivo y la invierten al soltar, con el mismo umbral de ~60°; el gesto se reparte con el pellizco según la intención. `R` invierte la carta seleccionada.
   - Un botón permite pasar a la pantalla del mazo.
 - Información contextual
   - Un tap simple sobre el fondo vacío oculta o muestra de golpe las descripciones y la franja de tirada, igual que el tap del puntero en el mazo: ambos usan el mismo comando. No hay atajo de teclado.
@@ -79,11 +81,11 @@ Baraja de tarot virtual.
 ## Teclado
 - La app se puede manejar sin puntero. Las teclas se leen por su posición física (QWERTY); en otros layouts la mnemónica cambia.
 - Pantalla del mazo:
-  - `Q` abre la pantalla de la tirada; `W` coloca la cima en la posición activa; `E` abre el administrador; `A` pasa la cima al fondo; `S` muestra la franja y la descripción de la cima; `Esc` las oculta; `D` trae la carta del fondo; `Z` restablece mazo y tirada; `X` devuelve la última carta colocada; `C` voltea el mazo; `B` baraja mientras se mantiene pulsada (igual que el puntero; al soltar se cierra); `Enter` o `Espacio` voltean la cima.
+  - `Q` abre la pantalla de la tirada; `W` coloca la cima en la posición activa; `E` abre el administrador; `A` pasa la cima al fondo; `S` muestra la franja y la descripción de la cima; `Esc` las oculta; `D` trae la carta del fondo; `Z` restablece mazo y tirada; `X` devuelve la última carta colocada; `C` voltea el mazo; `R` invierte la cima; `B` baraja mientras se mantiene pulsada (igual que el puntero; al soltar se cierra); `Enter` o `Espacio` voltean la cima.
   - Las flechas equivalen a `W`, `A`, `D` y `X`.
   - En el mazo, al pulsar una tecla se ilumina la misma esquina o lado que su gesto durante un instante, con el color del grupo del comando: morado para lo relacionado con la tirada, dorado para el orden del mazo, rojo para el restablecimiento y turquesa para el administrador. En la tirada no se iluminan zonas: `E` enciende el botón «⚙ Admin» antes de abrirlo. Si el mazo está animando, el comando se encola (solo el último) o se descarta si es destructivo.
 - Pantalla de la tirada:
-  - `1`–`9` y `0` seleccionan la posición 1–10 sin colocar ni voltear; `N`, `→` y `↑` avanzan, `P`, `←` y `↓` retroceden con vuelta; `Enter` o `Espacio` colocan si el hueco está vacío y voltean si está ocupado, como el doble toque.
+  - `1`–`9` y `0` seleccionan la posición 1–10 sin colocar ni voltear; `N`, `→` y `↑` avanzan, `P`, `←` y `↓` retroceden con vuelta; `Enter` o `Espacio` colocan si el hueco está vacío y voltean si está ocupado, como el doble toque. `R` invierte la carta seleccionada.
   - El cursor reutiliza la posición seleccionada: la trae al frente, la resalta con un anillo ámbar y la descripción superior la sigue. Con la carta boca arriba, el anillo añade un separador oscuro y un halo mayor para leerse sobre la cara clara; vacío y boca abajo conservan el anillo normal. Con las franjas ocultas el cursor se ve, pero no la descripción.
   - `S` muestra las descripciones de la posición y de su carta boca arriba; `Esc` las oculta y, si no hay nada visible, vuelve al mazo. El tap en el fondo sigue alternando.
   - `Q` vuelve al mazo; `E` abre el administrador; `Ctrl`/`Cmd` + `C` copia la lectura si no hay texto seleccionado.
