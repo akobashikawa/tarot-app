@@ -229,6 +229,9 @@
        la imagen absoluta lo cubre cuando carga (SPEC 12) */
     .card .face {
       transform: rotateY(180deg); /* Pre-rotada: queda boca abajo con el dorso */
+      /* La orientación manual (SPEC 40) anima solo el asentado/retorno; en
+         reposo la duración es 0 y el cambio de `reversed` es instantáneo. */
+      transition: transform var(--orientation-settle, 0s) ease;
       background: #f2ecd8;
       border: 2px solid #b3a97a;
       box-shadow: 0 10px 20px rgba(0,0,0,0.3);
@@ -1082,6 +1085,8 @@
        pre-rotada para quedar boca abajo junto al dorso */
     .spreads-screen .slot .placed-card .face {
       transform: rotateY(180deg); /* pre-rotada: queda boca abajo con el dorso */
+      /* Solo el asentado/retorno del gesto (SPEC 40) usa transición. */
+      transition: transform var(--orientation-settle, 0s) ease;
       background: #f2ecd8; /* misma cara que el mazo */
       border: 2px solid #b3a97a;
       box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
@@ -1094,6 +1099,16 @@
       letter-spacing: 0.06em;
       padding: 8%;
       user-select: none;
+    }
+
+    /* Accesibilidad (SPEC 40): con movimiento reducido el asentado y el
+       retorno son instantáneos. Va después de las reglas de las caras para
+       que la duración por variable no las reemplace. */
+    @media (prefers-reduced-motion: reduce) {
+      .card .face,
+      .spreads-screen .slot .placed-card .face {
+        transition: none;
+      }
     }
 
     /* Carta invertida (SPEC 29): la cara pre-rotada se compone con un giro en
@@ -1637,7 +1652,7 @@
              (la que se estaba viendo), no la nueva cima. El bloque de
              símbolo + nombre queda debajo de la imagen: si no hay imagen
              (mazos sin arte) o el archivo falla, el texto es la cara -->
-        <div class="face">
+        <div class="face" :style="previewFaceStyle('deck')">
           <div class="face-text">
             <span v-if="(isExiting ? outgoingCard : topCard)?.symbol" class="card-symbol">{{ (isExiting ? outgoingCard : topCard)?.symbol }}</span>
             <span class="card-name">{{ (isExiting ? outgoingCard : topCard)?.name }}</span>
@@ -2665,6 +2680,140 @@
       return true;
     };
 
+    // Gesto de rotación de dos dedos (SPEC 40): geometría y FSM puras, sin
+    // Vue. Reconoce giro o pellizco por intención y avisa por callbacks; la
+    // vista previa y el pulso viven en el componente.
+    const ROTATE_LOCK_DEG = 12;       // deadzone: por debajo manda el pellizco
+    const ROTATE_COMMIT_DEG = 60;     // giro mínimo para invertir al soltar
+    const ROTATE_SNAP_MS = 160;       // asentado tras el commit
+    const ROTATE_RETURN_MS = 300;     // vuelta si no se alcanza el commit
+    const ROTATE_TAP_TOLERANCE = 10;  // misma tolerancia que el resto de toques
+    const ROTATE_SCALE_INTENT = 0.08; // 8 % de pellizco ya es intención de zoom
+
+    const createRotationTracker = ({
+      hitTest,        // (x, y) -> objetivo bajo el puntero, o null
+      isTargetFaceUp, // (objetivo) -> el gesto solo manipula caras visibles
+      canStart,       // () -> el primer dedo todavía puede empezar un giro
+      onLock,         // (objetivo) -> el gesto se bloqueó como giro
+      onPreview,      // (delta) -> ángulo acumulado, sin la base de la carta
+      onFinish,       // ({ committed, delta, target }) -> fin del gesto
+    }) => {
+      const pointers = new Map(); // pointerId -> { x, y, startX, startY }
+      let state = 'idle'; // idle | armed | candidate | locked | yielded
+      let target = null;
+      let startDistance = 0;
+      let lastAngle = 0;
+      let delta = 0;
+
+      const angleBetween = () => {
+        const [first, second] = [...pointers.values()];
+        return Math.atan2(second.y - first.y, second.x - first.x) * 180 / Math.PI;
+      };
+      const distanceBetween = () => {
+        const [first, second] = [...pointers.values()];
+        return Math.hypot(second.x - first.x, second.y - first.y);
+      };
+      // Desenrolla el ángulo a (-180, 180] para que cruzar el eje no sume 360°
+      const normalizeDeg = (deg) => ((deg + 540) % 360) - 180;
+
+      const reset = () => {
+        pointers.clear();
+        state = 'idle';
+        target = null;
+        delta = 0;
+      };
+
+      // Cierra un gesto bloqueado; sin bloqueo solo limpia y no avisa.
+      const finish = (committed) => {
+        if (state !== 'locked') {
+          reset();
+          return;
+        }
+        const finished = { committed, delta, target };
+        reset();
+        onFinish(finished);
+      };
+
+      return {
+        begin(id, x, y) {
+          // Un tercer puntero cancela el gesto sin commit.
+          if (pointers.size >= 2) {
+            finish(false);
+            return;
+          }
+          pointers.set(id, { x, y, startX: x, startY: y });
+          if (pointers.size === 1) {
+            if (!canStart()) return;
+            const hit = hitTest(x, y);
+            if (!hit || !isTargetFaceUp(hit)) return;
+            target = hit;
+            state = 'armed';
+            return;
+          }
+          if (state !== 'armed') return;
+          // El primer dedo ya se movió: el gesto es un arrastre, no un giro.
+          const [first] = [...pointers.values()];
+          if (Math.hypot(first.x - first.startX, first.y - first.startY) > ROTATE_TAP_TOLERANCE) {
+            state = 'idle';
+            target = null;
+            return;
+          }
+          // El segundo dedo debe caer sobre el mismo objetivo.
+          if (hitTest(x, y) !== target) {
+            state = 'idle';
+            target = null;
+            return;
+          }
+          startDistance = Math.max(1, distanceBetween());
+          lastAngle = angleBetween();
+          delta = 0;
+          state = 'candidate';
+        },
+
+        move(id, x, y) {
+          const pointer = pointers.get(id);
+          if (!pointer) return;
+          pointer.x = x;
+          pointer.y = y;
+          if ((state !== 'candidate' && state !== 'locked') || pointers.size !== 2) return;
+
+          const angle = angleBetween();
+          delta += normalizeDeg(angle - lastAngle);
+          lastAngle = angle;
+
+          if (state === 'candidate') {
+            const angleScore = Math.abs(delta) / ROTATE_LOCK_DEG;
+            const scaleScore = Math.abs(distanceBetween() / startDistance - 1) / ROTATE_SCALE_INTENT;
+            if (Math.max(angleScore, scaleScore) < 1) return;
+            if (scaleScore >= angleScore) {
+              // Gana el pellizco: el giro no se reintenta hasta levantar los dedos.
+              state = 'yielded';
+              return;
+            }
+            state = 'locked';
+            onLock(target);
+          }
+          onPreview(delta);
+        },
+
+        end(id) {
+          pointers.delete(id);
+          if (state === 'locked' && pointers.size < 2) {
+            finish(Math.abs(delta) >= ROTATE_COMMIT_DEG);
+            return;
+          }
+          if (state !== 'locked') {
+            state = 'idle';
+            target = null;
+          }
+        },
+
+        reset,
+        pointerCount: () => pointers.size,
+        isActive: () => state === 'candidate' || state === 'locked',
+      };
+    };
+
     // Clave principal según la orientación (SPEC 29): una carta invertida
     // usa `description-inverted`; una al derecho, `description`. Es la misma
     // preferencia para la descripción en pantalla y para la copia Markdown.
@@ -2993,6 +3142,40 @@
           if (!toggleReversed(card)) return false; // sin carta o sin cambio
           pulseOrientation(target);
           return true;
+        };
+
+        // Vista previa del gesto (SPEC 40): solo existe mientras el gesto está
+        // bloqueado. `settleMs` lo consume la cara por CSS
+        // (`--orientation-settle`) al asentarse o volver.
+        const orientationPreview = ref(null); // { scope, position, angle, settleMs } | null
+        let orientationPreviewTimer = null;
+        const clearOrientationPreview = () => {
+          clearTimeout(orientationPreviewTimer);
+          orientationPreviewTimer = null;
+          orientationPreview.value = null;
+        };
+        const setOrientationPreview = ({ scope, position = null, angle, settleMs = 0 }) => {
+          clearTimeout(orientationPreviewTimer);
+          orientationPreviewTimer = null;
+          orientationPreview.value = { scope, position, angle, settleMs };
+        };
+        const scheduleOrientationPreviewClear = (ms) => {
+          clearTimeout(orientationPreviewTimer);
+          orientationPreviewTimer = setTimeout(() => {
+            orientationPreviewTimer = null;
+            orientationPreview.value = null;
+          }, ms + 40); // margen para que la transición termine
+        };
+        // La cara conserva su pre-rotación de SPEC 29 y suma el ángulo del
+        // gesto; en reposo devuelve null y manda la clase `.is-reversed`.
+        const previewFaceStyle = (scope, position = null) => {
+          const preview = orientationPreview.value;
+          if (!preview || preview.scope !== scope) return null;
+          if (scope === 'position' && preview.position !== position) return null;
+          return {
+            transform: `rotateY(180deg) rotate(${preview.angle}deg)`,
+            '--orientation-settle': `${preview.settleMs}ms`,
+          };
         };
 
         // Barajado por presión larga (SPEC 39): estado único del gesto.
@@ -3942,6 +4125,9 @@
           const definition = getSpreadDefinition(spreadId);
           clearPendingTap();
           clearPendingDeckTap();
+          deckRotationTracker.reset(); // sin giros ni vistas previas de la partida anterior
+          clearOrientationPreview();
+          orientationPulse.value = null;
           queuedIntent = null; // la partida anterior no deja comandos pendientes
           deckTapPointer = null;
           viewPointers.clear();
@@ -4934,6 +5120,16 @@
         const onDeckPointerDown = (event) => {
           // Solo con la pantalla del mazo activa y el botón principal
           if (activeScreen.value !== 'deck' || event.button !== 0) return;
+          // Rotación de dos dedos (SPEC 40): el tracker ve todos los punteros.
+          // Va en captura, antes del `down` de Interact, para que el segundo
+          // dedo cuente antes de decidir si arranca la carga del barajado.
+          deckRotationTracker.begin(event.pointerId, event.clientX, event.clientY);
+          if (deckRotationTracker.pointerCount() > 1) {
+            // Dos dedos cancelan la carga del barajado: el gesto es un giro.
+            clearTimeout(armTimer);
+            armTimer = null;
+            if (shufflePhase.value === 'charging') shufflePhase.value = 'idle';
+          }
           // Un segundo puntero invalida el toque en curso (multitáctil)
           if (deckTapPointer) {
             deckTapPointer.isCanceled = true;
@@ -4948,6 +5144,7 @@
         };
 
         const onDeckPointerMove = (event) => {
+          deckRotationTracker.move(event.pointerId, event.clientX, event.clientY);
           if (!deckTapPointer || event.pointerId !== deckTapPointer.id) return;
           // Superar la tolerancia (~10 px) convierte el gesto en arrastre:
           // deja de ser un toque y descarta el pendiente
@@ -4959,6 +5156,7 @@
         };
 
         const onDeckPointerUp = (event) => {
+          deckRotationTracker.end(event.pointerId);
           if (!deckTapPointer || event.pointerId !== deckTapPointer.id) return;
           const wasCanceled = deckTapPointer.isCanceled;
           deckTapPointer = null;
@@ -4967,13 +5165,19 @@
         };
 
         const onDeckPointerCancel = (event) => {
+          deckRotationTracker.end(event.pointerId);
           if (!deckTapPointer || event.pointerId !== deckTapPointer.id) return;
           deckTapPointer = null;
           clearPendingDeckTap();
         };
 
-        // Cambiar de pantalla descarta el doble toque a medias
-        watch(activeScreen, () => clearPendingDeckTap());
+        // Cambiar de pantalla descarta el doble toque a medias y cualquier
+        // giro en curso (SPEC 40): sin commit fuera de su pantalla.
+        watch(activeScreen, () => {
+          clearPendingDeckTap();
+          deckRotationTracker.reset();
+          clearOrientationPreview();
+        });
 
         // --- Entrada de teclado (SPEC 31) ---
 
@@ -5174,6 +5378,50 @@
           dispatch(intent.id, intent.payload);
         });
 
+        // Rotación de dos dedos en el mazo (SPEC 40): el tracker es puro; aquí
+        // se conecta con la presentación, el arrastre y el barajado. Solo se
+        // arma con la cima boca arriba y sin arrastre en curso; el segundo dedo
+        // congela el arrastre y cancela la carga del barajado.
+        let deckRotationBase = 0;
+        const deckRotationTracker = createRotationTracker({
+          canStart: () => activeScreen.value === 'deck' && !isDeckBusy.value && !isDragging.value,
+          hitTest: (x, y) => {
+            const rect = cardRef.value?.getBoundingClientRect();
+            if (!rect) return null;
+            const inside = x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+            return inside ? 'deck' : null;
+          },
+          isTargetFaceUp: () => topCard.value?.faceUp === true,
+          onLock: () => {
+            // El giro manda: el mazo y el puntero sueltan el arrastre.
+            deckRotationBase = orientationAngleOf(topCard.value);
+            isDragging.value = false;
+            dragSource.value = null;
+            pointerX.value = 0;
+            pointerY.value = 0;
+            clearPendingDeckTap();
+            clearTimeout(armTimer);
+            armTimer = null;
+            if (shufflePhase.value === 'charging') shufflePhase.value = 'idle';
+          },
+          onPreview: (delta) => {
+            setOrientationPreview({ scope: 'deck', angle: deckRotationBase + delta });
+          },
+          onFinish: ({ committed, delta }) => {
+            if (committed) {
+              // Continúa el sentido del gesto y se asienta en el ángulo que
+              // pintará la clase al cambiar `reversed`.
+              const endAngle = deckRotationBase + (delta >= 0 ? 180 : -180);
+              setOrientationPreview({ scope: 'deck', angle: endAngle, settleMs: ROTATE_SNAP_MS });
+              scheduleOrientationPreviewClear(ROTATE_SNAP_MS);
+              dispatch('invertTopCard');
+              return;
+            }
+            setOrientationPreview({ scope: 'deck', angle: deckRotationBase, settleMs: ROTATE_RETURN_MS });
+            scheduleOrientationPreviewClear(ROTATE_RETURN_MS);
+          },
+        });
+
         // Teclado: resuelve la tecla a un comando de la pantalla activa.
         // Ignora eventos ya gestionados, la repeticion, la composicion de IME,
         // los modificadores y los campos editables. Esc es global y no escribe:
@@ -5297,6 +5545,9 @@
             dragSource.value = null;
             pointerX.value = 0;
             pointerY.value = 0;
+            // Un giro interrumpido no debe dejar vista previa ni tracker vivos
+            deckRotationTracker.reset();
+            clearOrientationPreview();
           };
           window.addEventListener('blur', onWindowBlur);
 
@@ -5305,9 +5556,11 @@
           pointerRef.value.addEventListener('contextmenu', (event) => event.preventDefault());
 
           // Toques de la pantalla del mazo (SPEC 14): se escucha en el
-          // contenedor para incluir la carta y el puntero que la cubre
+          // contenedor para incluir la carta y el puntero que la cubre. El
+          // `pointerdown` va en captura: el tracker de rotación (SPEC 40) debe
+          // contar el segundo dedo antes del `down` de Interact.
           const appRef = document.getElementById('app');
-          appRef.addEventListener('pointerdown', onDeckPointerDown);
+          appRef.addEventListener('pointerdown', onDeckPointerDown, true);
           appRef.addEventListener('pointermove', onDeckPointerMove);
           appRef.addEventListener('pointerup', onDeckPointerUp);
           appRef.addEventListener('pointercancel', onDeckPointerCancel);
@@ -5326,6 +5579,9 @@
           // repite la limpieza (idempotente).
           pointerInteract
             .on('down', () => {
+              // Dos dedos son un giro (SPEC 40): no reiniciar la carga del
+              // barajado que el segundo dedo acaba de cancelar.
+              if (deckRotationTracker.pointerCount() > 1) return;
               // El puntero toma el control: un keyup de B pendiente ya no debe
               // cerrar este gesto.
               keyboardShuffleHeld = false;
@@ -5345,11 +5601,16 @@
           const dragOptions = {
             listeners: {
               start(event) {
+                // Un giro de dos dedos ya bloqueado manda sobre el arrastre
+                // (SPEC 40): el arrastre no debe empezar bajo el gesto.
+                if (deckRotationTracker.isActive()) return;
                 if (isDragging.value || isIncoming.value || isTurningDeck.value) return; // otra animación o arrastre en curso
                 dragSource.value = event.target === pointerRef.value ? 'pointer' : 'card';
                 isDragging.value = true;
               },
               move(event) {
+                // Mientras el gesto es un giro, el arrastre no mueve nada.
+                if (deckRotationTracker.isActive()) return;
                 // event.dx y event.dy son la diferencia de movimiento desde el
                 // último evento. Los sumamos para que el puntero siga al
                 // dedo/ratón sin retardo.
@@ -5367,6 +5628,15 @@
                 }
               },
               end(event) {
+                // Un giro en curso cierra por su propio `pointerup` (SPEC 40):
+                // el `end` de Interact no debe resolver una zona ni un volteo.
+                if (deckRotationTracker.isActive()) {
+                  isDragging.value = false;
+                  dragSource.value = null;
+                  pointerX.value = 0;
+                  pointerY.value = 0;
+                  return;
+                }
                 // El origen del gesto ya no importa: la carta y el puntero
                 // vuelven a su estado de reposo al final
                 dragSource.value = null;
@@ -5447,6 +5717,7 @@
           shufflePhase,
           shuffleEpoch,
           orientationPulse,
+          previewFaceStyle,
           isCounting,
           isShuffling,
           isShuffleLeaving,
