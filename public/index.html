@@ -181,7 +181,10 @@
       overflow: hidden;
     }
 
-    /* Imagen de carta/dorso: ocupa el contenedor y se ajusta */
+    /* Imagen de carta/dorso: ocupa el contenedor y se ajusta. No lleva
+       animación (SPEC 43): el elemento solo existe cuando su URL ya está
+       decodificada, y un fundido por montaje destellaría en cada cambio de
+       carta. */
     .card-image {
       position: absolute;
       inset: 0;
@@ -1948,14 +1951,10 @@
         :class="{ 'is-reversed': underCard?.reversed }"
         :style="{ transform: `rotateY(${underCard && underCard.faceUp ? 180 : 0}deg)` }">
         <div class="back">
-          <img v-if="deckBackImage" :src="deckBackImage" class="card-image" alt="" @error="hideFailedImage" />
+          <card-back-art :url="deckBackImage"></card-back-art>
         </div>
         <div v-if="underCard" class="face">
-          <div class="face-text">
-            <span v-if="underCard.symbol" class="card-symbol">{{ underCard.symbol }}</span>
-            <span class="card-name">{{ underCard.name }}</span>
-          </div>
-          <img v-if="getCardImageUrl(underCard)" :src="getCardImageUrl(underCard)" class="card-image" alt="" @error="hideFailedImage" />
+          <card-art :card="underCard" :url="getCardImageUrl(underCard)"></card-art>
         </div>
       </div>
 
@@ -1969,18 +1968,16 @@
         :style="{ transform: `translate(${slideX}px, ${slideY}px) rotateY(${flipAngle}deg)` }"
         @transitionend="onTransitionEnd">
         <div class="back">
-          <img v-if="deckBackImage" :src="deckBackImage" class="card-image" alt="" @error="hideFailedImage" />
+          <card-back-art :url="deckBackImage"></card-back-art>
         </div>
         <!-- La cara muestra la carta que sale de pantalla mientras isExiting
              (la que se estaba viendo), no la nueva cima. El bloque de
              símbolo + nombre queda debajo de la imagen: si no hay imagen
              (mazos sin arte) o el archivo falla, el texto es la cara -->
         <div class="face" :style="previewFaceStyle('deck')">
-          <div class="face-text">
-            <span v-if="(isExiting ? outgoingCard : topCard)?.symbol" class="card-symbol">{{ (isExiting ? outgoingCard : topCard)?.symbol }}</span>
-            <span class="card-name">{{ (isExiting ? outgoingCard : topCard)?.name }}</span>
-          </div>
-          <img v-if="getCardImageUrl(isExiting ? outgoingCard : topCard)" :src="getCardImageUrl(isExiting ? outgoingCard : topCard)" class="card-image" alt="" @error="hideFailedImage" />
+          <card-art
+            :card="isExiting ? outgoingCard : topCard"
+            :url="getCardImageUrl(isExiting ? outgoingCard : topCard)"></card-art>
         </div>
       </div>
 
@@ -1995,14 +1992,10 @@
           :class="{ 'dragging': previewingIncoming, 'no-transition': isIncoming, 'is-reversed': bottomCard?.reversed }"
           :style="{ transform: `translate(${incomingPreviewX}px, 0) rotateY(${bottomCard?.faceUp ? 180 : 0}deg)` }">
           <div class="back">
-            <img v-if="deckBackImage" :src="deckBackImage" class="card-image" alt="" @error="hideFailedImage" />
+            <card-back-art :url="deckBackImage"></card-back-art>
           </div>
           <div v-if="bottomCard" class="face">
-            <div class="face-text">
-              <span v-if="bottomCard.symbol" class="card-symbol">{{ bottomCard.symbol }}</span>
-              <span class="card-name">{{ bottomCard.name }}</span>
-            </div>
-            <img v-if="getCardImageUrl(bottomCard)" :src="getCardImageUrl(bottomCard)" class="card-image" alt="" @error="hideFailedImage" />
+            <card-art :card="bottomCard" :url="getCardImageUrl(bottomCard)"></card-art>
           </div>
         </div>
       </div>
@@ -2017,14 +2010,10 @@
         :class="{ 'dragging': previewingReturn, 'no-transition': isIncoming, 'is-reversed': lastPlacedCard?.reversed }"
         :style="{ transform: `translate(0, ${incomingReturnY}px) rotateY(${lastPlacedCard?.faceUp ? 180 : 0}deg)` }">
         <div class="back">
-          <img v-if="deckBackImage" :src="deckBackImage" class="card-image" alt="" @error="hideFailedImage" />
+          <card-back-art :url="deckBackImage"></card-back-art>
         </div>
         <div v-if="lastPlacedCard" class="face">
-          <div class="face-text">
-            <span v-if="lastPlacedCard.symbol" class="card-symbol">{{ lastPlacedCard.symbol }}</span>
-            <span class="card-name">{{ lastPlacedCard.name }}</span>
-          </div>
-          <img v-if="getCardImageUrl(lastPlacedCard)" :src="getCardImageUrl(lastPlacedCard)" class="card-image" alt="" @error="hideFailedImage" />
+          <card-art :card="lastPlacedCard" :url="getCardImageUrl(lastPlacedCard)"></card-art>
         </div>
       </div>
 
@@ -2097,22 +2086,11 @@
               class="mini-card"
               :class="{ 'face-up': position.card.faceUp }"
               :style="{ transform: `rotate(${position.rotation + (position.card.faceUp && position.card.reversed ? 180 : 0)}deg)` }">
-              <img
-                v-if="position.card.faceUp && getCardImageUrl(position.card)"
-                :src="getCardImageUrl(position.card)"
-                class="card-image"
-                alt=""
-                @error="hideFailedImage" />
-              <img
-                v-else-if="deckBackImage"
-                :src="deckBackImage"
-                class="card-image"
-                alt=""
-                @error="hideFailedImage" />
-              <div v-if="position.card.faceUp" class="face-text">
-                <span v-if="position.card.symbol" class="card-symbol">{{ position.card.symbol }}</span>
-                <span class="card-name">{{ position.card.name }}</span>
-              </div>
+              <card-art
+                v-if="position.card.faceUp"
+                :card="position.card"
+                :url="getCardImageUrl(position.card)"></card-art>
+              <card-back-art v-else :url="deckBackImage"></card-back-art>
             </div>
             <!-- Etiqueta de la posición: encima si la carta va girada -->
             <div class="label" :class="{ 'above': position.rotation % 180 !== 0 }">{{ position.name }}</div>
@@ -2232,19 +2210,10 @@
                 :class="{ 'is-reversed': position.card.reversed }"
                 :style="{ transform: `rotateY(${position.card.faceUp ? 180 : 0}deg)` }">
                 <div class="back">
-                  <img v-if="deckBackImage" :src="deckBackImage" class="card-image" alt="" @error="hideFailedImage" />
+                  <card-back-art :url="deckBackImage"></card-back-art>
                 </div>
                 <div class="face" :style="previewFaceStyle('position', position)">
-                  <div class="face-text">
-                    <span v-if="position.card.symbol" class="card-symbol">{{ position.card.symbol }}</span>
-                    <span class="card-name">{{ position.card.name }}</span>
-                  </div>
-                  <img
-                    v-if="getCardImageUrl(position.card)"
-                    :src="getCardImageUrl(position.card)"
-                    class="card-image"
-                    alt=""
-                    @error="hideFailedImage" />
+                  <card-art :card="position.card" :url="getCardImageUrl(position.card)"></card-art>
                 </div>
               </div>
               <!-- Pulso de inversión (SPEC 40): dentro del contenedor girado
@@ -2717,8 +2686,143 @@
 }
   </script>
 
+  <!-- Plantillas de los componentes de arte de carta (SPEC 43). El bloque de
+       símbolo + nombre es la cara base y el marcador de carga; la imagen
+       absoluta lo cubre cuando su URL está lista. Con raíz múltiple, los
+       componentes no añaden ninguna caja al DOM, así que los selectores de la
+       cara y de la mini-carta siguen aplicando. -->
+  <script type="text/x-template" id="card-art-template">
+    <div class="face-text">
+      <span v-if="card && card.symbol" class="card-symbol">{{ card.symbol }}</span>
+      <span v-if="card" class="card-name">{{ card.name }}</span>
+    </div>
+    <img
+      v-if="imageUrl"
+      :key="imageUrl"
+      :src="imageUrl"
+      class="card-image"
+      alt=""
+      decoding="async"
+      @error="markImageFailed(url)" />
+  </script>
+
+  <script type="text/x-template" id="card-back-art-template">
+    <img
+      v-if="imageUrl"
+      :key="imageUrl"
+      :src="imageUrl"
+      class="card-image"
+      alt=""
+      @error="markImageFailed(url)" />
+  </script>
+
   <script>
     const { createApp, ref, computed, onMounted, nextTick, watch, reactive } = Vue;
+
+    // ===== Estado de las imágenes de carta (SPEC 43) =====
+
+    // El bitmap pertenece al archivo, no al elemento que lo muestra: el render
+    // solo monta una imagen cuando su URL ya está descargada y decodificada,
+    // así que un <img> nunca pinta el arte de otra carta mientras cambia
+    // `src`. Clave por URL, en memoria y sin persistencia: es caché del
+    // navegador, no una preferencia.
+    const readyImageUrls = reactive(new Set());  // descargada y decodificada
+    const failedImageUrls = reactive(new Set()); // error en esta sesión
+    const pendingImageUrls = new Set();          // no reactivo: el render no lo lee
+
+    // Cuatro descargas simultáneas: el resto espera en la cola FIFO. El orden
+    // de encolado es la prioridad (dorso y cima del mazo primero).
+    const IMAGE_WARM_LIMIT = 4;
+    const warmImageQueue = [];
+    let activeImageWarms = 0;
+
+    const isImageReady = (url) => !!url && readyImageUrls.has(url);
+    const readyImageUrl = (url) => (isImageReady(url) ? url : null);
+    const markImageReady = (url) => {
+      failedImageUrls.delete(url);
+      readyImageUrls.add(url);
+    };
+    const markImageFailed = (url) => {
+      readyImageUrls.delete(url);
+      failedImageUrls.add(url);
+    };
+
+    // Arranca las descargas que la cola admita. Cada URL se da por lista solo
+    // cuando está decodificada: el primer pintado del <img> no paga trabajo.
+    const pumpImageWarmQueue = () => {
+      while (activeImageWarms < IMAGE_WARM_LIMIT && warmImageQueue.length > 0) {
+        const url = warmImageQueue.shift();
+        activeImageWarms += 1;
+        const image = new Image();
+        image.decoding = 'async';
+        image.onload = async () => {
+          try {
+            await image.decode();
+          } catch (_) {
+            // El bitmap ya existe aunque el motor no complete decode(): sirve.
+          }
+          pendingImageUrls.delete(url);
+          activeImageWarms -= 1;
+          if (image.naturalWidth > 0) markImageReady(url);
+          else markImageFailed(url);
+          pumpImageWarmQueue();
+        };
+        image.onerror = () => {
+          pendingImageUrls.delete(url);
+          markImageFailed(url);
+          activeImageWarms -= 1;
+          pumpImageWarmQueue();
+        };
+        image.src = url;
+      }
+    };
+
+    // Única vía de descarga (SPEC 43): no hay prefetch especulativo, solo se
+    // pide lo que la plantilla monta. `new Image()` funciona igual por HTTP y
+    // por file://, a diferencia de `fetch`.
+    const warmImage = (url) => {
+      if (!url || readyImageUrls.has(url) || failedImageUrls.has(url) || pendingImageUrls.has(url)) {
+        return;
+      }
+      pendingImageUrls.add(url);
+      warmImageQueue.push(url);
+      pumpImageWarmQueue();
+    };
+
+    // Componentes de arte de carta (SPEC 43): el `<img>` solo existe cuando su
+    // URL está en `readyImageUrls` y lleva `key` por URL, así que un elemento
+    // nunca cambia de `src` en vida ni muestra el bitmap de otra carta. El
+    // bloque de texto se pinta siempre: es la cara de los mazos sin arte, el
+    // respaldo de un archivo ausente y el marcador de carga.
+    const CardArt = {
+      name: 'CardArt',
+      props: {
+        card: { type: Object, default: null },
+        url: { type: String, default: null },
+      },
+      setup(props) {
+        return {
+          imageUrl: computed(() => readyImageUrl(props.url)),
+          markImageFailed,
+        };
+      },
+      template: '#card-art-template',
+    };
+
+    // Dorso: una sola URL compartida por todas las cartas del mazo.
+    const CardBackArt = {
+      name: 'CardBackArt',
+      props: {
+        url: { type: String, default: null },
+      },
+      setup(props) {
+        return {
+          imageUrl: computed(() => readyImageUrl(props.url)),
+          markImageFailed,
+        };
+      },
+      template: '#card-back-art-template',
+    };
 
     // ===== Contrato y carga de mazos (SPEC 12) =====
 
@@ -3365,6 +3469,7 @@
     // Guardamos la instancia de Vue para las pruebas manuales desde la
     // consola del navegador.
     const app = createApp({
+      components: { CardArt, CardBackArt },
       setup() {
         // Referencia al elemento DOM del puntero: el único elemento arrastrable
         const pointerRef = ref(null);
@@ -3480,11 +3585,6 @@
         const getCardImageUrl = (card) => {
           if (!card || !card.image) return null;
           return `decks/${currentDeck.value.id}/img/${card.image}`;
-        };
-        // Si la imagen no carga (archivo ausente), se oculta y deja ver el
-        // texto o el degradado de fondo como fallback
-        const hideFailedImage = (event) => {
-          event.target.style.display = 'none';
         };
         
         // Posición del puntero como desplazamiento desde el centro de la pantalla.
@@ -4599,6 +4699,49 @@
         // nueva cima (la visible es la saliente deslizándose); en reposo y
         // durante el arrastre, la siguiente del mazo
         const underCard = computed(() => (isExiting.value ? topCard.value : nextCard.value));
+
+        // URLs montadas (SPEC 43): paridad exacta con lo que la plantilla
+        // pinta, incluido lo montado pero oculto —la siguiente del mazo, las
+        // vistas previas de SPEC 26 y la tirada, que sigue montada con
+        // `v-show`— porque es lo que el usuario puede ver en el siguiente
+        // gesto. El orden es la prioridad de la cola: el dorso se pinta
+        // primero y la cima se voltea antes que el resto.
+        const collectMountedImageUrls = () => {
+          const urls = [];
+          const shownTopCard = isExiting.value ? outgoingCard.value : topCard.value;
+          [deckBackImage.value,
+            getCardImageUrl(shownTopCard),
+            getCardImageUrl(underCard.value),
+            getCardImageUrl(bottomCard.value),
+            getCardImageUrl(lastPlacedCard.value)].forEach((url) => {
+            if (url) urls.push(url);
+          });
+          // Las caras boca abajo de la tirada muestran el dorso, ya incluido
+          // arriba; solo las boca arriba añaden su propio arte.
+          spread.value.positions.forEach((position) => {
+            if (!position.card?.faceUp) return;
+            const url = getCardImageUrl(position.card);
+            if (url) urls.push(url);
+          });
+          return [...new Set(urls)];
+        };
+
+        // Se recalcula antes de pintar: el calentado arranca en el mismo
+        // commit en que cambia el estado. `warmImage` descarta lo ya listo, lo
+        // ya pedido y lo fallido, así que repetir URLs no duplica peticiones.
+        watch(collectMountedImageUrls, (urls) => urls.forEach(warmImage), {
+          immediate: true,
+          flush: 'pre',
+        });
+
+        // Recuperar la red no condena una carta hasta recargar (SPEC 43): se
+        // vacían los fallos y se recalienta lo montado, que es lo que el
+        // usuario puede estar viendo.
+        const retryFailedImages = () => {
+          failedImageUrls.clear();
+          collectMountedImageUrls().forEach(warmImage);
+        };
+        window.addEventListener('online', retryFailedImages);
 
         // Desactiva la transición un instante para recolocar la cima en el
         // centro sin que se la vea regresar (ya está fuera de pantalla)
@@ -6450,8 +6593,7 @@
           previousPositionDescription,
           nextPositionDescription,
           deckBackImage,
-          getCardImageUrl,
-          hideFailedImage
+          getCardImageUrl
         };
       }
     }).mount('#app');

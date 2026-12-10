@@ -5,6 +5,12 @@
 > **Fecha:** 2026-10-27
 > **Objetivo:** Convertir la app en un consumidor genérico de mazos: cualquier mazo que cumpla el contrato de `deck.json` se carga sin tocar código, y el respaldo incrustado pasa a ser un dato con la misma forma —una baraja francesa de 52 cartas— en lugar de constantes y fábricas específicas de un tipo de mazo.
 
+> **Nota (SPEC 43):** el bloque de símbolo + nombre de la cara deja de ser solo
+> el respaldo de un archivo ausente y pasa a ser también el marcador de carga.
+> El `hideFailedImage` imperativo se sustituye por un estado de imagen por URL:
+> el `<img>` solo se monta cuando su URL está descargada y decodificada. El
+> contrato del mazo y el cargador no cambian.
+
 ## Por qué existe este spec
 
 Hoy los nombres de las 78 cartas viven en dos lugares: las constantes `MAJOR_ARCANA_NAMES`, `SUITS`, `NUMBERS` y `DECK` (que generan el mazo y lo inicializan) y las 78 entradas de `public/decks/rws/deck.json`. El `fetch` de `deck.json` solo reemplaza la entrada de `availableDecks`: cambia el dorso y las imágenes, pero **no** los nombres ni la composición del mazo en juego, que siguen saliendo de `DECK`. Además, `getCardImageFilename` deriva archivos `major_NN.png` y `[palo]_NN.png` a partir de los nombres en español, un acoplamiento específico de RWS.
@@ -136,7 +142,7 @@ Flujo de arranque:
 - Al colocar una carta se copia: `position.card = { ...card, faceUp }`. El volteo y el barajado mutan la copia y el orden del array de juego, nunca la definición del mazo.
 - Los reinicios de mazo (cambio de tirada, aplicación de la default) usan `currentDeck.cards`.
 - `getCardImageUrl(card)` devuelve `decks/[currentDeck.id]/img/[card.image]` si `card.image` existe; si no, `null`.
-- La cara contiene el bloque de símbolo + nombre; la imagen es absoluta y lo cubre cuando carga. Si la imagen falla, `hideFailedImage` la oculta y el bloque de texto queda visible.
+- La cara contiene el bloque de símbolo + nombre; la imagen es absoluta y lo cubre cuando carga. Si la imagen falla, `hideFailedImage` la oculta y el bloque de texto queda visible (desde SPEC 43 el texto es además el marcador de carga y la imagen solo se monta cuando su URL está lista).
 - La zona de coordenadas y el estado de la tirada usan `card.name`.
 - Un mazo puede tener menos cartas que posiciones: los huecos restantes quedan vacíos y la colocación no hace nada cuando el mazo se agota.
 
@@ -195,7 +201,7 @@ Flujo de arranque:
 - **Sí:** cartas como objetos en todo el estado, copiadas al colocar y con el array copiado al inicializar/barajar. Evita mutar la definición del mazo.
 - **Sí:** eliminar `getCardImageFilename`. RWS declara `image` en sus 78 cartas; los mazos futuros pueden declararla o usar `symbol`/nombre.
 - **Sí:** RWS sigue siendo el mazo activo cuando hay HTTP. El producto mantiene el tarot y sus imágenes; la baraja francesa es el respaldo y el banco de pruebas offline.
-- **Sí:** conservar el bloque de texto en la cara, cubierto por la imagen cuando carga. Si el PNG falla, `hideFailedImage` lo oculta y el símbolo/nombre queda visible, sin caras vacías.
+- **Sí:** conservar el bloque de texto en la cara, cubierto por la imagen cuando carga. Si el PNG falla, `hideFailedImage` lo oculta y el símbolo/nombre queda visible, sin caras vacías (SPEC 43 retira `hideFailedImage` y convierte ese bloque en el marcador de carga).
 - **Sí:** activar el mazo cargado solo con la tirada vacía y sin gesto en curso. El `fetch` es local y resuelve al arrancar; el guardia evita borrar una tirada en una red lenta.
 - **Sí:** conservar el dorso degradado. Dibujar un dorso con 🂠 o con arte nuevo excede el objetivo de probar el fallback.
 - **No:** fábricas o constantes por tipo de mazo (`FRENCH_SUITS`, `FRENCH_RANKS`, `createFrenchDeck`). Los mazos son datos.

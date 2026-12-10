@@ -540,8 +540,24 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 - `getCardImageUrl(card) = decks/[currentDeck.id]/img/[card.image]` si la
   carta declara `image`; si no, `null`.
 - No se derivan nombres de archivo ni se busca por nombre de carta.
-- La cara siempre contiene el bloque `symbol` + `name` debajo de la imagen.
-  Si la imagen carga, la cubre; si falla, `@error` la oculta y queda el texto.
+- La cara siempre contiene el bloque `symbol` + `name` debajo de la imagen: es
+  la cara base de los mazos sin arte, el respaldo de un archivo ausente y el
+  marcador de carga. `hideFailedImage` ya no existe.
+- Estado de imágenes por URL (SPEC 43), en memoria y sin persistencia:
+  `readyImageUrls` (descargada y decodificada), `failedImageUrls` (error en la
+  sesión) y `pendingImageUrls` (no reactivo: el render no lo lee).
+- El `<img>` lo montan los componentes inline `CardArt` y `CardBackArt`, solo
+  si su URL está en `readyImageUrls` y con `key` por URL: un elemento nunca
+  cambia de `src` ni pinta el arte de otra carta.
+- `collectMountedImageUrls` define la paridad de calentado: dorso, cima o
+  carta saliente, siguiente, fondo, última devuelta y caras boca arriba de la
+  tirada (montada con `v-show`). Un `watch` las encola en `warmImage`, con 4
+  descargas simultáneas y el dorso y la cima primero; no hay prefetch.
+- Un 404 o un corte de red queda en `failedImageUrls`, sin icono roto ni
+  reintento por render; el evento `online` lo vacía y recalienta lo montado.
+- `.card-image` no lleva animación: el elemento se remonta en cada cambio de
+  carta, así que un fundido por montaje destella en cada paso. El arte aparece
+  ya decodificado, con corte directo.
 - Tokens visuales:
   - superficies (SPEC 37): `--surface-base` `#1a1a24`, `--surface-deck` plano,
     `--surface-spreads` radial `#2c0053 → base` y `--surface-admin` radial
@@ -634,6 +650,15 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 27. **El barajado solo re-orienta cartas ocultas.** `applyDeckOrientation` salta
     las cartas con `faceUp: true`; una carta boca arriba conserva su `reversed`
     aunque la opción cambie. Es deliberado: no se altera lo visible.
+28. **En la plantilla in-DOM los componentes no se autocierran.** El navegador
+    parsea `#app` antes que Vue, así que `<card-art … />` deja el componente
+    abierto y anida el siguiente (rompe el `v-else` de la mini-carta); se
+    escriben con cierre explícito. En las islas `x-template` el compilador de
+    Vue sí admite el autocerrado de elementos vacíos como `img`.
+29. **La imagen solo se pide porque está montada.** El calentado es la única
+    vía de descarga: si una URL no la enumera `collectMountedImageUrls`, no se
+    pide. Añadir una carta nueva a la plantilla exige añadirla también ahí, o
+    se quedará en el marcador de texto.
 
 ## 13. Deuda conocida y horizonte
 
