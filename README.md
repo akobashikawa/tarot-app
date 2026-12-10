@@ -15,7 +15,7 @@ Baraja de tarot virtual.
 - El puntero es un icono que flota discretamente en una posición determinada y es el que se arrastra para hacer los gestos, volviendo a su posición al ser soltado.
 - Cuando el puntero se arrastra hacia las esquinas, se visualizan iconos que permiten acceder a otras zonas de la aplicación.
 	- En la esquina superior izquierda, para pasar a la pantalla de la tirada.
-	- En la esquina superior derecha, para la administración.
+	- En la esquina superior derecha, para la ayuda; dentro están la configuración y el reinicio.
 	- En la esquina inferior derecha, para dar la vuelta al mazo: invierte el orden y voltea cada carta.
 	- En la esquina inferior izquierda, para restablecer el mazo y la tirada actuales; pide confirmación si hay algo que perder.
 	- La visualización previa del icono ayuda a asegurar la opción deseada.
@@ -74,21 +74,21 @@ Baraja de tarot virtual.
 
 ## Superficies
 - Cada pantalla tiene su superficie. El mazo es neutro (`#1a1a24`); la tirada usa un degradado radial morado centrado, el administrador el mismo degradado en cian y la ayuda en verde; todos terminan en la base neutra, no en negro.
-- El morado y el cian son los colores de grupo de los comandos de esas pantallas (SPEC 35): el destello del cuadrante ↖ y el del botón «⚙ Admin» previsualizan el color de la pantalla de destino.
+- El morado, el verde y el dorado son los colores de grupo de las pantallas y de sus comandos (SPEC 35): el destello del cuadrante de la ayuda y el del botón «?» previsualizan el color del destino.
 - El dorso de la carta es neutro, también en la carta colocada y en la miniatura de la franja; la imagen del dorso no cambia.
 - Los tres colores son tokens `--surface-*` en `:root`: cambiarlos ajusta las superficies sin tocar los componentes.
 
 ## Teclado
 - La app se puede manejar sin puntero. Las teclas se leen por su posición física (QWERTY); en otros layouts la mnemónica cambia.
 - Pantalla del mazo:
-  - `Q` abre la pantalla de la tirada; `W` coloca la cima en la posición activa; `E` abre el administrador; `A` pasa la cima al fondo; `S` muestra la franja y la descripción de la cima; `Esc` las oculta; `D` trae la carta del fondo; `Z` restablece mazo y tirada; `X` devuelve la última carta colocada; `C` voltea el mazo; `R` invierte la cima; `B` baraja mientras se mantiene pulsada (igual que el puntero; al soltar se cierra); `Enter` o `Espacio` voltean la cima.
+  - `Q` abre la pantalla de la tirada; `W` coloca la cima en la posición activa; `E` abre la ayuda; `A` pasa la cima al fondo; `S` muestra la franja y la descripción de la cima; `Esc` las oculta; `D` trae la carta del fondo; `Z` restablece mazo y tirada; `X` devuelve la última carta colocada; `C` voltea el mazo; `R` invierte la cima; `B` baraja mientras se mantiene pulsada (igual que el puntero; al soltar se cierra); `Enter` o `Espacio` voltean la cima.
   - Las flechas equivalen a `W`, `A`, `D` y `X`.
-  - En el mazo, al pulsar una tecla se ilumina la misma esquina o lado que su gesto durante un instante, con el color del grupo del comando: morado para lo relacionado con la tirada, dorado para el orden del mazo, rojo para el restablecimiento y turquesa para el administrador y la ayuda. En la tirada no se iluminan zonas: `E` enciende el botón «⚙ Admin» y `?` enciende el botón «?» antes de abrir. Si el mazo está animando, el comando se encola (solo el último) o se descarta si es destructivo.
+  - En el mazo, al pulsar una tecla se ilumina la misma esquina o lado que su gesto durante un instante, con el color del grupo del comando: morado para lo relacionado con la tirada, dorado para el orden del mazo, rojo para el restablecimiento y verde para la ayuda. En la tirada no se iluminan zonas: `E` y `?` encienden el botón «?» antes de abrir. Si el mazo está animando, el comando se encola (solo el último) o se descarta si es destructivo.
 - Pantalla de la tirada:
   - `1`–`9` y `0` seleccionan la posición 1–10 sin colocar ni voltear; `N`, `→` y `↑` avanzan, `P`, `←` y `↓` retroceden con vuelta; `Enter` o `Espacio` colocan si el hueco está vacío y voltean si está ocupado, como el doble toque. `R` invierte la carta seleccionada.
   - El cursor reutiliza la posición seleccionada: la trae al frente, la resalta con un anillo ámbar y la descripción superior la sigue. Con la carta boca arriba, el anillo añade un separador oscuro y un halo mayor para leerse sobre la cara clara; vacío y boca abajo conservan el anillo normal. Con las franjas ocultas el cursor se ve, pero no la descripción.
   - `S` muestra las descripciones de la posición y de su carta boca arriba; `Esc` las oculta y, si no hay nada visible, vuelve al mazo. El tap en el fondo sigue alternando.
-  - `Q` vuelve al mazo; `E` abre el administrador; `Ctrl`/`Cmd` + `C` copia la lectura si no hay texto seleccionado.
+  - `Q` vuelve al mazo; `E` abre la ayuda; `Ctrl`/`Cmd` + `C` copia la lectura si no hay texto seleccionado.
 - Global:
   - `?` o `F1` abren la pantalla de ayuda desde cualquier pantalla y la cierran si ya está abierta; cada comando con tono muestra un punto de su color. `Esc` cierra por capas: la ayuda, el administrador, las descripciones de la tirada y, si no queda nada, vuelve al mazo.
   - `Enter` o `Espacio` activan el botón enfocado (Copiar, Admin, Ayuda, Volver) en lugar de la acción de la pantalla.
@@ -97,14 +97,16 @@ Baraja de tarot virtual.
 
 ## Ayuda
 - La ayuda vive en su propia pantalla, hermana del administrador, con superficie verde y por encima de todo. Se apila sobre la pantalla actual y el botón de volver regresa al origen: «← Mazo», «← Tiradas» o «← Admin».
-- Se abre con `?` o `F1` y con los botones «?» de la tirada y «? Ayuda» del administrador; el mazo no gana botones y conserva su superficie limpia.
-- La tabla de gestos se genera desde `ZONE_COMMANDS` (las cuatro esquinas y los cuatro lados) y la de teclas desde `KEYMAPS`: una tecla nueva aparece sin tocar la plantilla. Los dígitos `1`–`9`/`0` y los atajos globales son las únicas filas escritas a mano.
+- Se abre con `?`, `F1` o `E`, arrastrando el puntero a la esquina superior derecha, y con los botones «?» de la tirada y «? Ayuda» del administrador; el mazo no gana botones y conserva su superficie limpia.
+- Dentro están «⚙ Admin», que abre el administrador encima (volver dice «← Ayuda»), y «⟲ Reiniciar», que confirma solo si hay estado y, al completarse, cierra la ayuda y muestra el mazo. Ambos quedan fijos arriba a la derecha, como en la tirada. El reset de la esquina inferior izquierda sigue disponible.
+- La pantalla empieza por un diagrama de la carta con la rejilla QWERTY —cuatro esquinas, cuatro lados y el puntero en el centro—, sigue con la tabla de gestos y las de teclas y termina con un glosario breve de diez términos. Las tablas y el glosario son compactos: una fila por ítem, también en móvil.
+- La tabla de gestos se genera desde `ZONE_COMMANDS` y la de teclas desde `KEYMAPS`: una tecla nueva aparece sin tocar la plantilla. Los dígitos `1`–`9`/`0` y los atajos globales son las únicas filas escritas a mano.
 - «Ajustes» ya no contiene la tabla de atajos: muestra un párrafo y el botón «Ver guía y atajos».
 - El enlace «Leer la guía completa» abre `public/guia.html` en una pestaña nueva, para no perder la partida en curso. La guía es estática, no repite atajos y remite a la ayuda en vivo.
 - La ayuda no se persiste: al recargar, la app arranca en el mazo.
 
 ## Administrador
-- Se abre desde la esquina superior derecha de la pantalla del mazo o desde el botón «⚙ Admin» de la pantalla de la tirada.
+- Se abre desde «⚙ Admin» de la ayuda o desde el botón «⚙ Admin» de la pantalla de la tirada; volver regresa a la ayuda o a la tirada.
 - Una sola pantalla con tres pestañas:
 	- **Mazos:** lista los mazos disponibles con nombre, id, número de cartas y distintivo `ACTIVO`; por HTTP incluye `rws`, `french` y `marseille`; muestra la definición JSON del seleccionado; «Usar este mazo» lo activa y reinicia mazo y tirada; «Cargar por id» carga `decks/<id>/deck.json`, lo registra y lo selecciona sin activarlo.
 	- **Tiradas:** lista las tiradas con número de posiciones y distintivo `ACTIVA`; por HTTP incluye `celtic-cross` y las variantes `three-cards-*`; muestra su JSON; «Usar esta tirada» la activa y reinicia mazo y tirada; «Cargar por id» carga `spreads/<id>.json`, la registra y la selecciona sin activarla.

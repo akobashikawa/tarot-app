@@ -7,6 +7,10 @@
 > teclas y gestos generadas desde `KEYMAPS`/`ZONE_COMMANDS` y un enlace a
 > `public/guia.html`, sustituyendo la ayuda incrustada en «Ajustes».
 
+> **Nota (SPEC 42):** la ayuda pasa a la esquina superior derecha, estrena
+> «⚙ Configuración» y «⟲ Reiniciar», sustituye `HELP_SECTIONS` por un diagrama
+> y un glosario, y `toggleHelp` queda como único comando de ayuda.
+
 ## Por qué existe este spec
 
 `?` y `F1` abren hoy el administrador en la pestaña «Ajustes». La ayuda existe,

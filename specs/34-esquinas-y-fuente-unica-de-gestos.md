@@ -8,6 +8,10 @@
 Este spec sustituye el mapa de esquinas descrito en SPEC 06, 15, 24, 26 y 31.
 Esas specs no se reescriben: quedan como historia y esta las supersede.
 
+> **Nota (SPEC 42):** la esquina superior derecha ya no abre el administrador:
+> abre la ayuda. El administrador queda en los botones («⚙ Configuración» en
+> la ayuda y «⚙ Admin» en la tirada). El resto del mapa no cambia.
+
 ## Por qué existe este spec
 
 La misma relación zona→acción está declarada tres veces: `KEY_FEEDBACK`
