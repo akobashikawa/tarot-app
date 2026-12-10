@@ -181,7 +181,9 @@
       overflow: hidden;
     }
 
-    /* Imagen de carta/dorso: ocupa el contenedor y se ajusta */
+    /* Imagen de carta/dorso: ocupa el contenedor y se ajusta. Aparece con un
+       fundido corto (SPEC 43); el elemento solo existe cuando su URL ya está
+       decodificada, así que la animación nunca tapa una espera. */
     .card-image {
       position: absolute;
       inset: 0;
@@ -190,6 +192,19 @@
       object-fit: cover;
       border-radius: inherit;
       pointer-events: none;
+      animation: image-in 120ms ease-out;
+    }
+
+    @keyframes image-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* SPEC 43: con movimiento reducido, el arte aparece ya completo. */
+    @media (prefers-reduced-motion: reduce) {
+      .card-image {
+        animation: none;
+      }
     }
 
     /* Ajuste por mazo (`imageFit: "contain"`): muestra la imagen de la cara
@@ -4730,6 +4745,15 @@
           immediate: true,
           flush: 'pre',
         });
+
+        // Recuperar la red no condena una carta hasta recargar (SPEC 43): se
+        // vacían los fallos y se recalienta lo montado, que es lo que el
+        // usuario puede estar viendo.
+        const retryFailedImages = () => {
+          failedImageUrls.clear();
+          collectMountedImageUrls().forEach(warmImage);
+        };
+        window.addEventListener('online', retryFailedImages);
 
         // Desactiva la transición un instante para recolocar la cima en el
         // centro sin que se la vea regresar (ya está fuera de pantalla)
