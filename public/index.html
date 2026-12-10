@@ -2720,6 +2720,76 @@
   <script>
     const { createApp, ref, computed, onMounted, nextTick, watch, reactive } = Vue;
 
+    // ===== Estado de las imágenes de carta (SPEC 43) =====
+
+    // El bitmap pertenece al archivo, no al elemento que lo muestra: el render
+    // solo monta una imagen cuando su URL ya está descargada y decodificada,
+    // así que un <img> nunca pinta el arte de otra carta mientras cambia
+    // `src`. Clave por URL, en memoria y sin persistencia: es caché del
+    // navegador, no una preferencia.
+    const readyImageUrls = reactive(new Set());  // descargada y decodificada
+    const failedImageUrls = reactive(new Set()); // error en esta sesión
+    const pendingImageUrls = new Set();          // no reactivo: el render no lo lee
+
+    // Cuatro descargas simultáneas: el resto espera en la cola FIFO. El orden
+    // de encolado es la prioridad (dorso y cima del mazo primero).
+    const IMAGE_WARM_LIMIT = 4;
+    const warmImageQueue = [];
+    let activeImageWarms = 0;
+
+    const isImageReady = (url) => !!url && readyImageUrls.has(url);
+    const readyImageUrl = (url) => (isImageReady(url) ? url : null);
+    const markImageReady = (url) => {
+      failedImageUrls.delete(url);
+      readyImageUrls.add(url);
+    };
+    const markImageFailed = (url) => {
+      readyImageUrls.delete(url);
+      failedImageUrls.add(url);
+    };
+
+    // Arranca las descargas que la cola admita. Cada URL se da por lista solo
+    // cuando está decodificada: el primer pintado del <img> no paga trabajo.
+    const pumpImageWarmQueue = () => {
+      while (activeImageWarms < IMAGE_WARM_LIMIT && warmImageQueue.length > 0) {
+        const url = warmImageQueue.shift();
+        activeImageWarms += 1;
+        const image = new Image();
+        image.decoding = 'async';
+        image.onload = async () => {
+          try {
+            await image.decode();
+          } catch (_) {
+            // El bitmap ya existe aunque el motor no complete decode(): sirve.
+          }
+          pendingImageUrls.delete(url);
+          activeImageWarms -= 1;
+          if (image.naturalWidth > 0) markImageReady(url);
+          else markImageFailed(url);
+          pumpImageWarmQueue();
+        };
+        image.onerror = () => {
+          pendingImageUrls.delete(url);
+          markImageFailed(url);
+          activeImageWarms -= 1;
+          pumpImageWarmQueue();
+        };
+        image.src = url;
+      }
+    };
+
+    // Única vía de descarga (SPEC 43): no hay prefetch especulativo, solo se
+    // pide lo que la plantilla monta. `new Image()` funciona igual por HTTP y
+    // por file://, a diferencia de `fetch`.
+    const warmImage = (url) => {
+      if (!url || readyImageUrls.has(url) || failedImageUrls.has(url) || pendingImageUrls.has(url)) {
+        return;
+      }
+      pendingImageUrls.add(url);
+      warmImageQueue.push(url);
+      pumpImageWarmQueue();
+    };
+
     // ===== Contrato y carga de mazos (SPEC 12) =====
 
     // El código solo conoce la forma de un mazo, no sus palos, rangos ni
@@ -4599,6 +4669,40 @@
         // nueva cima (la visible es la saliente deslizándose); en reposo y
         // durante el arrastre, la siguiente del mazo
         const underCard = computed(() => (isExiting.value ? topCard.value : nextCard.value));
+
+        // URLs montadas (SPEC 43): paridad exacta con lo que la plantilla
+        // pinta, incluido lo montado pero oculto —la siguiente del mazo, las
+        // vistas previas de SPEC 26 y la tirada, que sigue montada con
+        // `v-show`— porque es lo que el usuario puede ver en el siguiente
+        // gesto. El orden es la prioridad de la cola: el dorso se pinta
+        // primero y la cima se voltea antes que el resto.
+        const collectMountedImageUrls = () => {
+          const urls = [];
+          const shownTopCard = isExiting.value ? outgoingCard.value : topCard.value;
+          [deckBackImage.value,
+            getCardImageUrl(shownTopCard),
+            getCardImageUrl(underCard.value),
+            getCardImageUrl(bottomCard.value),
+            getCardImageUrl(lastPlacedCard.value)].forEach((url) => {
+            if (url) urls.push(url);
+          });
+          // Las caras boca abajo de la tirada muestran el dorso, ya incluido
+          // arriba; solo las boca arriba añaden su propio arte.
+          spread.value.positions.forEach((position) => {
+            if (!position.card?.faceUp) return;
+            const url = getCardImageUrl(position.card);
+            if (url) urls.push(url);
+          });
+          return [...new Set(urls)];
+        };
+
+        // Se recalcula antes de pintar: el calentado arranca en el mismo
+        // commit en que cambia el estado. `warmImage` descarta lo ya listo, lo
+        // ya pedido y lo fallido, así que repetir URLs no duplica peticiones.
+        watch(collectMountedImageUrls, (urls) => urls.forEach(warmImage), {
+          immediate: true,
+          flush: 'pre',
+        });
 
         // Desactiva la transición un instante para recolocar la cima en el
         // centro sin que se la vea regresar (ya está fuera de pantalla)
