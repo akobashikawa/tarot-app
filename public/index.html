@@ -1905,7 +1905,7 @@
                 <div class="back">
                   <img v-if="deckBackImage" :src="deckBackImage" class="card-image" alt="" @error="hideFailedImage" />
                 </div>
-                <div class="face">
+                <div class="face" :style="previewFaceStyle('position', position)">
                   <div class="face-text">
                     <span v-if="position.card.symbol" class="card-symbol">{{ position.card.symbol }}</span>
                     <span class="card-name">{{ position.card.name }}</span>
@@ -1918,6 +1918,14 @@
                     @error="hideFailedImage" />
                 </div>
               </div>
+              <!-- Pulso de inversión (SPEC 40): dentro del contenedor girado
+                   para que siga el contorno real también en posiciones
+                   cruzadas; `token` reinicia la animación. -->
+              <div
+                v-if="orientationPulse?.scope === 'position' && orientationPulse.position === position"
+                :key="orientationPulse.token"
+                class="orientation-pulse"
+                aria-hidden="true"></div>
             </div>
             <!-- Etiqueta de la posición: encima si la carta va girada -->
             <div class="label" :class="{ 'above': position.rotation % 180 !== 0 }">{{ position.name }}</div>
@@ -2696,6 +2704,7 @@
       canStart,       // () -> el primer dedo todavía puede empezar un giro
       onLock,         // (objetivo) -> el gesto se bloqueó como giro
       onPreview,      // (delta) -> ángulo acumulado, sin la base de la carta
+      onYield,        // () -> el pellizco gana y el giro se rinde
       onFinish,       // ({ committed, delta, target }) -> fin del gesto
     }) => {
       const pointers = new Map(); // pointerId -> { x, y, startX, startY }
@@ -2788,6 +2797,7 @@
             if (scaleScore >= angleScore) {
               // Gana el pellizco: el giro no se reintenta hasta levantar los dedos.
               state = 'yielded';
+              if (onYield) onYield();
               return;
             }
             state = 'locked';
@@ -3850,6 +3860,8 @@
             slot: findSlotAt(event.clientX, event.clientY),
             isCanceled: false,
           });
+          // Rotación de dos dedos sobre la carta seleccionada (SPEC 40).
+          spreadRotationTracker.begin(event.pointerId, event.clientX, event.clientY);
           if (viewPointers.size === 2) {
             const [firstPointer, secondPointer] = [...viewPointers.values()];
             pinch = {
@@ -3872,6 +3884,10 @@
           const dy = event.clientY - previousPointer.y;
           previousPointer.x = event.clientX;
           previousPointer.y = event.clientY;
+          // Giro vs pellizco: mientras el tracker está armado, el zoom y el
+          // pan esperan; si gana el pellizco, `onYield` rebasa su base.
+          spreadRotationTracker.move(event.pointerId, event.clientX, event.clientY);
+          if (spreadRotationTracker.isActive()) return;
           // Superar la tolerancia de toque (~10 px) convierte el gesto en
           // arrastre (pan): el puntero deja de contar como toque y el
           // pendiente se invalida (SPEC 07)
@@ -3899,6 +3915,8 @@
         };
 
         const onPointerUp = (event) => {
+          // Fin del giro antes de tocar los toques: un giro no es un tap.
+          spreadRotationTracker.end(event.pointerId);
           const pointerInfo = viewPointers.get(event.pointerId);
           viewPointers.delete(event.pointerId);
           if (viewPointers.size < 2) pinch = null;
@@ -4126,6 +4144,7 @@
           clearPendingTap();
           clearPendingDeckTap();
           deckRotationTracker.reset(); // sin giros ni vistas previas de la partida anterior
+          spreadRotationTracker.reset();
           clearOrientationPreview();
           orientationPulse.value = null;
           queuedIntent = null; // la partida anterior no deja comandos pendientes
@@ -5176,6 +5195,7 @@
         watch(activeScreen, () => {
           clearPendingDeckTap();
           deckRotationTracker.reset();
+          spreadRotationTracker.reset();
           clearOrientationPreview();
         });
 
@@ -5422,6 +5442,75 @@
           },
         });
 
+        // Rotación de dos dedos en la tirada (SPEC 40): solo sobre la carta de
+        // la posición seleccionada y boca arriba. Compite con el pellizco de
+        // SPEC 06; si gana el zoom, se rebasa la base del pellizco para que no
+        // haya salto al retomarlo.
+        let spreadRotationBase = 0;
+        let spreadRotationTarget = null;
+        const spreadRotationTracker = createRotationTracker({
+          canStart: () => activeScreen.value === 'spreads' && !isDeckBusy.value,
+          hitTest: (x, y) => {
+            const position = selectedPosition.value;
+            if (!position?.card?.faceUp) return null;
+            const card = canvasRef.value?.querySelector('.slot.selected .rotated-card');
+            if (!card) return null;
+            const rect = card.getBoundingClientRect();
+            const inside = x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+            return inside ? position : null;
+          },
+          isTargetFaceUp: (position) => position?.card?.faceUp === true,
+          onLock: (position) => {
+            spreadRotationBase = orientationAngleOf(position.card);
+            spreadRotationTarget = position;
+            pinch = null; // bajo un giro bloqueado el zoom no sigue
+            clearPendingTap();
+          },
+          onPreview: (delta) => {
+            setOrientationPreview({
+              scope: 'position',
+              position: spreadRotationTarget,
+              angle: spreadRotationBase + delta,
+            });
+          },
+          onYield: () => {
+            // El pellizco retoma desde la distancia actual, sin saltar.
+            const [first, second] = [...viewPointers.values()];
+            if (!first || !second) return;
+            pinch = {
+              distance: Math.max(1, Math.hypot(second.x - first.x, second.y - first.y)),
+              zoom: zoom.value,
+            };
+          },
+          onFinish: ({ committed, delta, target }) => {
+            // Si la selección cambió a mitad del gesto, no se invierte otra carta.
+            const isSameTarget = !!target && selectedPosition.value === target;
+            if (!isSameTarget) {
+              clearOrientationPreview();
+              return;
+            }
+            if (committed) {
+              const endAngle = spreadRotationBase + (delta >= 0 ? 180 : -180);
+              setOrientationPreview({
+                scope: 'position',
+                position: target,
+                angle: endAngle,
+                settleMs: ROTATE_SNAP_MS,
+              });
+              scheduleOrientationPreviewClear(ROTATE_SNAP_MS);
+              dispatch('invertSelectedCard');
+              return;
+            }
+            setOrientationPreview({
+              scope: 'position',
+              position: target,
+              angle: spreadRotationBase,
+              settleMs: ROTATE_RETURN_MS,
+            });
+            scheduleOrientationPreviewClear(ROTATE_RETURN_MS);
+          },
+        });
+
         // Teclado: resuelve la tecla a un comando de la pantalla activa.
         // Ignora eventos ya gestionados, la repeticion, la composicion de IME,
         // los modificadores y los campos editables. Esc es global y no escribe:
@@ -5547,6 +5636,7 @@
             pointerY.value = 0;
             // Un giro interrumpido no debe dejar vista previa ni tracker vivos
             deckRotationTracker.reset();
+            spreadRotationTracker.reset();
             clearOrientationPreview();
           };
           window.addEventListener('blur', onWindowBlur);
