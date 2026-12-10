@@ -208,7 +208,7 @@ Criterio: **cero estado persistido**. La pila vive en memoria y arranca en
 | `?` / `F1` en ayuda | — | cierra la ayuda y vuelve al origen |
 | `Esc` en ayuda | — | cierra la ayuda y vuelve al origen |
 | Volver en ayuda | — | `← Mazo` / `← Tiradas` / `← Admin` según el origen |
-| Activar tirada en admin | `activeScreen = 'spreads'` | `replaceScreen('spreads')` |
+| Doble toque en la franja | `activeScreen = 'spreads'` | `replaceScreen('spreads')` |
 
 Reglas:
 

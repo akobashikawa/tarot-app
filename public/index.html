@@ -20,6 +20,7 @@
       --z-description: 35; /* capa de descripciones contextuales */
       --z-feedback: 36;    /* feedback efímero de arrastre */
       --z-admin: 40;       /* administrador general */
+      --z-help: 45;        /* pantalla de ayuda (SPEC 41) */
 
       /* Tonos del feedback por comando (SPEC 35): el color sigue al comando,
          no a la zona. Para experimentar basta cambiar estos valores; las
@@ -1125,7 +1126,8 @@
     .spreads-screen .back-button,
     .spreads-screen .admin-button,
     .spreads-screen .copy-button,
-    .admin-screen .back-button {
+    .admin-screen .back-button,
+    .help-screen .back-button {
       padding: 10px 16px;
       border-radius: 10px;
       border: 2px solid rgba(255, 255, 255, 0.45);
@@ -1141,7 +1143,8 @@
 
     /* El botón de volver se fija arriba a la izquierda */
     .spreads-screen .back-button,
-    .admin-screen .back-button {
+    .admin-screen .back-button,
+    .help-screen .back-button {
       position: fixed;
       top: 16px;
       left: 16px;
@@ -1166,7 +1169,8 @@
     .spreads-screen .back-button:hover,
     .spreads-screen .admin-button:hover,
     .spreads-screen .copy-button:not(:disabled):hover,
-    .admin-screen .back-button:hover {
+    .admin-screen .back-button:hover,
+    .help-screen .back-button:hover {
       background: rgba(255, 255, 255, 0.25);
     }
 
@@ -1199,6 +1203,29 @@
       .spreads-actions {
         gap: 6px;
       }
+    }
+
+    /* ===== Pantalla de ayuda (SPEC 41) ===== */
+
+    /* Pantalla completa hermana del administrador: opaca y por encima de
+       todo. En este paso solo el contenedor y el botón de volver; el
+       contenido llega con el resto de la spec. */
+    .help-screen {
+      position: fixed;
+      inset: 0;
+      z-index: var(--z-help);
+      background: var(--surface-base);
+      color: rgba(255, 255, 255, 0.85);
+      overflow-y: auto;
+      overflow-x: hidden;
+      touch-action: pan-y; /* la pantalla de ayuda hace scroll con el dedo */
+      user-select: none;
+    }
+
+    .help-content {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 80px 24px 32px; /* deja libre el botón de volver */
     }
 
     /* ===== Administrador general (SPEC 08/15) ===== */
@@ -1849,7 +1876,7 @@
         @pointercancel="onPointerUp">
         <!-- Botón de volver: fijo arriba a la izquierda (espejo del gesto
              que llega a esta pantalla desde la pantalla del mazo) -->
-        <button class="back-button" @click="activeScreen = 'deck'">← Mazo</button>
+        <button class="back-button" @click="replaceScreen('deck')">← Mazo</button>
         <!-- Acciones de la esquina superior derecha (SPEC 27): copiar la
              lectura y abrir el administrador. El grupo queda excluido de
              los gestos de la pantalla (SPEC 08/15/27) -->
@@ -1945,7 +1972,7 @@
       <div
         class="admin-screen"
         v-show="activeScreen === 'admin'">
-        <button class="back-button" @click="closeAdmin">{{ adminBackLabel }}</button>
+        <button class="back-button" @click="closeScreen">{{ backLabel }}</button>
         <div class="admin-content">
           <nav class="admin-tabs" role="tablist" aria-label="Secciones del administrador">
             <button
@@ -2191,6 +2218,23 @@
                 @click="restoreDefaults">Restaurar valores por defecto</button>
             </section>
           </div>
+        </div>
+      </div>
+    </transition>
+
+    <!-- ===== Pantalla de ayuda (SPEC 41) ===== -->
+
+    <!-- Pantalla completa hermana del administrador. Se abre con ?/F1 desde
+         cualquier pantalla, se apila encima del origen y vuelve a él con el
+         botón de volver o Esc. El contenido se completa más adelante en la
+         spec. -->
+    <transition name="fade">
+      <div
+        class="help-screen"
+        v-show="activeScreen === 'help'">
+        <button class="back-button" @click="closeScreen">{{ backLabel }}</button>
+        <div class="help-content">
+          <h1>Ayuda</h1>
         </div>
       </div>
     </transition>
@@ -3484,17 +3528,56 @@
           };
         };
 
-        // Pantalla activa (SPEC 06/08/15): cuál de las pantallas se muestra.
-        // La del mazo es la inicial y la principal (puntero, franja de la
-        // tirada y barra de debug); la de tiradas la cubre cuando
-        // está activa y el administrador general la cubre a su vez.
-        const activeScreen = ref('deck'); // 'deck' | 'spreads' | 'admin'
+        // Pantalla activa (SPEC 06/08/15/41): pila de pantallas. La cima es
+        // la visible y el frame anterior da la etiqueta de volver. La del
+        // mazo es la inicial y la principal; la de tiradas la cubre, el
+        // administrador se apila encima y la ayuda se apila sobre
+        // cualquiera. El estado es efímero: no se persiste.
+        const screenStack = ref(['deck']); // 'deck' | 'spreads' | 'admin' | 'help'
+        const activeScreen = computed(() => screenStack.value[screenStack.value.length - 1]);
+        const previousScreen = computed(() => screenStack.value[screenStack.value.length - 2] ?? null);
 
-        // Administrador general (SPEC 15): pestaña activa y pantalla de
-        // regreso. La pestaña se recuerda solo durante la sesión; el botón
-        // de volver regresa a la pantalla desde la que se abrió.
+        const pushScreen = (id) => {
+          if (activeScreen.value === id) return;
+          screenStack.value = [...screenStack.value, id];
+        };
+
+        const popScreen = () => {
+          if (screenStack.value.length > 1) {
+            screenStack.value = screenStack.value.slice(0, -1);
+          }
+        };
+
+        // Volver a una pantalla que puede estar ya debajo: pop si es la
+        // anterior, replace si no. Así la pila no crece al repetir.
+        const replaceScreen = (id) => {
+          popScreen();
+          pushScreen(id);
+        };
+
+        // El foco no debe quedarse en un control que se oculta: si no, los
+        // atajos de teclado se ignoran al volver a la pantalla anterior.
+        const blurActiveElement = () => {
+          const active = document.activeElement;
+          if (active && active !== document.body && typeof active.blur === 'function') active.blur();
+        };
+
+        const closeScreen = () => {
+          blurActiveElement();
+          popScreen();
+        };
+
+        // Etiqueta del botón de volver según la pantalla de origen (SPEC 41)
+        const backLabel = computed(() => ({
+          deck: '← Mazo',
+          spreads: '← Tiradas',
+          admin: '← Admin',
+        }[previousScreen.value] ?? '← Volver'));
+
+        // Administrador general (SPEC 15): pestaña activa. La pestaña se
+        // recuerda solo durante la sesión; el botón de volver regresa a la
+        // pantalla desde la que se abrió.
         const adminTab = ref('decks'); // 'decks' | 'spreads' | 'settings'
-        const adminReturnScreen = ref('deck'); // 'deck' | 'spreads'
 
         // Filas del administrador (SPEC 15): la del mazo y la de la tirada
         // que se muestran en el JSON. Al abrir se selecciona el recurso
@@ -3510,7 +3593,6 @@
 
         const openAdmin = (tab = null) => {
           if (activeScreen.value !== 'admin') {
-            adminReturnScreen.value = activeScreen.value === 'spreads' ? 'spreads' : 'deck';
             selectedDeckId.value = currentDeckId.value;
             selectedSpreadId.value = spread.value.id;
             deckIdInput.value = '';
@@ -3518,24 +3600,28 @@
             adminError.value = '';
           }
           if (tab) adminTab.value = tab;
-          activeScreen.value = 'admin';
+          pushScreen('admin');
         };
 
-        const closeAdmin = () => {
-          // El foco no debe quedarse en un campo que se oculta: si no, los
-          // atajos de teclado se ignorarian al volver al mazo o a la tirada.
-          const active = document.activeElement;
-          if (active && active !== document.body && typeof active.blur === 'function') active.blur();
-          activeScreen.value = adminReturnScreen.value;
+        // Ayuda (SPEC 41): pantalla hermana del administrador. Se abre con
+        // ?/F1 desde cualquier pantalla y vuelve al origen exacto. Un toque
+        // pendiente de la pantalla de origen no debe dispararse al volver.
+        const openHelp = () => {
+          clearPendingDeckTap();
+          clearPendingTap();
+          pushScreen('help');
+        };
+
+        const closeHelp = () => {
+          clearPendingDeckTap();
+          clearPendingTap();
+          closeScreen();
         };
 
         const switchAdminTab = (tab) => {
           adminTab.value = tab;
           adminError.value = '';
         };
-
-        const adminBackLabel = computed(() =>
-          adminReturnScreen.value === 'spreads' ? '← Tiradas' : '← Mazo');
 
         // Vista de la pantalla de tiradas (SPEC 06): la escala de la vista
         // y su desplazamiento (scroll) en px; recuerdan mientras viva la
@@ -3948,7 +4034,8 @@
           const focused = document.activeElement;
           if (focused && focused !== document.body) {
             if ((screen !== 'spreads' && focused.closest?.('.spreads-screen')) ||
-                (screen !== 'admin' && focused.closest?.('.admin-screen'))) {
+                (screen !== 'admin' && focused.closest?.('.admin-screen')) ||
+                (screen !== 'help' && focused.closest?.('.help-screen'))) {
               focused.blur();
             }
           }
@@ -4939,6 +5026,7 @@
           invertSelectedCard:   'deck',
           resetDeckAndSpread:   'danger',    // destructivo
           openAdminScreen:      'admin',     // configuración
+          openHelpScreen:       'admin',     // misma familia que la configuración
         };
         const toneOf = (commandId) => COMMAND_TONES[commandId] ?? null;
         const zoneTone = (gesture) => toneOf(gestureCommand(gesture));
@@ -5088,7 +5176,7 @@
           // pantalla estable
           if (isExiting.value || isIncoming.value || isTurningDeck.value || isShuffling.value) return;
           if (target === 'strip') {
-            activeScreen.value = 'spreads';
+            replaceScreen('spreads');
             return;
           }
           if (target !== 'card' || !topCard.value) return;
@@ -5271,6 +5359,7 @@
             Space: 'confirmSelection',
           },
           admin: {},
+          help: {},
         };
 
         // Numeros: seleccionan la posicion 1..10 (0 = decima). Teclado
@@ -5296,6 +5385,8 @@
           turnDeck: 'Voltear el mazo',
           recallLastPlacedCard: 'Devolver la última carta colocada',
           openAdminScreen: 'Abrir el administrador',
+          openHelpScreen: 'Abrir la ayuda',
+          closeHelpScreen: 'Cerrar la ayuda',
           shuffleDeck: 'Barajar',
           openDeckScreen: 'Volver al mazo',
           moveSelectionNext: 'Siguiente posición',
@@ -5354,9 +5445,13 @@
                                   guarded: false, queueable: false },
           shuffleDeck:          { run: startKeyboardShuffle, guarded: true,  queueable: true  },
           resetDeckAndSpread:   { run: resetGame,             guarded: true,  queueable: false },
-          openSpreadsScreen:    { run: () => { activeScreen.value = 'spreads'; }, guarded: true,  queueable: false },
-          openDeckScreen:       { run: () => { activeScreen.value = 'deck'; },    guarded: false, queueable: false },
+          openSpreadsScreen:    { run: () => pushScreen('spreads'), guarded: true,  queueable: false },
+          openDeckScreen:       { run: () => replaceScreen('deck'), guarded: false, queueable: false },
           openAdminScreen:      { run: () => openAdmin(),     guarded: true,  queueable: false },
+          openHelpScreen:       { run: openHelp,              guarded: false, queueable: false },
+          closeHelpScreen:      { run: closeHelp,             guarded: false, queueable: false },
+          toggleHelp:           { run: () => (activeScreen.value === 'help' ? closeHelp() : openHelp()),
+                                  guarded: false, queueable: false },
           showOverlays:         { run: showOverlays,          guarded: false, queueable: false },
           copyReading:          { run: copyReadingMarkdown,   guarded: false, queueable: false },
           // Tirada
@@ -5534,13 +5629,16 @@
           }
           if (event.ctrlKey || event.metaKey || event.altKey) return;
           if (event.key === 'Escape') {
-            if (activeScreen.value === 'admin') {
-              closeAdmin();
+            // Esc cierra por capas (SPEC 33/41): primero la ayuda, después
+            // el administrador, después las descripciones visibles de la
+            // tirada y, si no hay nada que cerrar, vuelve al mazo.
+            if (activeScreen.value === 'help') {
+              closeHelp();
+            } else if (activeScreen.value === 'admin') {
+              closeScreen();
             } else if (activeScreen.value === 'spreads') {
-              // Esc cierra por capas (SPEC 33): primero las descripciones
-              // visibles; si no hay nada que ocultar, vuelve al mazo.
               if (spreadsOverlaysVisible.value) hideOverlays();
-              else activeScreen.value = 'deck';
+              else replaceScreen('deck');
             } else {
               hideOverlays(); // mazo: franja y descripcion de la cima
             }
@@ -5553,10 +5651,11 @@
           if ((event.code === 'Enter' || event.code === 'NumpadEnter' ||
                event.code === 'Space') &&
               target && target.closest?.('button, a, [role="button"]')) return;
-          // Ayuda de atajos: se abre en la pestaña «Ajustes».
+          // Ayuda (SPEC 41): ? y F1 abren la pantalla de ayuda desde
+          // cualquier pantalla y la cierran si ya está abierta.
           if (event.key === '?' || event.code === 'F1') {
             event.preventDefault();
-            openAdmin('settings');
+            dispatch('toggleHelp');
             return;
           }
           // Numeros (solo en la tirada): seleccionan la posicion 1..10 sin
@@ -5851,9 +5950,10 @@
           adminError,
           isLoadingResource,
           adminTab,
-          adminBackLabel,
+          backLabel,
           switchAdminTab,
-          closeAdmin,
+          closeScreen,
+          replaceScreen,
           openAdmin,
           activePosition,
           placedCardCount,
