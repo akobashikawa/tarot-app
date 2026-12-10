@@ -5,6 +5,9 @@
 > **Fecha:** 2026-12-07
 > **Objetivo:** Que el cuadrante, el semicírculo y el destello del botón identifiquen el grupo semántico del comando con un color, definido en tokens fáciles de experimentar.
 
+> **Nota (SPEC 42):** el grupo `admin` (turquesa) se retira al quedarse sin
+> comandos; la ayuda usa un grupo `help` verde. Los demás tonos no cambian.
+
 ## Por qué existe este spec
 
 Hoy todo el feedback usa el mismo dorado: el cuadrante dice *dónde* va el

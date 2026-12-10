@@ -75,7 +75,8 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 - `.description-layer` vive fuera de `.spreads-screen`, tiene
   `pointer-events: none` y solo sus paneles capturan punteros: no hay que
   excluirlos de `onWheel`, `onPointerDown`, `onPointerMove` ni `onPointerUp`.
-- `openAdmin` selecciona la tirada activa y abre la pestaña correspondiente.
+- `openAdmin` selecciona el mazo y la tirada activos y conserva la pestaña de la
+  sesión; desde la ayuda se apila encima y vuelve con «← Ayuda».
 - La ayuda (`'help'`, SPEC 41) se apila sobre el mazo, la tirada o el
   administrador; su `h1` recibe el foco al entrar y el control de origen lo
   recupera al cerrar. `?`/`F1` alternan y `Esc` la cierra antes que el admin.
@@ -246,7 +247,7 @@ Hay **dos instancias de Interact.js** que comparten las mismas opciones
 | arriba | La cima se coloca en la primera posición vacía con su orientación y sale del mazo. |
 | abajo | Devuelve la última carta colocada al tope (LIFO), con su orientación; la posición queda vacía. |
 | esquina superior izquierda | Abre la pantalla de tiradas. |
-| esquina superior derecha | Abre el administrador. |
+| esquina superior derecha | Abre la ayuda (configuración y reset viven dentro). |
 | esquina inferior derecha | Gira el mazo: invierte el orden y voltea cada carta. |
 | esquina inferior izquierda | Restablece el mazo y la tirada actuales; confirma si hay estado. |
 
@@ -501,26 +502,28 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 - **Feedback.** `flashCorner`/`flashSide` (180 ms) se suman a
   `litCorner`/`litSide` en `activeCorner`/`activeSide`; la capa sigue siendo la
   de SPEC 24. `flashFeedback` decide el destino por pantalla: zonas solo en el
-  mazo y, en la tirada, el botón del comando si existe (`E` enciende
-  `.admin-button` y `?` enciende `.help-button`, con `COMMAND_BUTTONS` y
-  `FLASH_MS`). `lastCommand` se añade a `debugLine` y ahora también registra
-  los gestos.
-- **Tonos (SPEC 35).** `COMMAND_TONES` asigna un grupo a cada comando
-  (`spreads`, `deck`, `danger`, `admin`) y `zoneTone` lo deriva del comando, no
+  mazo y, en la tirada, el botón del comando si existe (`E` y `?` encienden
+  `.help-button`, con `COMMAND_BUTTONS` y `FLASH_MS`). `lastCommand` se añade a
+  `debugLine` y ahora también registra los gestos.
+- **Tonos (SPEC 35/42).** `COMMAND_TONES` asigna un grupo a cada comando
+  (`spreads`, `deck`, `danger`, `help`) y `zoneTone` lo deriva del comando, no
   de la zona, así el gesto y la tecla del mismo comando coinciden. `litCorner`/
   `litSide` y el destello llevan `{ zone, tone }`; `zoneClass` emite `lit` y
-  `tone-*`, y `adminButtonClass` hace lo mismo con el botón. Los colores son
+  `tone-*`, y `helpButtonClass` hace lo mismo con el botón «?». Los colores son
   tokens `--tone-*-bg` / `--tone-*-glow` en `:root` y las clases `.tone-*` solo
   los asignan: ajustar la paleta no toca componentes. El puntero agarrado y el
   círculo de barajado siguen dorados.
-- **Ayuda (SPEC 41).** `keyboardHelp` invierte `KEYMAPS` y agrupa teclas por
+- **Ayuda (SPEC 41/42).** `keyboardHelp` invierte `KEYMAPS` y agrupa teclas por
   comando; `gestureHelp` hace lo mismo con `ZONE_COMMANDS` y `ZONE_LABELS`.
-  `?`/`F1` abren o cierran la pantalla `'help'` (`toggleHelp`, sin guarda ni
-  cola) y las tablas se pintan allí, no en «Ajustes». `HELP_SECTIONS` guarda la
-  guía breve; `HELP_EXTRA_ROWS` (dígitos) y `GLOBAL_KEY_ROWS` (atajos globales)
-  son las únicas filas escritas a mano. Cada fila con tono añade `tone` y la
-  plantilla pinta un `.key-tone` con `--tone-bg`/`--tone-glow`. El foco entra
-  en el `h1` y vuelve al control de origen al cerrar.
+  `toggleHelp` (sin guarda ni cola) es el único comando de ayuda y lo despachan
+  `?`/`F1`, `E` y la esquina superior derecha; las tablas se pintan en la
+  pantalla `'help'`, no en «Ajustes». `HELP_GLOSSARY` guarda las diez
+  definiciones y el diagrama es decorativo (`aria-hidden`, sin punteros);
+  `HELP_EXTRA_ROWS` (dígitos) y `GLOBAL_KEY_ROWS` (atajos globales) son las
+  únicas filas escritas a mano. Cada fila con tono añade `tone` y la plantilla
+  pinta un `.key-tone` con `--tone-bg`/`--tone-glow`. El foco entra en el `h1` y
+  vuelve al control de origen al cerrar; el reset con éxito no lo restaura y
+  deja la pila en `['deck']`.
 - **Mostrar y ocultar (SPEC 33).** `S` llama a `showOverlays` y `Esc` a
   `hideOverlays`, ambos idempotentes; el tap del puntero y el fondo de la
   tirada siguen usando `toggleOverlays`. `Esc` cierra por capas:
@@ -656,8 +659,8 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   Solo existe el fixture `onboarding` (una carta y una posición) como respaldo
   offline y recurso de aprendizaje.
 - **Acciones de las esquinas:** superior izquierda abre la tirada; superior
-  derecha abre el administrador; inferior derecha gira el mazo; inferior
-  izquierda restablece mazo y tirada.
+  derecha abre la ayuda (con configuración y reset dentro); inferior derecha
+  gira el mazo; inferior izquierda restablece mazo y tirada.
 - **Información contextual:** SPEC 17 implementa la zona inferior de carta y
   la superior de posición. Queda pendiente mostrar la descripción del mazo
   cuando la carta está boca abajo, y editar descripciones desde el
@@ -713,3 +716,4 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-07 | SPEC 37: superficies por pantalla (`--surface-*`); mazo neutro, tirada morada y admin cian con radial centrado que termina en la base; dorso neutro en mazo, carta colocada y miniatura de la franja. |
 | 2026-12-07 | SPEC 38: la posición seleccionada con carta boca arriba lleva `card-face-up` y un anillo reforzado (separador oscuro, anillo de 3 px y halo de 30 px); vacío y boca abajo no cambian. |
 | 2026-12-10 | SPEC 41: pantalla de ayuda propia (`'help'`, `--z-help`, superficie verde) con pila de pantallas; `?`/`F1` alternan la ayuda, `Esc` cierra por capas y la tabla de atajos sale de «Ajustes»; gestos derivados de `ZONE_COMMANDS`, botones «?», guía estática `public/guia.html` en pestaña nueva; sin persistencia nueva. |
+| 2026-12-10 | SPEC 42: la ayuda ocupa la esquina superior derecha (`toggleHelp` para gesto, `E`, `?` y `F1`), el administrador pasa a botones y el tono `help` sustituye al `admin`; la ayuda gana Configuración, Reiniciar (vuelve al mazo), diagrama QWERTY decorativo y glosario `<dl>`; reset inferior izquierdo intacto. |

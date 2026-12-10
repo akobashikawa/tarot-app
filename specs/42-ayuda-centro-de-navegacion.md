@@ -1,6 +1,6 @@
 # SPEC 42 — La ayuda como centro de navegación
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 06, 08, 15, 23, 24, 25, 31, 33, 34, 35, 37, 41
 > **Fecha:** 2026-12-10
 > **Objetivo:** Mover la ayuda a la esquina superior derecha y convertirla en el
@@ -286,37 +286,37 @@ lista de definiciones, no prosa.
 
 ## Criterios de aceptación
 
-- [ ] La esquina superior derecha del mazo abre la ayuda.
-- [ ] `E` abre la ayuda en el mazo y en la tirada; gesto y tecla comparten
+- [x] La esquina superior derecha del mazo abre la ayuda.
+- [x] `E` abre la ayuda en el mazo y en la tirada; gesto y tecla comparten
       comando y feedback.
-- [ ] `?` y `F1` siguen abriendo y cerrando la ayuda desde cualquier pantalla.
-- [ ] `E` en la ayuda no hace nada; `?`/`F1`, `Esc` y volver la cierran.
-- [ ] «⚙ Configuración» abre el administrador encima de la ayuda y volver dice
+- [x] `?` y `F1` siguen abriendo y cerrando la ayuda desde cualquier pantalla.
+- [x] `E` en la ayuda no hace nada; `?`/`F1`, `Esc` y volver la cierran.
+- [x] «⚙ Configuración» abre el administrador encima de la ayuda y volver dice
       «← Ayuda»; `Esc` vuelve a la ayuda y otro `Esc` al mazo.
-- [ ] «⚙ Admin» de la tirada sigue abriendo el administrador.
-- [ ] El administrador ya no se abre con ningún gesto ni tecla, y no quedan
+- [x] «⚙ Admin» de la tirada sigue abriendo el administrador.
+- [x] El administrador ya no se abre con ningún gesto ni tecla, y no quedan
       `openAdminScreen`, `openHelpScreen` ni `closeHelpScreen` en el bus.
-- [ ] «⟲ Reiniciar» pide confirmación solo si hay estado; cancelar deja la
+- [x] «⟲ Reiniciar» pide confirmación solo si hay estado; cancelar deja la
       ayuda abierta y confirmar cierra la ayuda y muestra el mazo.
-- [ ] El reset de la esquina inferior izquierda sigue funcionando y
+- [x] El reset de la esquina inferior izquierda sigue funcionando y
       confirmando igual que antes.
-- [ ] El cuadrante superior derecho, el destello del botón «?» y el punto de la
+- [x] El cuadrante superior derecho, el destello del botón «?» y el punto de la
       tabla de ayuda usan el tono verde de la ayuda.
-- [ ] El botón «⚙ Admin» de la tirada ya no destella y `adminButtonClass`,
+- [x] El botón «⚙ Admin» de la tirada ya no destella y `adminButtonClass`,
       `.tone-admin` y `--tone-admin-*` no existen; el fallback del destello usa
       el verde de la ayuda.
-- [ ] El diagrama muestra cuatro cuadrantes, cuatro semicírculos y `S` en el
+- [x] El diagrama muestra cuatro cuadrantes, cuatro semicírculos y `S` en el
       puntero; es decorativo y no recibe foco ni punteros.
-- [ ] El glosario se renderiza como `<dl>` con 9–10 términos.
-- [ ] El orden es volver → título → acciones → diagrama → gestos → teclas →
+- [x] El glosario se renderiza como `<dl>` con 9–10 términos.
+- [x] El orden es volver → título → acciones → diagrama → gestos → teclas →
       glosario → enlace.
-- [ ] A 400 px no hay scroll horizontal y las tablas se apilan.
-- [ ] `public/guia.html` dice que la esquina superior derecha abre la ayuda y
+- [x] A 400 px no hay scroll horizontal y las tablas se apilan.
+- [x] `public/guia.html` dice que la esquina superior derecha abre la ayuda y
       no repite atajos.
-- [ ] `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y las notas de SPEC 34/35/41
+- [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y las notas de SPEC 34/35/41
       describen el cambio.
-- [ ] `tarot:settings:v1` sigue siendo la única clave y no gana campos.
-- [ ] HTTP y `file://` arrancan sin errores de JavaScript.
+- [x] `tarot:settings:v1` sigue siendo la única clave y no gana campos.
+- [x] HTTP y `file://` arrancan sin errores de JavaScript.
 
 ## Pruebas manuales
 
