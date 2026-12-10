@@ -38,6 +38,11 @@
       --shuffle-pulse-edge: rgba(255, 225, 150, 0.70);
       --shuffle-pulse-glow: rgba(255, 225, 150, 0.32);
 
+      /* Pulso de inversión (SPEC 40): mismo lenguaje visual que el del
+         barajado, un nombre semántico por comando. */
+      --orientation-pulse-edge: var(--shuffle-pulse-edge);
+      --orientation-pulse-glow: var(--shuffle-pulse-glow);
+
       /* Superficies por pantalla (SPEC 37): un color por contexto, separado de
          los tonos de feedback. Para experimentar basta cambiar estos valores;
          --surface-base es el final de los degradados y el fondo del mazo. */
@@ -934,15 +939,39 @@
       100% { opacity: 0; }
     }
 
-    /* Accesibilidad (SPEC 39): se mantienen el crecimiento y la separación,
-       que son el feedback esencial del gesto; se desactivan el giro continuo
-       y el pulso. */
+    /* Pulso de inversión (SPEC 40): mismo borde interior que el del barajado,
+       disparado una vez por cada cambio real de orientación. La clave
+       `orientationPulse.token` remonta el elemento y reinicia la animación. */
+    .orientation-pulse {
+      position: absolute;
+      inset: 0;
+      border-radius: 12px;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow:
+        inset 0 0 0 2px var(--orientation-pulse-edge),
+        inset 0 0 40px var(--orientation-pulse-glow);
+      animation: orientation-pulse 0.18s ease-out;
+      animation-fill-mode: forwards;
+    }
+
+    @keyframes orientation-pulse {
+      0% { opacity: 0; }
+      12% { opacity: 1; }
+      45% { opacity: 0.35; }
+      100% { opacity: 0; }
+    }
+
+    /* Accesibilidad (SPEC 39/40): se mantienen el crecimiento y la separación,
+       que son el feedback esencial del gesto; se desactivan el giro continuo,
+       el pulso del barajado y el de inversión. */
     @media (prefers-reduced-motion: reduce) {
       .shuffle-vfx.spinning .shuffle-ring {
         animation: none !important;
       }
 
-      .shuffle-pulse {
+      .shuffle-pulse,
+      .orientation-pulse {
         animation: none;
         opacity: 0;
       }
@@ -1668,6 +1697,15 @@
         v-if="shuffleEpoch"
         :key="shuffleEpoch"
         class="shuffle-pulse"
+        aria-hidden="true"></div>
+
+      <!-- Pulso de inversión (SPEC 40): mismo borde interior, una vez por cada
+           cambio real de orientación. Cubre el caso de la carta boca abajo,
+           donde la rotación no se ve; `token` reinicia la animación. -->
+      <div
+        v-if="orientationPulse?.scope === 'deck'"
+        :key="orientationPulse.token"
+        class="orientation-pulse"
         aria-hidden="true"></div>
     </div>
 
@@ -2617,6 +2655,16 @@
     const orientationOf = (card) =>
       !card?.faceUp ? 'back' : isReversed(card) ? 'reversed' : 'upright';
 
+    // Orientación manual (SPEC 40): la carta sigue teniendo dos posiciones
+    // (0°/180°) y `reversed` es la única fuente de verdad. `toggleReversed`
+    // devuelve si hubo cambio para que el pulso no se dispare en un no-op.
+    const orientationAngleOf = (card) => isReversed(card) ? 180 : 0;
+    const toggleReversed = (card) => {
+      if (!card) return false;
+      card.reversed = !card.reversed;
+      return true;
+    };
+
     // Clave principal según la orientación (SPEC 29): una carta invertida
     // usa `description-inverted`; una al derecho, `description`. Es la misma
     // preferencia para la descripción en pantalla y para la copia Markdown.
@@ -2930,6 +2978,21 @@
         const turnDeckOver = () => {
           deck.value.reverse();
           deck.value.forEach((card) => { card.faceUp = !card.faceUp; });
+        };
+
+        // Orientación manual (SPEC 40): el comando solo alterna `reversed` y
+        // confirma con un pulso de borde, también cuando la carta está boca
+        // abajo y la rotación no se ve. `token` remonta el pulso (como
+        // `shuffleEpoch` en SPEC 39) y `scope` dice dónde dibujarlo.
+        const orientationPulse = ref(null); // { token, scope, position } | null
+        let orientationToken = 0;
+        const pulseOrientation = ({ scope, position = null }) => {
+          orientationPulse.value = { token: ++orientationToken, scope, position };
+        };
+        const toggleCardOrientation = (card, target) => {
+          if (!toggleReversed(card)) return false; // sin carta o sin cambio
+          pulseOrientation(target);
+          return true;
         };
 
         // Barajado por presión larga (SPEC 39): estado único del gesto.
@@ -4667,6 +4730,8 @@
           advanceDeck:          'deck',      // orden del mazo
           bringBottomToTop:     'deck',
           turnDeck:             'deck',      // voltear el mazo
+          invertTopCard:        'deck',      // orientación de la carta
+          invertSelectedCard:   'deck',
           resetDeckAndSpread:   'danger',    // destructivo
           openAdminScreen:      'admin',     // configuración
         };
@@ -4957,6 +5022,7 @@
             ...DECK_KEYMAP,                 // Q W E A D Z X C: zonas de la tabla
             KeyS: 'showOverlays',           // mostrar franjas y descripciones
             KeyB: 'shuffleDeck',            // barajar
+            KeyR: 'invertTopCard',          // invertir la cima
             Enter: 'flipTopCard',           // voltear la cima
             NumpadEnter: 'flipTopCard',
             Space: 'flipTopCard',
@@ -4969,6 +5035,7 @@
             KeyS: 'showOverlays',           // mostrar descripciones
             KeyQ: 'openDeckScreen',
             KeyE: 'openAdminScreen',
+            KeyR: 'invertSelectedCard',     // invertir la carta seleccionada
             KeyN: 'moveSelectionNext',
             KeyP: 'moveSelectionPrevious',
             ArrowRight: 'moveSelectionNext',
@@ -4996,6 +5063,8 @@
           openSpreadsScreen: 'Ir a la tirada',
           placeTopCard: 'Colocar la cima en la posición activa',
           flipTopCard: 'Voltear la cima',
+          invertTopCard: 'Invertir la cima',
+          invertSelectedCard: 'Invertir la carta seleccionada',
           resetDeckAndSpread: 'Restablecer mazo y tirada',
           advanceDeck: 'Pasar la cima al fondo',
           showOverlays: 'Mostrar franjas y descripciones',
@@ -5052,6 +5121,13 @@
           recallLastPlacedCard: { run: recallLastPlaced,      guarded: true,  queueable: true  },
           turnDeck:             { run: turnDeck,              guarded: false, queueable: false },
           flipTopCard:          { run: flipTopCard,           guarded: true,  queueable: false },
+          invertTopCard:        { run: () => toggleCardOrientation(topCard.value, { scope: 'deck' }),
+                                  guarded: true,  queueable: false },
+          invertSelectedCard:   { run: () => toggleCardOrientation(selectedPosition.value?.card, {
+                                    scope: 'position',
+                                    position: selectedPosition.value,
+                                  }),
+                                  guarded: false, queueable: false },
           shuffleDeck:          { run: startKeyboardShuffle, guarded: true,  queueable: true  },
           resetDeckAndSpread:   { run: resetGame,             guarded: true,  queueable: false },
           openSpreadsScreen:    { run: () => { activeScreen.value = 'spreads'; }, guarded: true,  queueable: false },
@@ -5370,6 +5446,7 @@
           incomingClipped,
           shufflePhase,
           shuffleEpoch,
+          orientationPulse,
           isCounting,
           isShuffling,
           isShuffleLeaving,
