@@ -1,0 +1,247 @@
+/* Franja superior: vista reducida de la tirada (SPEC 25). */
+
+/* Franja superior: vista reducida de la tirada activa, superpuesta a la
+   carta (como la barra de debug inferior). El doble toque en la franja
+   abre la pantalla de tiradas (SPEC 14); solo existe cuando está revelada
+   (SPEC 25) y, mientras está visible, bloquea el inicio del arrastre de
+   carta que quede debajo. */
+.spread-strip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* Hueco: carta 8:13 en miniatura; su tamaño fija la unidad de las
+     ubicaciones de las posiciones (anchos de hueco) */
+  --slot-height: 12dvh;
+  --slot-width: calc(var(--slot-height) * 8 / 13);
+  display: flex;
+  justify-content: center; /* ubicación absoluta de la tirada: centrada en la franja */
+  padding: 8px 0;
+  background: rgba(26, 26, 36, 0.5); /* mismo fondo tenue que la barra de debug */
+  user-select: none;
+  z-index: var(--z-strip);
+  /* Doble toque sin zoom ni retardo del navegador en móvil (SPEC 14) */
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+/* Lienzo de la tirada dentro de la franja: las posiciones se colocan
+   absolutas respecto a él (la ubicación de la tirada) */
+.spread-view {
+  position: relative;
+  width: calc(var(--slot-width) * 3.5); /* margen alrededor de los 3 huecos */
+  height: calc(var(--slot-height) + 2.4em); /* hueco + etiqueta debajo */
+}
+
+/* Franja compacta (SPEC 08): las tiradas de más de tres posiciones se
+   escalan a un recuadro de como máximo 80vw por 18dvh, muestran solo
+   los números (sin etiquetas) y reflejan la rotación en la mini carta.
+   El ancho, el alto y --slot-width llegan inline desde la tirada
+   activa; --slot-height se deriva de la unidad ya escalada. */
+.spread-strip.compact .spread-view {
+  flex: none; /* el recuadro lo fija el estilo inline, no el flex */
+}
+
+.spread-strip.compact .slot .label {
+  display: none;
+}
+
+.spread-strip.compact .slot .number {
+  font-size: max(0.6rem, calc(var(--slot-height) * 0.4));
+}
+
+/* Hueco de una posición: carta 8:13 en miniatura, centrado sobre su
+   ubicación (left/top inline, relativos a la tirada, en anchos de hueco) */
+.slot {
+  position: absolute;
+  width: var(--slot-width);
+  height: var(--slot-height);
+  transform: translateX(-50%); /* centra el hueco sobre su ubicación */
+  border-radius: min(8px, calc(var(--slot-width) * 0.15));
+  border: 1px solid rgba(255, 255, 255, 0.35); /* vacío: contorno tenue y delgado */
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Hueco de la posición activa: resaltado (recibe la próxima carta) */
+.slot.active {
+  border-color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
+}
+
+/* Número de orden de la posición, centrado como fondo del hueco
+   (la carta colocada lo cubrirá al llenarse) */
+.slot .number {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--slot-height) * 0.4);
+  color: rgba(255, 255, 255, 0.28);
+}
+
+/* Carta colocada en un hueco: la cima del mazo en miniatura, con el
+   dorso o la cara (símbolo + nombre) según la orientación con la que
+   se colocó; cubre el número de orden de fondo */
+.slot .mini-card {
+  position: absolute;
+  inset: 0;
+  border-radius: min(8px, calc(var(--slot-width) * 0.15));
+  border: 2px solid #5c5c68; /* mismo borde neutro que el dorso del mazo */
+  background: linear-gradient(135deg, #2c2c36 0%, #16161e 100%);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: calc(var(--slot-height) * 0.1);
+  letter-spacing: 0.04em;
+  padding: 6%;
+  user-select: none;
+}
+
+/* Colocada boca arriba: la cara con el símbolo y el nombre centrados */
+.slot .mini-card.face-up {
+  background: #f2ecd8; /* misma cara que el mazo */
+  border-color: #b3a97a;
+  color: #1a1a24;
+}
+
+/* Texto de la mini-carta (SPEC 12): el mismo bloque símbolo + nombre,
+   escalado al hueco; el recorte evita desbordes en la franja compacta */
+.slot .mini-card .face-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1em;
+  max-width: 100%;
+  max-height: 100%;
+  line-height: 1.1;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.slot .mini-card .card-symbol {
+  font-size: 1.7em;
+  line-height: 1;
+}
+
+.slot .mini-card .card-name {
+  font-size: 0.62em;
+  letter-spacing: 0.02em;
+}
+
+/* Etiqueta de la posición, centrada bajo el hueco */
+.slot .label {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+}
+
+/* Posición girada: el hueco vacío también se muestra acostado, como
+   quedará su carta. El contorno vertical del hueco se transparenta y
+   se dibuja en horizontal con ::before; el número y la etiqueta siguen
+   verticales y legibles (SPEC 08) */
+.slot.crossed {
+  border-color: transparent;
+  background: transparent;
+}
+
+.slot.crossed::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--slot-height);
+  height: var(--slot-width);
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+}
+
+/* La posición activa brilla sobre el contorno acostado, no sobre la
+   caja vertical que ya no se ve */
+.slot.crossed.active {
+  box-shadow: none;
+}
+
+.slot.crossed.active::before {
+  border-color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
+}
+
+/* Etiqueta de una posición girada: encima del contorno acostado para
+   no compartir línea con la etiqueta de la posición inferior; se mide
+   desde el centro del hueco (media anchura de carta) (SPEC 08) */
+.slot .label.above {
+  top: auto;
+  bottom: calc(50% + var(--slot-width) / 2 + 4px);
+}
+
+/* Posición seleccionada (tap o teclado, SPEC 31/32): pinta encima de las
+    demás para que su carta quede visible cuando tiene otra encima (ej.
+    CORAZON y CRUZ en la cruz celta) y se resalta con el ámbar del feedback.
+    No cambia su tamaño. */
+.spreads-screen .slot.selected {
+  z-index: 5;
+  border-color: rgba(255, 225, 150, 0.85);
+  box-shadow: 0 0 0 2px rgba(255, 225, 150, 0.4), 0 0 18px rgba(255, 225, 150, 0.3);
+}
+
+/* La posición girada no se ve como su caja vertical: el anillo se dibuja
+   sobre el contorno acostado de ::before, no sobre la caja invisible. */
+.spreads-screen .slot.crossed.selected {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.spreads-screen .slot.crossed.selected::before {
+  border-color: rgba(255, 225, 150, 0.85);
+  box-shadow: 0 0 0 2px rgba(255, 225, 150, 0.4), 0 0 18px rgba(255, 225, 150, 0.3);
+}
+
+/* Posición seleccionada con carta boca arriba (SPEC 38): el separador
+   oscuro evita que el ámbar toque el crema de la cara; el anillo y el halo
+   refuerzan la selección. Vacío y boca abajo conservan el estilo de
+   SPEC 32. La regla excluye las giradas, que dibujan su anillo en
+   ::before. */
+.spreads-screen .slot.selected.card-face-up:not(.crossed) {
+  border-color: rgba(20, 16, 24, 0.95);
+  box-shadow:
+    0 0 0 2px rgba(20, 16, 24, 0.95),
+    0 0 0 5px rgba(255, 225, 150, 0.95),
+    0 0 30px rgba(255, 225, 150, 0.55);
+}
+
+/* La misma selección reforzada para la posición girada, sobre su contorno
+   acostado (SPEC 32/38). */
+.spreads-screen .slot.crossed.selected.card-face-up::before {
+  border-color: rgba(20, 16, 24, 0.95);
+  box-shadow:
+    0 0 0 2px rgba(20, 16, 24, 0.95),
+    0 0 0 5px rgba(255, 225, 150, 0.95),
+    0 0 30px rgba(255, 225, 150, 0.55);
+}
+
+/* Capa de feedback de gesto (SPEC 24): agrupa cuadrantes y semicírculos
+   en un único contexto de apilado, por encima de las descripciones (35)
+   y por debajo del administrador (40). Sin transform, filter ni contain:
+   los hijos son position: fixed y deben seguir midiéndose contra la
+   ventana. */
+.gesture-feedback-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none; /* solo visual */
+  z-index: var(--z-feedback);
+}

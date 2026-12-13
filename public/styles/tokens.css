@@ -1,0 +1,50 @@
+/* Variables del sistema (SPEC 24/35/37): capas, tonos y superficies.
+   Es la única fuente de --z-*, --tone-* y --surface-*. */
+
+:root {
+  --z-pointer: 10;     /* puntero en reposo */
+  --z-strip: 20;       /* franja de tirada y barra de debug */
+  --z-screen: 30;      /* pantalla de tiradas */
+  --z-description: 35; /* capa de descripciones contextuales */
+  --z-feedback: 36;    /* feedback efímero de arrastre */
+  --z-admin: 40;       /* administrador general */
+  --z-help: 45;        /* pantalla de ayuda (SPEC 41) */
+
+  /* Tonos del feedback por comando (SPEC 35): el color sigue al comando,
+     no a la zona. Para experimentar basta cambiar estos valores; las
+     clases .tone-* solo los asignan a cada elemento. */
+  --tone-deck-bg:      rgba(255, 225, 150, 0.38);  /* dorado actual */
+  --tone-deck-glow:    rgba(255, 225, 150, 0.30);
+  --tone-spreads-bg:   rgba(190, 150, 255, 0.38);  /* morado */
+  --tone-spreads-glow: rgba(190, 150, 255, 0.30);
+  --tone-danger-bg:    rgba(255, 110, 110, 0.38);  /* rojo */
+  --tone-danger-glow:  rgba(255, 110, 110, 0.30);
+  --tone-help-bg:      rgba(140, 245, 150, 0.38);  /* verde de la ayuda */
+  --tone-help-glow:    rgba(140, 245, 150, 0.30);
+
+  /* Pulso del barajado (SPEC 39): borde interior dorado que se enciende
+     una vez por permutación real del orden. Mismo dorado que los anillos. */
+  --shuffle-pulse-edge: rgba(255, 225, 150, 0.70);
+  --shuffle-pulse-glow: rgba(255, 225, 150, 0.32);
+
+  /* Pulso de inversión (SPEC 40): mismo lenguaje visual que el del
+     barajado, un nombre semántico por comando. */
+  --orientation-pulse-edge: var(--shuffle-pulse-edge);
+  --orientation-pulse-glow: var(--shuffle-pulse-glow);
+
+  /* Superficies por pantalla (SPEC 37): un color por contexto, separado de
+     los tonos de feedback. Para experimentar basta cambiar estos valores;
+     --surface-base es el final de los degradados y el fondo del mazo. */
+  --surface-base:    #1a1a24;
+  --surface-deck:    var(--surface-base);
+  --surface-spreads: radial-gradient(circle, #2c0053 0%, var(--surface-base) 100%); /* morado */
+  --surface-admin:   radial-gradient(circle, #004253 0%, var(--surface-base) 100%); /* cian */
+  --surface-help:    radial-gradient(circle, #0b3a2e 0%, var(--surface-base) 100%); /* verde */
+}
+
+/* Clases de tono (SPEC 35): solo definen variables; cualquier elemento
+   que las lleve pinta con --tone-bg / --tone-glow. */
+.tone-deck    { --tone-bg: var(--tone-deck-bg);    --tone-glow: var(--tone-deck-glow); }
+.tone-spreads { --tone-bg: var(--tone-spreads-bg); --tone-glow: var(--tone-spreads-glow); }
+.tone-danger  { --tone-bg: var(--tone-danger-bg);  --tone-glow: var(--tone-danger-glow); }
+.tone-help    { --tone-bg: var(--tone-help-bg);    --tone-glow: var(--tone-help-glow); }
