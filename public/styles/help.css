@@ -2,20 +2,7 @@
 
 /* ===== Pantalla de ayuda (SPEC 41) ===== */
 
-/* Pantalla completa hermana del administrador: opaca y por encima de
-   todo. La superficie sigue el patrón de SPEC 37: un degradado radial
-   que termina en la base neutra. */
-.help-screen {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-help);
-  background: var(--surface-help);
-  color: rgba(255, 255, 255, 0.85);
-  overflow-y: auto;
-  overflow-x: hidden;
-  touch-action: pan-y; /* la pantalla de ayuda hace scroll con el dedo */
-  user-select: none;
-}
+/* Geometría común, capa y superficie en screens.css. */
 
 /* Velo de la cabecera fija (SPEC 42): funde el contenido que pasa por
    debajo del botón de volver y de las acciones al hacer scroll. Va por
@@ -38,12 +25,6 @@
     rgba(16, 16, 22, 0.90) 70%,
     rgba(16, 16, 22, 0) 100%
   );
-}
-
-.help-content {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 80px 24px 32px; /* deja libre el botón de volver */
 }
 
 /* Una sola columna de lectura, más estrecha que las tablas del admin y
@@ -108,9 +89,6 @@
   touch-action: manipulation;
 }
 
-.help-button:hover {
-  background: rgba(255, 255, 255, 0.25);
-}
 
 /* Acciones de la ayuda (SPEC 42): fijas arriba a la derecha, como el
    grupo «⚙ Admin» / «?» de la pantalla de tirada; no ocupan altura del

@@ -14,16 +14,13 @@
    La transición solo existe mientras se gira; el desplazamiento del
    preview de la esquina del volteo sigue al puntero sin transición. Al
    soltar un gesto, .settling devuelve el stack a su sitio con suavidad. */
-.stack.turning {
+.stack.turning,
+.stack.settling {
   transition: transform 0.2s ease;
 }
 
 .stack.turning.no-transition {
   transition: none;
-}
-
-.stack.settling {
-  transition: transform 0.2s ease;
 }
 
 /* Contenedor 3D de cada carta de la pila, apiladas en orden del DOM:
@@ -45,11 +42,9 @@
 }
 
 /* Desactiva la transición un instante: recoloca la cima en el centro
-   sin que se la vea regresar (tras salir de pantalla) */
-.card.no-transition {
-  transition: none;
-}
-
+   sin que se la vea regresar (tras salir de pantalla). La vista previa
+   en arrastre o en relevo tampoco transiciona. */
+.card.no-transition,
 /* La carta de debajo es un fondo estático: su orientación cambia en el
    mismo commit que el orden del mazo y nunca se anima (SPEC 26: la cima
    anterior queda debajo sin moverse). Sin esto, traer la carta del fondo
@@ -120,8 +115,12 @@
 }
 
 /* Las dos caras ocupan la carta completa y cada una se oculta al girar */
+/* Caras de la carta del mazo y de la carta colocada (SPEC 48): misma caja
+   y mismo ocultado de la cara trasera. */
 .card .back,
-.card .face {
+.card .face,
+.spreads-screen .slot .placed-card .back,
+.spreads-screen .slot .placed-card .face {
   position: absolute;
   inset: 0;
   border-radius: 12px;

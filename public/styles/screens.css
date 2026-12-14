@@ -1,0 +1,29 @@
+/* Pantallas completas (SPEC 41/47/48): geometría común de ayuda y
+   administrador; cada una aporta su capa y su superficie. */
+.app-screen {
+  position: fixed;
+  inset: 0;
+  color: rgba(255, 255, 255, 0.85);
+  overflow-y: auto;
+  overflow-x: hidden;
+  touch-action: pan-y; /* la pantalla hace scroll con el dedo */
+  user-select: none;
+}
+
+.help-screen {
+  z-index: var(--z-help);
+  background: var(--surface-help);
+}
+
+.admin-screen {
+  z-index: var(--z-admin); /* sobre la pantalla de tiradas */
+  background: var(--surface-admin); /* opaca: tapa la pantalla de tiradas (SPEC 37) */
+}
+
+/* Contenido centrado de ayuda y administrador */
+.help-content,
+.admin-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 80px 24px 32px; /* deja libre el botón de volver */
+}
