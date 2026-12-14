@@ -244,7 +244,6 @@ const app = createApp({
     // las posiciones cambien; la orientación y el ritual visual no cuentan.
     const shuffleEpoch = ref(0);
     const shufflePhase = ref('idle'); // 'idle' | 'charging' | 'shuffling'
-    const isCounting = computed(() => shufflePhase.value === 'charging');
     const isShuffling = computed(() => shufflePhase.value === 'shuffling');
     // Salida visual (SPEC 39, fase 3): 300 ms de juntar, encoger y
     // desvanecer. No es un estado de entrada ni bloquea gestos.
@@ -416,10 +415,14 @@ const app = createApp({
     const activePosition = computed(() =>
       spread.value.positions.find((position) => position.card === null) ?? null);
 
-    // Copia de la lectura (SPEC 27): estado efímero del botón y acción
-    // explícita. No se persiste nada; el único destino es el portapapeles.
+    // Cartas colocadas (SPEC 15/27/46): un solo predicado para el botón de
+    // copiar y para las confirmaciones del administrador y del reinicio.
     const placedCardCount = computed(() =>
       spread.value.positions.filter((position) => position.card).length);
+    const hasPlacedCards = computed(() => placedCardCount.value > 0);
+
+    // Copia de la lectura (SPEC 27): estado efímero del botón y acción
+    // explícita. No se persiste nada; el único destino es el portapapeles.
     const copyStatus = ref('');
     let copyStatusTimer = null;
     const setCopyStatus = (message) => {
@@ -1300,13 +1303,11 @@ const app = createApp({
     // misma tirada activos, sin tocar las preferencias. Solo pregunta si
     // hay algo que perder: cartas colocadas, caras, orden alterado o
     // historial de colocaciones.
-    const hasGameStateToLose = () => {
-      if (spread.value.positions.some((position) => position.card)) return true;
-      if (placementHistory.length) return true;
-      if (deck.value.some((card) => card.faceUp)) return true;
-      if (deck.value.some(isReversed)) return true;
-      return deck.value.some((card, index) => card.deckIndex !== index);
-    };
+    const hasGameStateToLose = () =>
+      hasPlacedCards.value ||
+      placementHistory.length > 0 ||
+      deck.value.some((card) => card.faceUp || isReversed(card)) ||
+      deck.value.some((card, index) => card.deckIndex !== index);
     // Devuelve si el reinicio se completó: los botones que además navegan
     // (el de la ayuda, SPEC 42) necesitan distinguir cancelar de reiniciar.
     const resetGame = () => {
@@ -1318,17 +1319,12 @@ const app = createApp({
       return true;
     };
 
-    // ¿Hay alguna carta colocada? (SPEC 15): las acciones del
-    // administrador solo piden confirmación en ese caso.
-    const hasPlacedCards = () =>
-      spread.value.positions.some((position) => position.card !== null);
-
     // Activa la tirada seleccionada sin cambiar la default (SPEC 15):
     // reinicia mazo y tirada; pide confirmación solo con cartas.
     const useSelectedSpread = () => {
       const spreadDefinition = selectedSpread.value;
       if (!spreadDefinition || spreadDefinition.id === spread.value.id) return;
-      if (hasPlacedCards() &&
+      if (hasPlacedCards.value &&
           !window.confirm(`¿Usar la tirada «${spreadDefinition.name}»? Se reiniciarán el mazo y la tirada.`)) {
         return;
       }
@@ -1349,7 +1345,7 @@ const app = createApp({
     const useSelectedDeck = () => {
       const deckDefinition = selectedDeck.value;
       if (!deckDefinition || deckDefinition.id === currentDeckId.value) return;
-      if (hasPlacedCards() &&
+      if (hasPlacedCards.value &&
           !window.confirm(`¿Usar el mazo «${deckDefinition.name}»? Se reiniciarán el mazo y la tirada.`)) {
         return;
       }
@@ -2890,11 +2886,8 @@ const app = createApp({
       dragSource,
       pointerOffsetX,
       pointerOffsetY,
-      coordinateX,
-      coordinateY,
       deck,
       topCard,
-      nextCard,
       bottomCard,
       underCard,
       previewingIncoming,
@@ -2908,20 +2901,15 @@ const app = createApp({
       shuffleEpoch,
       orientationPulse,
       previewFaceStyle,
-      isCounting,
       isShuffling,
       isShuffleLeaving,
       spread,
-      changeSpread,
       isCrossedPosition,
       isStripCompact,
       stripViewStyle,
       stripSlotStyle,
       showDebugBar,
-      showSpreadStrip,
       showSpreadStripVisible,
-      showCardDescription,
-      showPositionDescription,
       overlaysHidden,
       overlayStatus,
       settingsToggles,
@@ -2960,7 +2948,6 @@ const app = createApp({
       copyStatus,
       copyButtonHint,
       copyReadingMarkdown,
-      spreadStatus,
       debugLine,
       activeScreen,
       helpGlossary: HELP_GLOSSARY,
@@ -2974,13 +2961,7 @@ const app = createApp({
       onPointerUp,
       isExiting,
       outgoingCard,
-      direction,
-      litSide,
-      litCorner,
-      activeSide,
-      activeCorner,
       zoneClass,
-      buttonFlash,
       helpButtonClass,
       keyboardHelp,
       gestureHelp,
