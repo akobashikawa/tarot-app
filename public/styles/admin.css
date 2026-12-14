@@ -1,0 +1,385 @@
+/* Administrador general (SPEC 08/15). */
+
+/* ===== Administrador general (SPEC 08/15) ===== */
+
+/* Pantalla completa del administrador, encima de la pantalla de
+   tiradas (que queda montada y oculta debajo). La pantalla entera
+   hace scroll; lista y JSON se reparten en dos columnas en pantallas
+   anchas y se apilan en móvil */
+.admin-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-admin); /* sobre la pantalla de tiradas */
+  background: var(--surface-admin); /* opaca: tapa la pantalla de tiradas (SPEC 37) */
+  color: rgba(255, 255, 255, 0.85);
+  overflow-y: auto;
+  overflow-x: hidden;
+  touch-action: pan-y; /* la pantalla del administrador hace scroll con el dedo */
+  user-select: none;
+}
+
+.admin-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 80px 24px 32px; /* deja libre el botón de volver */
+}
+
+/* Pestañas del administrador general (SPEC 15): fila con la ayuda a la
+   derecha (SPEC 41); la pestaña activa se subraya en el color de acento */
+.admin-tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.admin-tab {
+  padding: 10px 16px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  font: inherit;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.admin-tab:hover {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.admin-tab.active {
+  color: rgba(255, 255, 255, 0.95);
+  border-bottom-color: rgba(255, 225, 150, 0.85);
+}
+
+/* Cada pestaña conserva la maquetación de dos columnas de SPEC 08;
+   Ajustes usa una sola columna más estrecha */
+.admin-panel {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.admin-panel.settings-panel {
+  grid-template-columns: minmax(0, 640px);
+}
+
+.admin-section {
+  min-width: 0; /* deja que el JSON encoja en vez de desbordar */
+}
+
+.admin-section h2 {
+  margin: 0 0 14px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.8rem;
+  font-weight: normal;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Lista de recursos del administrador: una fila por definición */
+.admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.85);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.admin-row:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Fila seleccionada: la que muestra su definición en el JSON */
+.admin-row.selected {
+  border-color: rgba(255, 225, 150, 0.85);
+  background: rgba(255, 225, 150, 0.12);
+}
+
+.row-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+}
+
+.row-detail {
+  min-width: 0;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Distintivo de estado del recurso, agrupado para que no se separe de
+   la fila */
+.row-badges {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+/* Distintivo de estado de un recurso (ACTIVO, ACTIVA) */
+.badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 225, 150, 0.9);
+  color: #1a1a24;
+  font-size: 0.65rem;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+/* Botón principal del administrador: aplica la fila seleccionada
+   (mazo o tirada); deshabilitado cuando no hay nada que aplicar */
+.admin-action {
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 2px solid rgba(255, 225, 150, 0.75);
+  border-radius: 10px;
+  background: rgba(255, 225, 150, 0.18);
+  color: rgba(255, 255, 255, 0.9);
+  font: inherit;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.admin-action:hover:not(:disabled) {
+  background: rgba(255, 225, 150, 0.3);
+}
+
+/* Acción destructiva del administrador (restaurar preferencias) */
+.admin-action.danger {
+  border-color: rgba(255, 150, 150, 0.65);
+  background: rgba(255, 150, 150, 0.12);
+}
+
+.admin-action.danger:hover:not(:disabled) {
+  background: rgba(255, 150, 150, 0.22);
+}
+
+/* Acción no disponible: no hay nada que aplicar */
+.admin-action:disabled {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: transparent;
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Acciones de una pestaña que puede tener más de un botón principal */
+.admin-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.admin-actions .admin-action {
+  margin-top: 0;
+}
+
+/* Interruptores de visibilidad de Ajustes: una fila por opción */
+.admin-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.92rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.admin-toggle + .admin-toggle {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.admin-toggle input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #ffe196;
+  cursor: pointer;
+}
+
+.admin-note {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+/* Ayuda de una opción de Ajustes (SPEC 29): texto pequeño bajo el toggle,
+   alineado con la etiqueta, no con la casilla. */
+.admin-hint {
+  margin: 2px 0 0 30px;
+  color: rgba(255, 255, 255, 0.52);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.admin-warning {
+  margin: 0;
+  color: rgba(255, 190, 120, 0.95);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+/* Ayuda de atajos de teclado: las tablas de la pantalla de ayuda llevan
+   su propio estilo (.help-keys). */
+
+kbd {
+  font: inherit;
+  font-size: 0.85em;
+  padding: 2px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* Punto de color de la ayuda (SPEC 35): muestra el grupo del comando. Las
+   filas sin tono no llevan punto. */
+.key-tone {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: baseline;
+  background: var(--tone-bg, var(--tone-deck-bg));
+  box-shadow: 0 0 8px var(--tone-glow, var(--tone-deck-glow));
+}
+
+/* Carga de un recurso por id: campo y botón compactos bajo la lista;
+   el error del cargador aparece inline, sin cambiar la selección */
+.admin-load {
+  margin-top: 18px;
+}
+
+.admin-load-label {
+  display: block;
+  margin-bottom: 8px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.admin-load-row {
+  display: flex;
+  gap: 8px;
+}
+
+.admin-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.25);
+  color: rgba(255, 255, 255, 0.9);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.admin-input:focus {
+  outline: none;
+  border-color: rgba(255, 225, 150, 0.7);
+}
+
+.admin-input:disabled {
+  opacity: 0.5;
+}
+
+.admin-load-button {
+  padding: 10px 16px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.85);
+  font: inherit;
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.admin-load-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.admin-load-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.admin-error {
+  margin: 8px 0 0;
+  color: rgba(255, 150, 150, 0.95);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+/* Definición del recurso seleccionado: JSON en solo lectura, con
+   scroll propio para que una definición larga no estire la pantalla */
+.admin-json pre {
+  max-height: calc(100dvh - 180px);
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.3);
+  color: rgba(255, 255, 255, 0.8);
+  font-family: monospace;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  white-space: pre; /* conserva el formato del JSON; scroll horizontal */
+  user-select: text; /* el JSON se puede seleccionar y copiar */
+}
+
+/* En móvil: lista y JSON apilados, con la pantalla y el JSON con
+   scroll; el JSON no ocupa toda la altura para dejar ver la lista */
+@media (max-width: 760px) {
+  .admin-content {
+    padding: 72px 16px 24px;
+  }
+
+  .admin-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-json pre {
+    max-height: 45dvh;
+  }
+}

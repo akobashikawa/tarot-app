@@ -1,0 +1,159 @@
+/* Descripciones contextuales (SPEC 17): capa global y sus dos paneles. */
+
+/* ===== Descripciones contextuales (SPEC 17) ===== */
+
+/* Capa global sobre la pantalla activa: aloja las zonas de descripción
+   fuera de .spreads-screen para no interferir con sus gestos de zoom y
+   pan. Solo los paneles capturan punteros. */
+.description-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-description);
+  pointer-events: none;
+}
+
+/* Paneles de descripción: capturan punteros solo ellos, no la capa */
+.position-description,
+.card-description {
+  pointer-events: auto;
+  overflow-y: auto;
+  padding: 10px 16px 12px;
+  background: rgba(26, 26, 36, 0.86);
+  color: #f4f1e8;
+  user-select: text;
+  touch-action: pan-y;
+}
+
+/* Zona inferior: nombre y descripción de la carta visible. En la
+   pantalla del mazo se desplaza sobre la barra de debug si ambas se
+   muestran (clase .above-debug). */
+.card-description {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 22dvh;
+}
+
+.card-description.above-debug {
+  bottom: 34px;
+}
+
+/* Zona superior: descripción de la posición seleccionada en la
+   pantalla de tiradas. Queda por debajo de los botones de la franja
+   superior y no existe fuera de esa pantalla. */
+.position-description {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(680px, calc(100vw - 32px));
+  max-height: 18dvh;
+  background: rgba(26, 26, 36, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+}
+
+.description-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.description-head .description-title {
+  grid-column: 2;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.description-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.description-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  user-select: none;
+}
+
+.description-nav-prev {
+  grid-column: 1;
+  justify-self: start;
+}
+
+.description-nav-next {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.description-variant-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+/* Etiqueta de la variante actual (SPEC 28): una línea centrada debajo
+   del título, también cuando solo hay una variante */
+.description-current-label {
+  margin: -2px 0 6px;
+  text-align: center;
+  font-size: 0.66rem;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.62);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* En móvil las etiquetas laterales de anterior/siguiente no caben:
+   quedan solo las flechas y la etiqueta actual bajo el título */
+@media (max-width: 600px) {
+  .description-variant-label {
+    display: none;
+  }
+}
+
+.description-arrow {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.description-arrow:hover,
+.description-arrow:focus-visible {
+  background: rgba(255, 225, 150, 0.22);
+  border-color: rgba(255, 225, 150, 0.65);
+  outline: none;
+}
+
+.description-text {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  white-space: pre-line;
+  text-align: center;
+}

@@ -1,0 +1,208 @@
+/* Pantalla de tiradas (SPEC 06/08): lienzo, huecos y cartas colocadas. */
+
+/* ===== Pantalla de tiradas (SPEC 06) ===== */
+
+/* Pantalla de tiradas: cubre toda la vista encima de la pantalla del
+   mazo cuando es la pantalla activa (la del mazo sigue montada e
+   intacta debajo: puntero, franja de la tirada y barra de
+   debug) */
+.spreads-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-screen); /* sobre la franja y el puntero */
+  background: var(--surface-spreads); /* opaca: tapa la pantalla del mazo (SPEC 37) */
+  /* Pellizco y arrastre se gestionan manualmente (SPEC 06): el
+     navegador no debe interceptarlos como zoom o scroll de página */
+  touch-action: none;
+  user-select: none; /* sin selección de texto al pellizcar */
+  /* Hueco a tamaño real (como la cima del mazo): mismas dimensiones
+     de la pila, 8 de ancho por 13 de alto */
+  --slot-height: min(100dvh, calc(100vw * 13 / 8));
+  --slot-width: calc(var(--slot-height) * 8 / 13);
+}
+
+/* Lienzo de la tirada a pantalla completa: la ubicación de la tirada
+   es absoluta (centrada en la vista) y la de cada posición relativa
+   a ella, en anchos de hueco (SPEC 03) */
+.spreads-screen .spread-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+/* Hueco a tamaño real: centrado sobre su ubicación (la etiqueta
+   cuelga debajo); mismo contorno tenue que la franja */
+.spreads-screen .slot {
+  transform: translate(-50%, -50%);
+  border-radius: 12px; /* mismo radio que las cartas del mazo */
+}
+
+/* Etiqueta de la posición bajo el hueco, algo mayor que en la franja
+   (el lienzo también lo es) */
+.spreads-screen .slot .label {
+  font-size: 1rem;
+}
+
+/* Contenedor exterior de la carta colocada: aplica la rotación de la
+   posición (0 o 90 grados) sin girar el hueco ni la etiqueta; dentro
+   queda el contenedor 3D del volteo de SPEC 07 (SPEC 08) */
+.spreads-screen .slot .rotated-card {
+  position: absolute;
+  inset: 0;
+  transform-origin: center;
+  transform-style: preserve-3d;
+}
+
+/* Carta colocada a tamaño real: contenedor 3D con dorso y cara (mismo
+   artefacto que la cima del mazo en reposo), giro 0/180 según
+   position.card.faceUp y volteo animado en 0.5 s (SPEC 07);
+   cubre el número de orden de fondo */
+.spreads-screen .slot .placed-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  transform-style: preserve-3d;
+  transition: transform 0.5s ease;
+}
+
+/* Las dos caras de la carta colocada ocupan la caja completa y cada
+   una se oculta al girar */
+.spreads-screen .slot .placed-card .back,
+.spreads-screen .slot .placed-card .face {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  backface-visibility: hidden;
+}
+
+/* Dorso de la carta colocada: mismo dorso neutro que el mazo (SPEC 37) */
+.spreads-screen .slot .placed-card .back {
+  background: linear-gradient(135deg, #2c2c36 0%, #16161e 100%);
+  border: 2px solid #5c5c68; /* mismo borde neutro que el dorso del mazo */
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+}
+
+/* Cara de la carta colocada: bloque de símbolo + nombre centrado;
+   pre-rotada para quedar boca abajo junto al dorso */
+.spreads-screen .slot .placed-card .face {
+  transform: rotateY(180deg); /* pre-rotada: queda boca abajo con el dorso */
+  /* Solo el asentado/retorno del gesto (SPEC 40) usa transición. */
+  transition: transform var(--orientation-settle, 0s) ease;
+  background: #f2ecd8; /* misma cara que el mazo */
+  border: 2px solid #b3a97a;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #1a1a24;
+  font-size: clamp(1.1rem, 5.5vw, 2.2rem); /* mismo cuerpo que la cara del mazo */
+  letter-spacing: 0.06em;
+  padding: 8%;
+  user-select: none;
+}
+
+/* Accesibilidad (SPEC 40): con movimiento reducido el asentado y el
+   retorno son instantáneos. Va después de las reglas de las caras para
+   que la duración por variable no las reemplace. */
+@media (prefers-reduced-motion: reduce) {
+  .card .face,
+  .spreads-screen .slot .placed-card .face {
+    transition: none;
+  }
+}
+
+/* Carta invertida (SPEC 29): la cara pre-rotada se compone con un giro en
+   el plano. El resultado es un giro puro de 180° (sin espejo), también en
+   las posiciones cruzadas; el dorso no se toca. */
+.card.is-reversed .face,
+.spreads-screen .slot .placed-card.is-reversed .face {
+  transform: rotateY(180deg) rotate(180deg);
+}
+
+/* Botones de esquina de la pantalla de tiradas: «← Mazo» arriba a la
+   izquierda (espejo del gesto que llega a esta pantalla) y el grupo
+   «📋 Copiar» + «⚙ Admin» arriba a la derecha (SPEC 27) */
+.spreads-screen .back-button,
+.spreads-screen .admin-button,
+.spreads-screen .copy-button,
+.admin-screen .back-button,
+.help-screen .back-button {
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.85);
+  font-family: sans-serif;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation; /* sin zoom por doble toque en móvil */
+}
+
+/* El botón de volver se fija arriba a la izquierda */
+.spreads-screen .back-button,
+.admin-screen .back-button,
+.help-screen .back-button {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 5; /* sobre el lienzo, dentro de la pantalla */
+}
+
+/* Grupo de acciones de la esquina superior derecha (SPEC 27): copiar y
+   administrador comparten contenedor para no depender de offsets */
+.spreads-actions {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: calc(100vw - 130px);
+}
+
+/* Los botones se iluminan al pasar el ratón, como el puntero agarrado */
+.spreads-screen .back-button:hover,
+.spreads-screen .admin-button:hover,
+.spreads-screen .copy-button:not(:disabled):hover,
+.admin-screen .back-button:hover,
+.help-screen .back-button:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Destello breve del botón «?» al pulsar `?` o `E` en la pantalla de
+   tiradas (SPEC 34/35/42): allí no hay cuadrantes que iluminar, así que el
+   feedback del comando es su propio botón, con el tono verde de la ayuda.
+   Se ve durante el fundido de la pantalla. */
+.spreads-screen .help-button.flash {
+  background: var(--tone-bg, var(--tone-help-bg));
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 18px var(--tone-glow, var(--tone-help-glow));
+}
+
+/* Sin cartas no hay lectura que copiar */
+.spreads-screen .copy-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* En pantallas estrechas los dos botones de la derecha se compactan
+   para no chocar con el de volver */
+@media (max-width: 420px) {
+  .spreads-screen .copy-button,
+  .spreads-screen .admin-button,
+  .spreads-screen .help-button,
+  .help-screen .help-button {
+    padding: 8px 10px;
+    font-size: 0.85rem;
+    letter-spacing: 0.03em;
+  }
+
+  .spreads-actions,
+  .help-actions {
+    gap: 6px;
+  }
+}

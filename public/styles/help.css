@@ -1,0 +1,336 @@
+/* Pantalla de ayuda (SPEC 41/42). */
+
+/* ===== Pantalla de ayuda (SPEC 41) ===== */
+
+/* Pantalla completa hermana del administrador: opaca y por encima de
+   todo. La superficie sigue el patrón de SPEC 37: un degradado radial
+   que termina en la base neutra. */
+.help-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-help);
+  background: var(--surface-help);
+  color: rgba(255, 255, 255, 0.85);
+  overflow-y: auto;
+  overflow-x: hidden;
+  touch-action: pan-y; /* la pantalla de ayuda hace scroll con el dedo */
+  user-select: none;
+}
+
+/* Velo de la cabecera fija (SPEC 42): funde el contenido que pasa por
+   debajo del botón de volver y de las acciones al hacer scroll. Va por
+   encima del contenido y por debajo de los botones. Se comparte con el
+   administrador, que también fija su botón de volver; la tirada no lo
+   lleva porque debajo hay un lienzo, no texto. */
+.help-screen::before,
+.admin-screen::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 76px;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(16, 16, 22, 0.94) 0%,
+    rgba(16, 16, 22, 0.90) 70%,
+    rgba(16, 16, 22, 0) 100%
+  );
+}
+
+.help-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 80px 24px 32px; /* deja libre el botón de volver */
+}
+
+/* Una sola columna de lectura, más estrecha que las tablas del admin y
+   centrada en pantallas anchas */
+.help-column {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* El título recibe el foco al entrar (SPEC 41): es el ancla para lectores
+   de pantalla y no debe dibujar el anillo de foco de un control. */
+.help-title {
+  margin: 0 0 8px;
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 1.6rem;
+  font-weight: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  outline: none;
+}
+
+.help-intro {
+  margin: 0 0 28px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.help-section {
+  margin-bottom: 20px;
+}
+
+.help-section h2 {
+  margin: 0 0 8px;
+  color: rgba(255, 225, 150, 0.9); /* acento dorado, como la pestaña activa */
+  font-size: 0.8rem;
+  font-weight: normal;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.help-section p {
+  margin: 0 0 8px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+/* Botón «?» de la ayuda (SPEC 41): misma forma que los botones de
+   esquina; se reutiliza en la tirada y en la cabecera del administrador */
+.help-button {
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.85);
+  font-family: sans-serif;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.help-button:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Acciones de la ayuda (SPEC 42): fijas arriba a la derecha, como el
+   grupo «⚙ Admin» / «?» de la pantalla de tirada; no ocupan altura del
+   contenido. Se envuelven en pantallas estrechas. */
+.help-actions {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 5; /* dentro de la pantalla de ayuda */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: calc(100vw - 130px);
+}
+
+.help-button.danger {
+  border-color: rgba(255, 110, 110, 0.55);
+  color: rgba(255, 195, 195, 0.95);
+}
+
+.help-button.danger:hover {
+  background: rgba(255, 110, 110, 0.22);
+}
+
+/* Diagrama del mapa (SPEC 42): carta 8:13 con las ocho zonas y el
+   puntero central. Decorativo: la tabla de gestos es la fuente accesible. */
+.help-map {
+  max-width: 300px;
+  margin: 0 0 28px;
+  pointer-events: none; /* decorativo: no captura punteros (SPEC 42) */
+}
+
+.help-map-card {
+  position: relative;
+  aspect-ratio: 8 / 13;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.3);
+}
+
+.help-map-corner,
+.help-map-side,
+.help-map-pointer {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.help-map-corner {
+  width: 30%;
+  aspect-ratio: 1;
+  background: var(--tone-bg, var(--tone-deck-bg));
+  border: 1px solid var(--tone-glow, var(--tone-deck-glow));
+}
+
+.help-map-corner.tl { top: 6px; left: 6px; border-radius: 0 0 100% 0; }
+.help-map-corner.tr { top: 6px; right: 6px; border-radius: 0 0 0 100%; }
+.help-map-corner.bl { bottom: 6px; left: 6px; border-radius: 0 100% 0 0; }
+.help-map-corner.br { bottom: 6px; right: 6px; border-radius: 100% 0 0 0; }
+
+.help-map-side {
+  width: 24%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--tone-bg, var(--tone-deck-bg));
+  border: 1px solid var(--tone-glow, var(--tone-deck-glow));
+}
+
+/* Media circunferencia real: un círculo recortado por la mitad. Con
+   border-radius en porcentajes no sirve porque el radio horizontal se
+   mide contra el ancho y el vertical contra el alto, y la caja no es
+   cuadrada; el resultado sería una elipse. La letra se coloca en la
+   mitad visible, no en el centro de la caja. */
+.help-map-side.top { top: 0; left: 38%; clip-path: inset(50% 0 0 0); transform: translateY(-50%); }
+.help-map-side.bottom { bottom: 0; left: 38%; clip-path: inset(0 0 50% 0); transform: translateY(50%); }
+.help-map-side.left {
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%) translateX(-50%);
+  clip-path: inset(0 0 0 50%);
+}
+.help-map-side.right {
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%) translateX(50%);
+  clip-path: inset(0 50% 0 0);
+}
+
+.help-map-side kbd {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.help-map-side.top kbd { top: 75%; left: 50%; }
+.help-map-side.bottom kbd { top: 25%; left: 50%; }
+.help-map-side.left kbd { top: 50%; left: 75%; }
+.help-map-side.right kbd { top: 50%; left: 25%; }
+
+.help-map-pointer {
+  top: 50%;
+  left: 50%;
+  width: 20%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid rgba(255, 225, 150, 0.75);
+  background: rgba(255, 225, 150, 0.14);
+  box-shadow: 0 0 14px rgba(255, 225, 150, 0.25);
+}
+
+.help-map kbd {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.78rem;
+  font-weight: bold;
+}
+
+.help-map-caption {
+  margin: 8px 0 0;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+/* Glosario (SPEC 42): término y definición en dos columnas también en
+   móvil; se compacta la fuente pero no se apila en dos filas. */
+.help-glossary {
+  display: grid;
+  grid-template-columns: minmax(130px, 180px) 1fr;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.help-glossary dt {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: inherit;
+}
+
+.help-glossary dd {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: inherit;
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .help-glossary {
+    grid-template-columns: minmax(100px, 130px) 1fr;
+    gap: 4px 10px;
+    font-size: 0.8rem;
+  }
+}
+
+/* Tablas de gestos, teclas y glosario (SPEC 42): compactas, una fila por
+   ítem; la acción puede envolver dentro de su celda, pero no se apilan
+   tecla y descripción en dos líneas. */
+.help-keys {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 4px 0 12px;
+  font-size: 0.85rem;
+}
+
+.help-keys caption {
+  text-align: left;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+  padding: 0 0 4px;
+}
+
+.help-keys th,
+.help-keys td {
+  text-align: left;
+  vertical-align: top;
+  padding: 4px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* La tecla no se parte en dos líneas (p. ej. «Ctrl/Cmd + C»); en la tabla
+   de gestos el ancho se adapta a la etiqueta de la zona. */
+.help-keys th {
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .help-keys {
+    font-size: 0.8rem;
+  }
+
+  .help-keys th,
+  .help-keys td {
+    padding: 4px;
+  }
+}
+
+.help-doc-link {
+  display: inline-block;
+  margin-top: 4px;
+  color: rgba(255, 225, 150, 0.9);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 225, 150, 0.5);
+  padding-bottom: 2px;
+}
+
+.help-doc-link:hover {
+  color: #fff;
+  border-bottom-color: #fff;
+}
+
+.help-doc-path {
+  display: block;
+  margin-top: 6px;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 0.75rem;
+}

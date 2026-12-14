@@ -4,20 +4,24 @@
 > aprendido leyendo e implementando el proyecto, no solo lo que dicen las
 > specs. Se actualiza al cerrar cada spec o al descubrir una trampa nueva.
 >
-> Última revisión: 2026-12-06 · Rama de referencia: `spec-28-etiqueta-variante-actual`
-> Specs implementados en el código: 01–05, 07 y 09–28. Las specs 06 y 08
-> también están implementadas, aunque su cabecera sigue diciendo «Aprobado».
+> Última revisión: 2026-12-13 · Rama de referencia: `spec-45-fuentes-separadas-y-pruebas`
+> Specs implementados en el código: 01–05, 07 y 09–43, más 45. Las specs 06 y
+> 08 también están implementadas, aunque su cabecera sigue diciendo «Aprobado»;
+> la 44 sigue en Borrador.
 
 ## 1. Reglas del proyecto
 
-- **No hay toolchain.** No hay `package.json`, bundler, lint ni tests. El
-  producto es un único `public/index.html` autocontenido: CSS y JS inline.
-- **No hay módulos ES.** Todo el código nuevo va dentro del mismo archivo.
-- **Vue 3 e Interact.js se cargan por CDN.** La app necesita internet para
-  arrancar; no hay dependencias locales ni instalación.
-- **Ejecución:** abrir `public/index.html` en el navegador. Por `file://`
-  funciona con el respaldo embebido; por HTTP (cualquier servidor estático)
-  carga los mazos y tiradas externos.
+- **Toolchain mínima, sin build.** `package.json` solo declara el runner de
+  pruebas (`node --test`) y `vue` como devDependency; no hay bundler,
+  transpilación ni lint. El producto son archivos estáticos.
+- **Módulos ES y arranque por HTTP.** `public/index.html` es un shell: enlaza
+  `styles/*.css`, contiene la plantilla `#app` y las islas, y carga `js/app.js`
+  como módulo. No hay CSS ni JS inline. Los módulos no cargan desde `file://`.
+- **Vue 3.5.47 e Interact 1.10.29 están vendorizados** en `public/vendor/`; la
+  app arranca sin red. `tests/vendor.test.js` verifica que la copia y la
+  versión declarada coincidan.
+- **Ejecución:** `npm run serve` y abrir `http://localhost:8000/`. `npm test`
+  ejecuta la suite de Node (sin navegador ni red).
 - **Convención de idioma:** identificadores en inglés americano
   (`camelCase`, `kebab-case`, `UPPER_SNAKE_CASE`, refs `*Ref`, manejadores
   `on*`, booleanos `is*`); comentarios, textos de interfaz y datos visibles
@@ -32,7 +36,13 @@
 
 | Ruta | Qué es |
 | --- | --- |
-| `public/index.html` | Toda la app: estilos, plantilla Vue y lógica. |
+| `public/index.html` | Shell: `<link>` de estilos, plantilla `#app`, islas JSON y `x-template`, entrada del módulo. |
+| `public/styles/` | CSS por pantalla; `tokens.css` es la única fuente de `--z-*`, `--tone-*` y `--surface-*`. |
+| `public/js/core/` | Lógica pura (contratos, descripciones, orientación, lectura): sin Vue ni DOM, importable por las pruebas. |
+| `public/js/ui/` | Caché de arte, componentes y registro de recursos: usa Vue y APIs del navegador. |
+| `public/js/app.js` | `createApp` + `setup()`: estado de la partida y conexión con la vista. |
+| `public/vendor/` | Vue e Interact fijados; la app no depende de CDN. |
+| `tests/` | `node --test`: contratos y funciones puras, más la versión vendorizada. |
 | `public/guia.html` | Guía estática enlazada desde la ayuda: HTML y CSS autocontenidos, sin atajos duplicados. |
 | `public/decks/rws/deck.json` | Mazo Rider-Waite-Smith: 78 cartas + `back-03.png`. |
 | `public/decks/rws/img/` | 78 imágenes (`major_00…21`, `cups`, `pents`, `swords`, `wands` 01–14) y el dorso. |
@@ -147,8 +157,8 @@ normaliza: solo se comprueba la forma.
 - **Arranque por HTTP:** `onMounted` pide `?deck=<id>` (o `rws`) y
   `?spread=<id>` (o `celtic-cross`). Si el id ya está registrado (p. ej.
   `onboarding`), se activa sin `fetch`; si no, se carga el JSON.
-- **Arranque por `file://`:** los `fetch` externos fallan y la cadena termina
-  en `onboarding` (una carta `VIRTUAL TAROT` y una posición `QUIEN SOY`).
+- **Sin red o con la carga caída:** la cadena de arranque termina en
+  `onboarding` (una carta `VIRTUAL TAROT` y una posición `QUIEN SOY`).
 - **Ante error** (404, JSON roto, contrato inválido, `id` que no coincide):
   `console.warn` y se mantiene el mazo/tirada activo anterior.
 - **Guardia de activación:** solo se activa si la tirada está vacía y no hay
@@ -546,7 +556,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 - Estado de imágenes por URL (SPEC 43), en memoria y sin persistencia:
   `readyImageUrls` (descargada y decodificada), `failedImageUrls` (error en la
   sesión) y `pendingImageUrls` (no reactivo: el render no lo lee).
-- El `<img>` lo montan los componentes inline `CardArt` y `CardBackArt`, solo
+- El `<img>` lo montan los componentes `CardArt` y `CardBackArt` (`js/ui/components.js`), solo
   si su URL está en `readyImageUrls` y con `key` por URL: un elemento nunca
   cambia de `src` ni pinta el arte de otra carta.
 - `collectMountedImageUrls` define la paridad de calentado: dorso, cima o
@@ -608,7 +618,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
     no un caso especial de datos: gana la última posición del DOM.
 13. **`isCrossedPosition` usa `rotation % 180 !== 0`**, no igualdad con 90.
 14. **La persistencia usa `tarot:settings:v1`** desde SPEC 15; la tirada
-    inicial es `celtic-cross` por HTTP y `onboarding` por `file://`.
+    inicial es `celtic-cross` y, si no se puede cargar, `onboarding`.
 15. **El gesto abajo está en el manejador compartido** y no comprueba
     `dragSource`; devuelve la última carta colocada tanto desde el puntero
     como desde la carta.
@@ -692,9 +702,10 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   administrador (SPEC 19).
 - **Estados de spec desincronizados:** 06 y 08 están implementadas en el
   código pero su cabecera sigue en «Aprobado».
-- **Sin tests automatizados:** la verificación es manual. Para comprobar
-  sintaxis del JS inline se puede extraer el `<script>` y ejecutar
-  `node --check`.
+- **Pruebas:** `npm test` cubre `js/core/` (contratos, descripciones,
+  orientación, Markdown) y la versión vendorizada; la interfaz sigue
+  verificándose con la matriz manual. `node --check` sirve para un archivo
+  suelto.
 - **Sin gestión de errores visible al usuario:** los fallos de carga solo
   producen `console.warn`; la app sigue con el respaldo.
 

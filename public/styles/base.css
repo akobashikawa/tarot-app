@@ -1,0 +1,55 @@
+/* Base: reseteo, caja de la app, utilidades y fundido de pantallas. */
+
+/* Reseteo básico para ocupar toda la pantalla */
+*, *::before, *::after {
+  box-sizing: border-box; /* Los bordes cuentan dentro del ancho/alto declarado */
+}
+
+/* Escala única de capas (SPEC 24): una sola fuente de verdad para el
+   apilado global. El feedback de gesto vive por encima de las
+   descripciones y por debajo del administrador. */
+
+/* Texto solo para lectores de pantalla (anuncios de estado) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+body, html {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--surface-deck); /* base neutra (SPEC 37) */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden; /* Evita el scroll al arrastrar */
+  font-family: sans-serif;
+}
+
+/* Contenedor de Vue: centra la carta en toda la pantalla */
+#app {
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Fundido entre pantallas (SPEC 06): la pantalla de tiradas entra y
+   sale fundida (~200 ms); al salir revela la del mazo debajo */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}

@@ -110,7 +110,7 @@ Baraja de tarot virtual.
 - Una sola pantalla con tres pestañas:
 	- **Mazos:** lista los mazos disponibles con nombre, id, número de cartas y distintivo `ACTIVO`; por HTTP incluye `rws`, `french` y `marseille`; muestra la definición JSON del seleccionado; «Usar este mazo» lo activa y reinicia mazo y tirada; «Cargar por id» carga `decks/<id>/deck.json`, lo registra y lo selecciona sin activarlo.
 	- **Tiradas:** lista las tiradas con número de posiciones y distintivo `ACTIVA`; por HTTP incluye `celtic-cross` y las variantes `three-cards-*`; muestra su JSON; «Usar esta tirada» la activa y reinicia mazo y tirada; «Cargar por id» carga `spreads/<id>.json`, la registra y la selecciona sin activarla.
-	- **Ajustes:** muestra u oculta la franja de debug, la franja de tirada y las dos zonas de descripción; activa o desactiva «Barajar puede invertir»; informa si `localStorage` no está disponible; abre la ayuda con «Ver guía y atajos»; permite restaurar los valores por defecto con confirmación (mazo `rws` y tirada `celtic-cross` por HTTP; mazo y tirada `onboarding` por `file://`, franja de debug oculta, franja de tirada disponible, descripciones visibles, cartas invertidas desactivadas y partida reiniciada).
+	- **Ajustes:** muestra u oculta la franja de debug, la franja de tirada y las dos zonas de descripción; activa o desactiva «Barajar puede invertir»; informa si `localStorage` no está disponible; abre la ayuda con «Ver guía y atajos»; permite restaurar los valores por defecto con confirmación (mazo `rws` y tirada `celtic-cross`; si no se pueden cargar, mazo y tirada `onboarding`, franja de debug oculta, franja de tirada disponible, descripciones visibles, cartas invertidas desactivadas y partida reiniciada).
 - Cambiar de mazo o de tirada pide confirmación solo si hay cartas colocadas; cancelar no modifica nada.
 - La esquina inferior izquierda restablece el mazo y la tirada actuales (orden original, dorsos y tirada vacía) sin tocar el mazo/tirada activos ni las preferencias; pide confirmación si hay cartas colocadas, cartas volteadas, cartas invertidas u orden alterado. No es lo mismo que «Restaurar valores por defecto», que también restaura los ajustes.
 - Las preferencias se guardan en `localStorage` con la clave `tarot:settings:v1`: mazo activo, tirada activa, visibilidad de la franja de debug, franja de tirada y descripciones, y la opción de cartas invertidas. No se persisten las cartas colocadas, el orden ni las orientaciones del mazo, el historial de colocaciones, el zoom, el scroll, la posición del puntero ni la pestaña del administrador.
@@ -119,10 +119,11 @@ Baraja de tarot virtual.
 
 ## Arquitectura
 - El objetivo de esta maqueta es ir descubriendo las mecánicas de uso y cómo implementarlas.
-- HTML/CSS/JS, sin build, sin bundler y sin gestor de paquetes: se abre y funciona.
-- Vue 3 e Interact.js vía CDN; la app requiere conexión a internet.
+- HTML, CSS y JS separados, sin build ni bundler. Se sirve por HTTP: `npm run serve` y abrir `http://localhost:8000/`; los módulos ES no cargan desde `file://`. `package.json` solo declara el runner de pruebas y la versión de Vue.
+- Vue 3 e Interact.js vendorizados en `public/vendor/`; la app arranca sin conexión.
+- Pruebas: `npm test` (`node --test`), sin navegador ni red; cubren los contratos y las funciones puras. La interfaz se verifica con la matriz manual.
 - Las preferencias del administrador se guardan en `localStorage` (clave `tarot:settings:v1`); la partida en curso, el zoom, el scroll y la pestaña abierta no se persisten.
 - La copia de la lectura es efímera: se genera en el momento y se envía al portapapeles; no se guarda en `localStorage`.
 - `public/guia.html` es la guía estática enlazada desde la ayuda: HTML autocontenido, sin CDN, sin JavaScript y sin fuentes externas; no repite la tabla de atajos.
-- Los datos de producto viven en `public/decks/` y `public/spreads/`. Solo el onboarding queda incrustado como islas JSON (`onboarding`: mazo de una carta `VIRTUAL TAROT` y tirada de una posición `QUIEN SOY`) para permitir el arranque por `file://` sin red.
+- Los datos de producto viven en `public/decks/` y `public/spreads/`. Solo el onboarding queda incrustado como islas JSON (`onboarding`: mazo de una carta `VIRTUAL TAROT` y tirada de una posición `QUIEN SOY`) como respaldo cuando fallan las cargas externas.
 - Los mazos pueden declarar `imageFit: "contain"` para mostrar el arte de las caras completo dentro de la carta 8:13; sin ese campo se usa `cover`, que llena y recorta. El dorso siempre usa `cover`. Marsella usa `contain` para las caras.
