@@ -1,6 +1,6 @@
 # SPEC 48 — Imágenes y piel
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 24, SPEC 35, SPEC 37, SPEC 41, SPEC 43, SPEC 45
 > **Orden:** antes que SPEC 44 (miniaturas al final); ver «Compatibilidad».
 > **Fecha:** 2026-12-13
