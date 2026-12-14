@@ -2,6 +2,7 @@
 
 > **Estado:** Borrador
 > **Depende de:** SPEC 11, SPEC 12, SPEC 37, SPEC 43
+> **Orden:** después de SPEC 48, al final de las refactorizaciones.
 > **Fecha:** 2026-12-10
 > **Objetivo:** Bajar el peso de las imágenes que la app sirve —WebP y
 > miniaturas para las superficies pequeñas— sin cambiar la calidad de la carta
@@ -56,9 +57,9 @@ pintan al instante con miniaturas de ~10 KB.
     como marcador (borrosa en la carta grande) y arte final encima;
   - mini-carta de la franja: solo su miniatura —o el arte final si el mazo no
     declara ninguna—, sin montar el arte final aparte.
-- `CardArt` gana `thumbUrl` y `thumbnailOnly`; `collectMountedImageUrls`
-  (SPEC 43) se extiende para incluir las miniaturas montadas y para dejar de
-  pedir el arte final de la franja.
+- `CardArt` gana `thumbUrl` y `thumbnailOnly`. El calentado es del componente
+  (SPEC 48): pide `thumbUrl` con prioridad `0` y, en la franja, no pide el
+  arte final.
 - Reencodificar `rws` y `marseille` a WebP y generar sus miniaturas; actualizar
   los `image`/`backImage` de los `deck.json`; retirar los originales del árbol
   de trabajo.
@@ -70,7 +71,7 @@ pintan al instante con miniaturas de ~10 KB.
 
 **Fuera de alcance:**
 
-- Toolchain, bundler, `package.json` o un paso de build que convierta assets.
+- Bundler o un paso de build que convierta assets (SPEC 45 ya añadió `package.json` para las pruebas).
 - Generación de miniaturas en el navegador (`canvas`, `createImageBitmap`) o en
   tiempo de ejecución.
 - AVIF, `<picture>`, `srcset` por densidad o formatos alternativos por
@@ -82,7 +83,7 @@ pintan al instante con miniaturas de ~10 KB.
 - Reescribir el historial de git para eliminar los PNG antiguos.
 - Cambiar la caja 8:13, `imageFit`, el recorte `cover`/`contain` o la composición
   de la carta.
-- Tests automatizados (el repo no tiene toolchain; matriz manual abajo).
+- Pruebas automatizadas de los assets generados: el pipeline es offline y la verificación es la matriz manual.
 
 ## Modelo de datos
 
@@ -166,21 +167,17 @@ const CardArt = {
 <card-art :card="card" :url="getCardImageUrl(card)" :thumb-url="getCardThumbnailUrl(card)" />
 ```
 
-Paridad de calentado (la regla de SPEC 43 sigue siendo la única fuente):
+Calentado (SPEC 48 lo hace desde el componente, sin lista espejo):
 
 ```js
-// Carta de la franja: miniatura montada, arte final no.
-// Carta grande: ambas, la miniatura primero.
-const mountedUrlsFor = (card, { thumbnailOnly = false } = {}) => {
-  const urls = [getCardThumbnailUrl(card)];
-  if (!thumbnailOnly) urls.push(getCardImageUrl(card));
-  return urls.filter(Boolean);
-};
+// La franja solo pide la miniatura; la carta grande, la miniatura primero.
+watch(() => props.thumbUrl, (url) => url && art.warm(url, { priority: 0 }),
+      { immediate: true });
 ```
 
-Orden de la cola: las miniaturas van antes que los artes finales. Son ~10 KB
-cada una y desbloquean la vista completa de la pantalla antes de que llegue el
-detalle de la cima.
+La regla de SPEC 43 sigue siendo la única fuente: solo se monta lo descargado y
+decodificado. Las miniaturas van antes que los artes finales porque desbloquean
+la pantalla completa antes del detalle de la cima.
 
 ### Presupuestos
 
@@ -434,12 +431,12 @@ EOF
 | El `.git` no adelgaza aunque el árbol sí | Se documenta: el beneficio es el clon, el despliegue y el tráfico, no el historial |
 | Un navegador sin WebP deja las caras en texto | Ningún navegador objetivo carece de WebP; si apareciera, SPEC 43 mantiene el marcador y se puede volver a `image` con formatos antiguos |
 | El presupuesto no se alcanza con calidad aceptable | Bajar a 640 px o q78 antes de tocar la composición; el criterio es el peso, no un número de calidad |
-| La paridad de calentado se rompe y se piden artes finales de la franja | `collectMountedImageUrls` es la regla única y el criterio lo verifica en la pestaña Red |
+| La paridad de calentado se rompe y se piden artes finales de la franja | el componente es la regla única (calienta `url` y `thumbUrl`) y el criterio lo verifica en la pestaña Red |
 | El script de migración del `deck.json` reformatea el archivo | Se ejecuta una vez y el diff se revisa; el orden de claves se conserva |
 
 ## Lo que **no** está en este spec
 
-- Toolchain, build, dependencias nuevas o conversión en tiempo de ejecución.
+- Build, dependencias nuevas de runtime o conversión en tiempo de ejecución.
 - AVIF, `<picture>`, `srcset` o formatos por navegador.
 - Caché propia, service worker o cabeceras HTTP.
 - Miniaturas del dorso.
@@ -448,7 +445,7 @@ EOF
 - Cambios en el contrato de tiradas, la persistencia o el flujo de la app.
 - Reescritura del historial de git.
 - Cambios en `imageFit`, la caja 8:13 o la composición de la carta.
-- Tests automatizados: la verificación es la matriz manual y los chequeos de
-  arriba.
+- Pruebas automatizadas de los assets: la verificación es la matriz manual y
+  los chequeos de arriba.
 
 Cada uno de esos puntos, si llega, va en su propio spec.

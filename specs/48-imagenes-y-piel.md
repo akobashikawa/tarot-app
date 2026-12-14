@@ -2,7 +2,7 @@
 
 > **Estado:** Borrador
 > **Depende de:** SPEC 24, SPEC 35, SPEC 37, SPEC 41, SPEC 43, SPEC 45
-> **Compatible con:** SPEC 44 (miniaturas); ver «Compatibilidad»
+> **Orden:** antes que SPEC 44 (miniaturas al final); ver «Compatibilidad».
 > **Fecha:** 2026-12-13
 > **Objetivo:** dar dueño a la caché de imágenes —hoy estado de módulo— y
 > sustituir el espejo manual de la plantilla por un calentado dirigido por los
@@ -206,17 +206,18 @@ en el catálogo y olvida el color, o copia un `z-index: 45` en un archivo nuevo.
 
 ## 6. Compatibilidad con SPEC 44
 
-SPEC 44 añade `thumbnail` a la carta, `thumbUrl`/`thumbnailOnly` a `CardArt` y
-extiende `collectMountedImageUrls` para calentar miniaturas. Esa extensión deja
-de ser necesaria:
+Decisión de orden: **SPEC 48 va antes que SPEC 44**. El calentado por
+componentes sustituye a `collectMountedImageUrls`, así que SPEC 44 ya no
+extiende ninguna lista:
 
-- Si **44 va antes**: 48 retira la parte de `collectMountedImageUrls` y hace que
-  `CardArt` caliente `url` y `thumbUrl` (la miniatura con prioridad `0`).
-- Si **48 va antes**: 44 añade a `CardArt` `art.warm(props.thumbUrl, { priority: 0 })`
-  y no toca ninguna lista.
+- `CardArt` gana `thumbUrl`/`thumbnailOnly` y calienta la miniatura con
+  `art.warm(props.thumbUrl, { priority: 0 })`.
+- La franja (`thumbnailOnly`) no pide el arte final; la carta grande pide
+  miniatura y arte final.
+- La regla de SPEC 43 se mantiene: solo se monta lo descargado y decodificado.
 
-En ambos casos la regla de SPEC 43 se mantiene: solo se monta lo descargado y
-decodificado.
+SPEC 44 queda como el último paso: assets WebP, miniaturas y campo `thumbnail`
+en el contrato del mazo.
 
 ## Pruebas
 
