@@ -5,7 +5,7 @@
 > specs. Se actualiza al cerrar cada spec o al descubrir una trampa nueva.
 >
 > Última revisión: 2026-12-13 · Rama de referencia: `spec-45-fuentes-separadas-y-pruebas`
-> Specs implementados en el código: 01–05, 07 y 09–43, más 45. Las specs 06 y
+> Specs implementados en el código: 01–05, 07 y 09–43, más 45 y 46. Las specs 06 y
 > 08 también están implementadas, aunque su cabecera sigue diciendo «Aprobado»;
 > la 44 sigue en Borrador.
 
