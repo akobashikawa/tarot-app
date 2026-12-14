@@ -21,6 +21,7 @@ import { createTapDetector } from './core/tap-detector.js';
 import { createDeckAnimation } from './ui/deck-animation.js';
 import { createShuffleSession } from './ui/shuffle-session.js';
 import { createOverlaysSession } from './ui/overlays-session.js';
+import { createSpreadView } from './ui/spread-view.js';
 import { COMMAND_CATALOG, createCommandTables } from './core/command-catalog.js';
 import { createDescriptionCycler } from './ui/description-cycler.js';
 import { DescriptionPanel } from './ui/description-panel.js';
@@ -544,160 +545,25 @@ const app = createApp({
       adminError.value = '';
     };
 
-    // Vista de la pantalla de tiradas (SPEC 06): la escala de la vista
-    // y su desplazamiento (scroll) en px; recuerdan mientras viva la
-    // app y la primera entrada muestra la tirada centrada al 100%
-    const zoom = ref(1); // escala de la vista: mínima que encaja, hasta 3
-    const pan = ref({ x: 0, y: 0 }); // px, respecto al centro
+    // Sesión de la vista de tiradas (SPEC 06/47): zoom, pan, pellizco y
+    // ajuste. Los slots, los toques y el tracker de giro se declaran más
+    // abajo; la sesión los resuelve al ejecutar un gesto.
+    const spreadView = createSpreadView({
+      spread,
+      activeScreen,
+      toggleOverlays,
+      get findSlotAt() { return findSlotAt; },
+      get registerTap() { return registerTap; },
+      get clearPendingTap() { return clearPendingTap; },
+      get rotationTracker() { return spreadRotationTracker; },
+      viewportWidth: () => window.innerWidth,
+      viewportHeight: () => window.innerHeight,
+    });
 
-    // Ajuste pendiente de la vista (SPEC 08): al aplicar una tirada, o
-    // al arrancar con una que no es la de tres cartas, la primera
-    // entrada a la pantalla debe fijar zoom al mínimo que la encaja y
-    // centrarla. Se difiere a la entrada porque con el administrador
-    // abierto el lienzo está oculto y no se puede medir.
-    const shouldFitView = ref(spread.value.id !== 'three-cards');
-
-    // Referencia al elemento DOM del lienzo (para medir los límites
-    // del contenido de la tirada)
-    const canvasRef = ref(null);
-
-    // Límites del contenido (la tirada: huecos con sus etiquetas y la
-    // carta girada) sin escalar, en px respecto al centro de la vista,
-    // medidos del DOM (el transform del lienzo no afecta a offset*, que
-    // son métricas de maquetación); null con la pantalla oculta (sin
-    // caja visible no hay límites que medir)
-    const getSpreadBounds = () => {
-      const canvas = canvasRef.value;
-      if (!canvas || !canvas.offsetWidth) return null;
-      const canvasCenterX = canvas.offsetWidth / 2;
-      const canvasCenterY = canvas.offsetHeight / 2;
-      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      for (const slot of canvas.querySelectorAll('.slot')) {
-        // El left/top de maquetación del hueco es su CENTRO visual:
-        // el translate(-50%, -50%) centra la caja sobre él (offset*
-        // ignoran el transform). Límites = centro ± media caja
-        const centerX = slot.offsetLeft - canvasCenterX;
-        const centerY = slot.offsetTop - canvasCenterY;
-        const label = slot.querySelector('.label');
-        // Posición girada (SPEC 08): su hueco vacío y su carta se
-        // acuestan sobre el centro; el ancho visual es el alto del
-        // hueco y el alto visual es el ancho del hueco. Los límites
-        // usan esas medidas aunque todavía no haya carta
-        const isRotated = slot.classList.contains('crossed');
-        const halfWidth = isRotated ? slot.offsetHeight / 2 : slot.offsetWidth / 2;
-        const halfHeight = isRotated ? slot.offsetWidth / 2 : slot.offsetHeight / 2;
-        // La etiqueta cuelga debajo (normal) o encima (girada): sus
-        // límites se miden respecto al centro del hueco
-        const labelTop = centerY - slot.offsetHeight / 2 + label.offsetTop;
-        const labelBottom = labelTop + label.offsetHeight;
-        minX = Math.min(minX, centerX - halfWidth);
-        maxX = Math.max(maxX, centerX + halfWidth);
-        minY = Math.min(minY, centerY - halfHeight, labelTop);
-        maxY = Math.max(maxY, centerY + halfHeight, labelBottom);
-      }
-      return { minX, maxX, minY, maxY };
-    };
-
-    // Fija el desplazamiento de la vista limitándolo a los límites
-    // del contenido ampliado: la tirada nunca sale de la vista; si el
-    // contenido cabe en un eje, ese eje queda centrado (fijado, el
-    // arrastre no lo desplaza)
-    const setPan = (nextPan) => {
-      const bounds = getSpreadBounds();
-      if (!bounds) return; // pantalla oculta: sin límites
-      const scale = zoom.value;
-      // Límite de un eje: centrado si el contenido cabe; si no, el
-      // desplazamiento no deja ver más allá de los bordes del contenido
-      const clampAxis = (min, max, size, value) => {
-        if (scale * (max - min) <= size) return -scale * (min + max) / 2;
-        const lowerBound = size / 2 - scale * max;
-        const upperBound = -size / 2 - scale * min;
-        return Math.min(upperBound, Math.max(lowerBound, value));
-      };
-      pan.value = {
-        x: clampAxis(bounds.minX, bounds.maxX, innerWidth, nextPan.x),
-        y: clampAxis(bounds.minY, bounds.maxY, innerHeight, nextPan.y),
-      };
-    };
-
-    // Zoom mínimo: el que encaja la tirada completa en la vista (toda
-    // ella a la vista), medido de los límites del contenido; con la
-    // pantalla oculta (sin contenido medible) se conserva el zoom
-    // actual como suelo
-    const getMinZoom = () => {
-      const bounds = getSpreadBounds();
-      if (!bounds) return zoom.value;
-      return Math.min(innerWidth / (bounds.maxX - bounds.minX),
-                      innerHeight / (bounds.maxY - bounds.minY));
-    };
-
-    // Ajusta la vista a la tirada completa (SPEC 08): zoom al mínimo
-    // que la encaja, sin pasar del 3×, y desplazamiento centrado.
-    // Devuelve false si el lienzo está oculto y no se puede medir, para
-    // que el ajuste quede pendiente hasta la entrada a la pantalla
-    const fitViewToSpread = () => {
-      if (!getSpreadBounds()) return false;
-      zoom.value = Math.min(3, getMinZoom());
-      setPan({ x: 0, y: 0 });
-      return true;
-    };
-
-    // Programa el ajuste para después del pintado y de la entrada de la
-    // pantalla (el v-show aplica display en el parche, no antes). Un
-    // token descarta los ajustes viejos cuando coinciden en el tiempo
-    // una entrada y un cambio de tirada: solo el último manda.
-    let fitViewToken = 0;
-    const scheduleFitView = () => {
-      const token = ++fitViewToken;
-      nextTick(() => {
-        if (token !== fitViewToken) return;
-        if (activeScreen.value !== 'spreads') return;
-        if (shouldFitView.value && fitViewToSpread()) {
-          shouldFitView.value = false;
-        } else {
-          setPan(pan.value);
-        }
-      });
-    };
-
-    // Escala la vista al nuevo zoom (limitado entre el zoom mínimo y
-    // 3×) anclada a un punto de la pantalla (el cursor de la rueda o
-    // el punto medio del pellizco): el punto del contenido bajo el
-    // ancla sigue bajo el ancla tras el zoom, y el desplazamiento
-    // queda limitado (si el contenido cabe, centrado). El transform
-    // del lienzo es translate(pan) scale(zoom) con origen
-    // en el centro de la vista
-    const zoomTo = (nextZoom, anchor) => {
-      const scale = Math.min(3, Math.max(getMinZoom(), nextZoom));
-      const anchorOffset = { x: anchor.x - innerWidth / 2, y: anchor.y - innerHeight / 2 };
-      const ratio = scale / zoom.value;
-      const nextPan = {
-        x: anchorOffset.x + ratio * (pan.value.x - anchorOffset.x),
-        y: anchorOffset.y + ratio * (pan.value.y - anchorOffset.y),
-      };
-      zoom.value = scale;
-      setPan(nextPan);
-    };
-
-    // Zoom con la rueda (escritorio): ~10% por tick hacia el cursor;
-    // rueda arriba (deltaY < 0) acerca. preventDefault evita el
-    // scroll y el zoom de página con Ctrl+rueda
-    const onWheel = (event) => {
-      event.preventDefault();
-      zoomTo(zoom.value * (event.deltaY < 0 ? 1.1 : 1 / 1.1),
-              { x: event.clientX, y: event.clientY });
-    };
-
-    // Gestos de la vista, atendidos en la pantalla entera (no en el
-    // lienzo: su caja visual se encoge al alejar y el tapete quedaría
-    // fuera): pellizco de dos dedos (táctil) = zoom anclado al punto
-    // medio; arrastre de un puntero (ratón o dedo) = scroll/pan.
-    // Punteros activos y estado del pellizco en curso (internos, no
-    // reactivos); cada puntero guarda su posición actual, el punto de
-    // pulsación, el hueco pulsado (o null sobre el tapete) y si el
-    // gesto quedó invalidado como toque (pellizco o arrastre)
-    const viewPointers = new Map(); // pointerId → { x, y, startX, startY, slot, isCanceled }
-    let pinch = null; // { distancia, zoom } al empezar el pellizco
+    const {
+      zoom, pan, canvasRef, onWheel, onPointerDown, onPointerMove, onPointerUp,
+      scheduleFitView, setPan, reset: resetView, rebasePinch, cancelPinch,
+    } = spreadView;
 
     // Doble toque en la pantalla de tiradas (SPEC 07): lo resuelve
     // `spreadTaps` (SPEC 47); aquí solo queda el limpiador idempotente.
@@ -828,95 +694,6 @@ const app = createApp({
       // La que pinta encima es la última en el DOM
       candidates.sort((first, second) => second.index - first.index);
       return candidates[0].slot;
-    };
-
-    const onPointerDown = (event) => {
-      // Los botones de esquina se quedan con sus punteros y sus clics:
-      // ni captura ni gesto (← Mazo, 📋 Copiar y ⚙ Admin, SPEC 08/15/27)
-      if (event.target.closest('.back-button, .copy-button, .spreads-actions')) return;
-      // Captura del puntero: la pantalla sigue recibiendo sus move/up
-      // aunque salga de ella (el táctil ya la tiene implícita, el
-      // ratón no)
-      event.currentTarget.setPointerCapture(event.pointerId);
-      // Punto de pulsación y hueco pulsado (o null sobre el tapete):
-      // la base del toque y su doble toque (SPEC 07)
-      viewPointers.set(event.pointerId, {
-        x: event.clientX,
-        y: event.clientY,
-        startX: event.clientX,
-        startY: event.clientY,
-        slot: findSlotAt(event.clientX, event.clientY),
-        isCanceled: false,
-      });
-      // Rotación de dos dedos sobre la carta seleccionada (SPEC 40).
-      spreadRotationTracker.begin(event.pointerId, event.clientX, event.clientY);
-      if (viewPointers.size === 2) {
-        const [firstPointer, secondPointer] = [...viewPointers.values()];
-        pinch = {
-          distance: Math.hypot(firstPointer.x - secondPointer.x, firstPointer.y - secondPointer.y),
-          zoom: zoom.value,
-        };
-        // Un segundo puntero invalida el toque de todos: un dedo
-        // dentro de un pellizco no es un toque
-        for (const pointer of viewPointers.values()) pointer.isCanceled = true;
-        clearPendingTap();
-      } else if (viewPointers.size > 2) {
-        pinch = null; // un tercer puntero cancela el pellizco
-      }
-    };
-
-    const onPointerMove = (event) => {
-      if (!viewPointers.has(event.pointerId)) return;
-      const previousPointer = viewPointers.get(event.pointerId);
-      const dx = event.clientX - previousPointer.x;
-      const dy = event.clientY - previousPointer.y;
-      previousPointer.x = event.clientX;
-      previousPointer.y = event.clientY;
-      // Giro vs pellizco: mientras el tracker está armado, el zoom y el
-      // pan esperan; si gana el pellizco, `onYield` rebasa su base.
-      spreadRotationTracker.move(event.pointerId, event.clientX, event.clientY);
-      if (spreadRotationTracker.isActive()) return;
-      // Superar la tolerancia de toque (~10 px) convierte el gesto en
-      // arrastre (pan): el puntero deja de contar como toque y el
-      // pendiente se invalida (SPEC 07)
-      if (!previousPointer.isCanceled &&
-          Math.hypot(event.clientX - previousPointer.startX, event.clientY - previousPointer.startY) > 10) {
-        previousPointer.isCanceled = true;
-        clearPendingTap();
-      }
-      // Pellizco de dos punteros: zoom anclado al punto medio
-      if (pinch && viewPointers.size === 2) {
-        const [firstPointer, secondPointer] = [...viewPointers.values()];
-        const distance = Math.hypot(firstPointer.x - secondPointer.x, firstPointer.y - secondPointer.y);
-        const midpoint = { x: (firstPointer.x + secondPointer.x) / 2, y: (firstPointer.y + secondPointer.y) / 2 };
-        zoomTo(pinch.zoom * (distance / pinch.distance), midpoint);
-        return;
-      }
-      // Arrastre de un puntero (ratón o dedo): scroll/pan de la
-      // vista, limitado a los límites del contenido
-      if (viewPointers.size === 1) {
-        setPan({
-          x: pan.value.x + dx,
-          y: pan.value.y + dy,
-        });
-      }
-    };
-
-    const onPointerUp = (event) => {
-      // Fin del giro antes de tocar los toques: un giro no es un tap.
-      spreadRotationTracker.end(event.pointerId);
-      const pointerInfo = viewPointers.get(event.pointerId);
-      viewPointers.delete(event.pointerId);
-      if (viewPointers.size < 2) pinch = null;
-      // Toque válido: soltada sobre un hueco (no sobre el tapete ni
-      // el botón de volver), sin superar la tolerancia y sin haber
-      // habido más punteros (pellizco); el pointercancel no es una
-      // soltada normal
-      if (event.type === 'pointerup' && pointerInfo && !pointerInfo.isCanceled &&
-          viewPointers.size === 0) {
-        if (pointerInfo.slot) registerTap(pointerInfo.slot);
-        else toggleOverlays();
-      }
     };
 
     // Higiene de pantalla (SPEC 07/32/40/47): un solo watcher cancela lo
@@ -1136,13 +913,12 @@ const app = createApp({
       clearOrientationPreview(); orientationPulse.value = null;
       resetShuffle(); resetAnimation();
       queuedIntent = null;
-      deckTapPointer = null; viewPointers.clear(); pinch = null;
+      deckTapPointer = null; resetView();
       selectedPosition.value = null;
       placementHistory.length = 0;
       pointerX.value = 0; pointerY.value = 0; dragSource.value = null; isDragging.value = false;
       deck.value = buildDeck(currentDeck.value);
       spread.value = copySpread(definition);
-      shouldFitView.value = true;
     };
 
     const restartGame = (deckId, spreadId) =>
@@ -2132,7 +1908,7 @@ const app = createApp({
       onLock: (position) => {
         spreadRotationBase = orientationAngleOf(position.card);
         spreadRotationTarget = position;
-        pinch = null; // bajo un giro bloqueado el zoom no sigue
+        cancelPinch(); // bajo un giro bloqueado el zoom no sigue
         clearPendingTap();
       },
       onPreview: (delta) => {
@@ -2142,15 +1918,8 @@ const app = createApp({
           angle: spreadRotationBase + delta,
         });
       },
-      onYield: () => {
-        // El pellizco retoma desde la distancia actual, sin saltar.
-        const [first, second] = [...viewPointers.values()];
-        if (!first || !second) return;
-        pinch = {
-          distance: Math.max(1, Math.hypot(second.x - first.x, second.y - first.y)),
-          zoom: zoom.value,
-        };
-      },
+      // El pellizco retoma desde la distancia actual, sin saltar.
+      onYield: () => rebasePinch(),
       onFinish: ({ committed, delta, target }) => {
         // Si la selección cambió a mitad del gesto, no se invierte otra carta.
         const isSameTarget = !!target && selectedPosition.value === target;
