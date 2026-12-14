@@ -1,6 +1,6 @@
 # SPEC 47 — Estado efímero con dueño
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 26, SPEC 31, SPEC 39, SPEC 40, SPEC 45, SPEC 46
 > **Fecha:** 2026-12-13
 > **Revisión:** 2026-12-14 · referencias actualizadas tras SPEC 45 y 46.
