@@ -3,8 +3,8 @@
 import {
   DECK_ID_PATTERN, SPREAD_ID_PATTERN, DEFAULT_DECK_ID, DEFAULT_SPREAD_ID,
   ONBOARDING_DECK_ID, ONBOARDING_SPREAD_ID, PRELOAD_DECK_IDS, PRELOAD_SPREAD_IDS,
-  SETTINGS_STORAGE_KEY, DEFAULT_SETTINGS,
 } from './core/constants.js';
+import { createSettingsStore } from './core/settings-store.js';
 import { parseDeck } from './core/deck-contract.js';
 import { parseSpread } from './core/spread-contract.js';
 import {
@@ -84,89 +84,17 @@ const app = createApp({
     // (SPEC 25).
     const stripRef = ref(null);
 
-    // Preferencias persistentes (SPEC 15): lectura tolerante a errores.
-    // `storageAvailable` distingue un localStorage bloqueado de un JSON
-    // corrupto; en ambos casos la app sigue con los valores por defecto.
-    const storageAvailable = ref(true);
-    let storedSettings = { ...DEFAULT_SETTINGS };
+    // Preferencias persistentes (SPEC 15/46): el esquema y la lectura
+    // tolerante viven en core/settings-store.js. `storageAvailable` refleja el
+    // último resultado para avisar en «Ajustes».
+    const settings = createSettingsStore();
+    const initialSettings = settings.values;
+    const storageAvailable = ref(settings.isAvailable());
 
-    const readSettings = () => {
-      const settings = { ...DEFAULT_SETTINGS };
-      let raw;
-      try {
-        raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
-      } catch (err) {
-        storageAvailable.value = false;
-        console.warn('No se pudo acceder a localStorage; se usan los valores por defecto.', err);
-        return settings;
-      }
-      if (!raw) return settings;
-      let parsed;
-      try {
-        parsed = JSON.parse(raw);
-      } catch (err) {
-        console.warn('Las preferencias guardadas no son JSON válido; se usan los valores por defecto.', err);
-        return settings;
-      }
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        console.warn('Las preferencias guardadas no tienen el formato esperado; se usan los valores por defecto.');
-        return settings;
-      }
-      if (parsed.version !== 1) {
-        console.warn(`Versión de preferencias no soportada (${parsed.version}); se usan los valores por defecto.`);
-        return settings;
-      }
-      if (typeof parsed.activeDeckId === 'string' && DECK_ID_PATTERN.test(parsed.activeDeckId)) {
-        settings.activeDeckId = parsed.activeDeckId;
-      }
-      if (typeof parsed.activeSpreadId === 'string' && SPREAD_ID_PATTERN.test(parsed.activeSpreadId)) {
-        settings.activeSpreadId = parsed.activeSpreadId;
-      }
-      if (typeof parsed.showDebugBar === 'boolean') {
-        settings.showDebugBar = parsed.showDebugBar;
-      }
-      if (typeof parsed.showSpreadStrip === 'boolean') {
-        settings.showSpreadStrip = parsed.showSpreadStrip;
-      }
-      if (typeof parsed.showCardDescription === 'boolean') {
-        settings.showCardDescription = parsed.showCardDescription;
-      }
-      if (typeof parsed.showPositionDescription === 'boolean') {
-        settings.showPositionDescription = parsed.showPositionDescription;
-      }
-      if (typeof parsed.reversedCards === 'boolean') {
-        settings.reversedCards = parsed.reversedCards;
-      }
-      return settings;
-    };
-
-    // El estado inicial se construye con las preferencias validadas.
-    const initialSettings = readSettings();
-    storedSettings = { ...initialSettings };
-
-    // Escribe solo los campos que cambian; conserva el resto de la copia
-    // leída. Un fallo de cuota o permisos no rompe la app.
-    const writeSettings = (patch) => {
-      storedSettings = { ...storedSettings, ...patch, version: 1 };
-      try {
-        window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(storedSettings));
-        storageAvailable.value = true;
-      } catch (err) {
-        storageAvailable.value = false;
-        console.warn('No se pudieron guardar las preferencias; los cambios duran solo esta sesión.', err);
-      }
-    };
-
-    // Restaurar borra la clave y vuelve a la copia por defecto en memoria.
-    const clearSettings = () => {
-      storedSettings = { ...DEFAULT_SETTINGS };
-      try {
-        window.localStorage.removeItem(SETTINGS_STORAGE_KEY);
-        storageAvailable.value = true;
-      } catch (err) {
-        storageAvailable.value = false;
-        console.warn('No se pudieron borrar las preferencias guardadas.', err);
-      }
+    // Escribe solo los campos que cambian y sincroniza el aviso de almacenamiento.
+    const persistSettings = (values) => {
+      settings.patch(values);
+      storageAvailable.value = settings.isAvailable();
     };
 
     // Mazo activo (SPEC 09/12): id del mazo en uso; el estado de juego
@@ -1448,7 +1376,7 @@ const app = createApp({
         return;
       }
       restartGame(currentDeckId.value, spreadDefinition.id);
-      writeSettings({ activeSpreadId: spreadDefinition.id });
+      persistSettings({ activeSpreadId: spreadDefinition.id });
       adminError.value = '';
     };
 
@@ -1469,7 +1397,7 @@ const app = createApp({
         return;
       }
       restartGame(deckDefinition.id, spread.value.id);
-      writeSettings({ activeDeckId: deckDefinition.id });
+      persistSettings({ activeDeckId: deckDefinition.id });
       adminError.value = '';
     };
 
@@ -1531,34 +1459,33 @@ const app = createApp({
       }
     };
 
-    // Interruptores de Ajustes (SPEC 15): aplican el cambio al instante
-    // y persisten solo el booleano correspondiente.
-    const setShowDebugBar = (value) => {
-      showDebugBar.value = value;
-      writeSettings({ showDebugBar: value });
+    // Interruptores de Ajustes (SPEC 15/46): aplican el cambio al instante y
+    // persisten solo el campo correspondiente. La lista alimenta el `v-for`
+    // de la plantilla; añadir una visibilidad es una línea.
+    const settingsRefs = {
+      showDebugBar,
+      showSpreadStrip,
+      showCardDescription,
+      showPositionDescription,
+      reversedCards,
     };
 
-    const setShowSpreadStrip = (value) => {
-      showSpreadStrip.value = value;
-      writeSettings({ showSpreadStrip: value });
+    const setSetting = (key, value) => {
+      settingsRefs[key].value = value;
+      persistSettings({ [key]: value });
     };
 
-    const setShowCardDescription = (value) => {
-      showCardDescription.value = value;
-      writeSettings({ showCardDescription: value });
-    };
+    const SETTINGS_TOGGLES = [
+      { key: 'showDebugBar', label: 'Franja de debug' },
+      { key: 'showSpreadStrip', label: 'Franja de tirada' },
+      { key: 'showCardDescription', label: 'Descripción de la carta' },
+      { key: 'showPositionDescription', label: 'Descripción de la posición' },
+    ];
 
-    const setShowPositionDescription = (value) => {
-      showPositionDescription.value = value;
-      writeSettings({ showPositionDescription: value });
-    };
-
-    // Cartas invertidas (SPEC 29): solo persiste la preferencia. No toca
-    // el mazo ni la tirada; la política se aplica al barajar.
-    const setReversedCards = (value) => {
-      reversedCards.value = value;
-      writeSettings({ reversedCards: value });
-    };
+    const settingsToggles = computed(() => SETTINGS_TOGGLES.map((toggle) => ({
+      ...toggle,
+      checked: settingsRefs[toggle.key].value,
+    })));
 
     // Restaurar valores por defecto (SPEC 15/20): confirma, borra la
     // clave, vuelve al mazo y la tirada por defecto, restaura la
@@ -1591,7 +1518,8 @@ const app = createApp({
         adminError.value = 'No hay recursos disponibles para restaurar los valores por defecto.';
         return;
       }
-      clearSettings();
+      settings.clear();
+      storageAvailable.value = settings.isAvailable();
       currentDeckId.value = deckDefinition.id;
       showDebugBar.value = false;
       showSpreadStrip.value = true;
@@ -3039,12 +2967,9 @@ const app = createApp({
       showPositionDescription,
       overlaysHidden,
       overlayStatus,
-      setShowDebugBar,
-      setShowSpreadStrip,
-      setShowCardDescription,
-      setShowPositionDescription,
+      settingsToggles,
+      setSetting,
       reversedCards,
-      setReversedCards,
       restoreDefaults,
       storageAvailable,
       spreads,

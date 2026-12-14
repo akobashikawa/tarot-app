@@ -473,33 +473,15 @@
           <div class="admin-panel settings-panel" role="tabpanel" v-show="adminTab === 'settings'">
             <section class="admin-section">
               <h2>Visibilidad</h2>
-              <label class="admin-toggle">
+              <label
+                v-for="toggle in settingsToggles"
+                :key="toggle.key"
+                class="admin-toggle">
                 <input
                   type="checkbox"
-                  :checked="showDebugBar"
-                  @change="setShowDebugBar($event.target.checked)" />
-                <span>Franja de debug</span>
-              </label>
-              <label class="admin-toggle">
-                <input
-                  type="checkbox"
-                  :checked="showSpreadStrip"
-                  @change="setShowSpreadStrip($event.target.checked)" />
-                <span>Franja de tirada</span>
-              </label>
-              <label class="admin-toggle">
-                <input
-                  type="checkbox"
-                  :checked="showCardDescription"
-                  @change="setShowCardDescription($event.target.checked)" />
-                <span>Descripción de la carta</span>
-              </label>
-              <label class="admin-toggle">
-                <input
-                  type="checkbox"
-                  :checked="showPositionDescription"
-                  @change="setShowPositionDescription($event.target.checked)" />
-                <span>Descripción de la posición</span>
+                  :checked="toggle.checked"
+                  @change="setSetting(toggle.key, $event.target.checked)" />
+                <span>{{ toggle.label }}</span>
               </label>
             </section>
             <section class="admin-section">
@@ -508,7 +490,7 @@
                 <input
                   type="checkbox"
                   :checked="reversedCards"
-                  @change="setReversedCards($event.target.checked)" />
+                  @change="setSetting('reversedCards', $event.target.checked)" />
                 <span>Barajar puede invertir</span>
               </label>
               <p class="admin-hint">

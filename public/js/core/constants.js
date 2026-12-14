@@ -48,16 +48,4 @@ export const DEFAULT_SPREAD_ID = 'celtic-cross';
 // Tirada de respaldo embebida (SPEC 18): permite arrancar por file://.
 export const ONBOARDING_SPREAD_ID = 'onboarding';
 
-// Preferencias persistentes (SPEC 15): una única clave versionada con
-// ids y booleanos. No guarda definiciones ni la partida en curso.
-export const SETTINGS_STORAGE_KEY = 'tarot:settings:v1';
-export const DEFAULT_SETTINGS = {
-  version: 1,
-  activeDeckId: DEFAULT_DECK_ID,
-  activeSpreadId: DEFAULT_SPREAD_ID,
-  showDebugBar: false,
-  showSpreadStrip: true,
-  showCardDescription: true,
-  showPositionDescription: true,
-  reversedCards: false, // SPEC 29: por defecto, todas al derecho
-};
+// Las preferencias viven en core/settings-store.js (SPEC 46).
