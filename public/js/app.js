@@ -16,6 +16,7 @@ import {
   createRotationTracker, isCrossedPosition, ROTATE_SNAP_MS, ROTATE_RETURN_MS,
 } from './core/orientation.js';
 import { formatReadingMarkdown } from './core/reading.js';
+import { createTimers } from './core/timers.js';
 import { COMMAND_CATALOG, createCommandTables } from './core/command-catalog.js';
 import { createDescriptionCycler } from './ui/description-cycler.js';
 import { DescriptionPanel } from './ui/description-panel.js';
@@ -75,6 +76,10 @@ const copyTextToClipboard = async (text) => {
 const app = createApp({
   components: { CardArt, CardBackArt, DescriptionPanel },
   setup() {
+    // Temporizadores con clave (SPEC 47): un solo dueño para poder vaciarlos
+    // al reiniciar y en las pruebas.
+    const timers = createTimers();
+
     // Referencia al elemento DOM del puntero: el único elemento arrastrable
     const pointerRef = ref(null);
 
@@ -198,23 +203,19 @@ const app = createApp({
     // bloqueado. `settleMs` lo consume la cara por CSS
     // (`--orientation-settle`) al asentarse o volver.
     const orientationPreview = ref(null); // { scope, position, angle, settleMs } | null
-    let orientationPreviewTimer = null;
     const clearOrientationPreview = () => {
-      clearTimeout(orientationPreviewTimer);
-      orientationPreviewTimer = null;
+      timers.stop('orientation-preview');
       orientationPreview.value = null;
     };
     const setOrientationPreview = ({ scope, position = null, angle, settleMs = 0 }) => {
-      clearTimeout(orientationPreviewTimer);
-      orientationPreviewTimer = null;
+      timers.stop('orientation-preview');
       orientationPreview.value = { scope, position, angle, settleMs };
     };
     const scheduleOrientationPreviewClear = (ms) => {
-      clearTimeout(orientationPreviewTimer);
-      orientationPreviewTimer = setTimeout(() => {
-        orientationPreviewTimer = null;
+      // Margen para que la transición termine antes de limpiar la vista previa.
+      timers.after('orientation-preview', ms + 40, () => {
         orientationPreview.value = null;
-      }, ms + 40); // margen para que la transición termine
+      });
     };
     // La cara conserva su pre-rotación de SPEC 29 y suma el ángulo del
     // gesto; en reposo devuelve null y manda la clase `.is-reversed`.
@@ -248,16 +249,10 @@ const app = createApp({
     // Salida visual (SPEC 39, fase 3): 300 ms de juntar, encoger y
     // desvanecer. No es un estado de entrada ni bloquea gestos.
     const isShuffleLeaving = ref(false);
-    // Temporizador de la carga (2000 ms); interno, no reactivo
-    let armTimer = null;
-    // Tick del barajado real mientras se mantiene el gesto (1 s)
-    let shuffleTickTimer = null;
     // La tecla B mantiene el barajado mientras se pulsa (emula al
     // puntero). Bandera interna: el keyup no debe cortar un barajado
     // iniciado con el puntero. No reactiva.
     let keyboardShuffleHeld = false;
-    // Duración de la salida visual del barajado; no reactivo
-    let shuffleLeaveTimer = null;
     // Ranura unica de intencion del teclado (SPEC 31): el ultimo comando
     // encolable que llego con el mazo animando. No es reactiva.
     let queuedIntent = null;
@@ -322,29 +317,25 @@ const app = createApp({
     // Tick de 1 s mientras el gesto se mantiene (SPEC 39). El temporizador
     // es interno y no reactivo; `reset`/`restartGame` lo cancelan.
     const stopShuffleTick = () => {
-      clearInterval(shuffleTickTimer);
-      shuffleTickTimer = null;
+      timers.stop('shuffle-tick');
     };
     const startShuffleTick = () => {
-      stopShuffleTick();
-      shuffleTickTimer = setInterval(shuffleNow, SHUFFLE_TURN_MS);
+      timers.every('shuffle-tick', SHUFFLE_TURN_MS, shuffleNow);
     };
 
     // Salida visual del barajado (SPEC 39, fase 3): junta los anillos,
     // los encoge y los desvanece durante 300 ms. La fase ya es `idle`:
     // no bloquea gestos ni comandos, y un nuevo `down` la interrumpe.
     const clearShuffleLeave = () => {
-      clearTimeout(shuffleLeaveTimer);
-      shuffleLeaveTimer = null;
+      timers.stop('shuffle-leave');
       isShuffleLeaving.value = false;
     };
     const leaveShuffle = () => {
-      clearTimeout(shuffleLeaveTimer);
+      timers.stop('shuffle-leave');
       isShuffleLeaving.value = true;
-      shuffleLeaveTimer = setTimeout(() => {
-        shuffleLeaveTimer = null;
+      timers.after('shuffle-leave', SHUFFLE_LEAVE_MS, () => {
         isShuffleLeaving.value = false;
-      }, SHUFFLE_LEAVE_MS);
+      });
     };
     const exitShuffling = () => {
       if (shufflePhase.value !== 'shuffling') return;
@@ -424,11 +415,9 @@ const app = createApp({
     // Copia de la lectura (SPEC 27): estado efímero del botón y acción
     // explícita. No se persiste nada; el único destino es el portapapeles.
     const copyStatus = ref('');
-    let copyStatusTimer = null;
     const setCopyStatus = (message) => {
       copyStatus.value = message;
-      clearTimeout(copyStatusTimer);
-      copyStatusTimer = setTimeout(() => { copyStatus.value = ''; }, 2400);
+      timers.after('copy-status', 2400, () => { copyStatus.value = ''; });
     };
     const copyButtonHint = computed(() =>
       placedCardCount.value === 0
@@ -802,12 +791,10 @@ const app = createApp({
     // primer toque, a la espera del segundo; el temporizador abre la
     // ventana de ~300 ms (interno, no reactivo)
     const pendingTap = ref(null);
-    let doubleTapTimer = null;
 
     // Limpia el toque pendiente y su ventana (idempotente)
     const clearPendingTap = () => {
-      clearTimeout(doubleTapTimer);
-      doubleTapTimer = null;
+      timers.stop('spread-tap');
       pendingTap.value = null;
     };
 
@@ -887,15 +874,13 @@ const app = createApp({
         selectedPosition.value = null;
       }
       pendingTap.value = position;
-      clearTimeout(doubleTapTimer);
-      doubleTapTimer = setTimeout(() => {
+      timers.after('spread-tap', 300, () => {
         const wasSamePendingTap = pendingTap.value === position;
         pendingTap.value = null;
-        doubleTapTimer = null;
         if (wasSamePendingTap) {
           selectedPosition.value = wasSelected ? null : position;
         }
-      }, 300);
+      });
     };
 
     // Resuelve qué posición recibe el toque cuando dos huecos se
@@ -1083,8 +1068,6 @@ const app = createApp({
     // aparece desde la izquierda y se posa sobre la anterior
     const isIncoming = ref(false);
     const incomingOffset = ref({ x: 0, y: 0 });
-    let exitFallbackTimer = null;
-    let incomingFallbackTimer = null;
     // Giro del mazo (SPEC 26): rotateY de página con el intercambio de
     // datos en el canto. Efímero y bloqueante mientras dura.
     const isTurningDeck = ref(false);
@@ -1257,7 +1240,7 @@ const app = createApp({
       deckTapPointer = null;
       viewPointers.clear();
       pinch = null;
-      clearTimeout(armTimer);
+      timers.stop('shuffle-charge');
       stopShuffleTick();
       keyboardShuffleHeld = false;
       clearShuffleLeave();
@@ -1275,14 +1258,15 @@ const app = createApp({
       // La cima sale de pantalla solo si había una animación en curso;
       // se recoloca sin transición antes de mostrar la tirada nueva
       noTransition.value = true;
-      clearTimeout(exitFallbackTimer);
-      clearTimeout(incomingFallbackTimer);
-      exitFallbackTimer = null;
-      incomingFallbackTimer = null;
+      timers.stop('exit-fallback');
+      timers.stop('incoming-fallback');
       isExiting.value = false;
       isIncoming.value = false;
       incomingOffset.value = { x: 0, y: 0 };
       incomingFromLeft.value = false;
+      timers.stop('turn-edge');
+      timers.stop('turn-swap');
+      timers.stop('turn-end');
       turnToken++;
       isTurningDeck.value = false;
       turnAngle.value = 0;
@@ -1737,8 +1721,7 @@ const app = createApp({
     // temporizador de respaldo evita que la app quede bloqueada si el
     // navegador no dispara la transición (pestaña en segundo plano, etc.).
     const finishExit = () => {
-      clearTimeout(exitFallbackTimer);
-      exitFallbackTimer = null;
+      timers.stop('exit-fallback');
       if (!isExiting.value) return;
       noTransition.value = true;
       isExiting.value = false; // deslizamiento vuelve a 0: recolocada al centro
@@ -1750,21 +1733,20 @@ const app = createApp({
       });
     };
     const startExit = (offset) => {
-      clearTimeout(exitFallbackTimer);
+      timers.stop('exit-fallback');
       isExiting.value = true;
       exitOffset.value = offset;
-      exitFallbackTimer = setTimeout(finishExit, 650);
+      timers.after('exit-fallback', 650, finishExit);
     };
     const finishIncoming = () => {
-      clearTimeout(incomingFallbackTimer);
-      incomingFallbackTimer = null;
+      timers.stop('incoming-fallback');
       if (!isIncoming.value) return;
       isIncoming.value = false;
       incomingOffset.value = { x: 0, y: 0 };
       incomingFromLeft.value = false;
     };
     const startIncoming = (offset, { fromLeft = false } = {}) => {
-      clearTimeout(incomingFallbackTimer);
+      timers.stop('incoming-fallback');
       isIncoming.value = true;
       incomingFromLeft.value = fromLeft;
       noTransition.value = true;
@@ -1774,12 +1756,12 @@ const app = createApp({
         // Dejar pintar la posición fuera de pantalla antes de activar la
         // transición: si se cambia en el mismo frame, la carta aparece en
         // el centro sin animarse.
-        setTimeout(() => {
+        timers.after('incoming-settle', 20, () => {
           noTransition.value = false;
           incomingOffset.value = { x: 0, y: 0 };
-        }, 20);
+        });
       });
-      incomingFallbackTimer = setTimeout(finishIncoming, 700);
+      timers.after('incoming-fallback', 700, finishIncoming);
     };
 
     // Acciones de carta del mazo (SPEC 31): el gesto resuelve la direccion
@@ -1872,13 +1854,11 @@ const app = createApp({
     // Los timers los cancelan `restartGame`, `resize` y `blur` para no
     // cerrar una partida nueva.
     const beginShuffleGesture = () => {
-      clearTimeout(armTimer);
-      armTimer = null;
+      timers.stop('shuffle-charge');
       clearShuffleLeave();
       stopShuffleTick();
       shufflePhase.value = 'charging'; // el anillo aparece y crece
-      armTimer = setTimeout(() => {
-        armTimer = null;
+      timers.after('shuffle-charge', SHUFFLE_CHARGE_MS, () => {
         // Un toque largo deja de ser un toque: que no alterne los
         // overlays al soltar (SPEC 39)
         if (deckTapPointer) deckTapPointer.isCanceled = true;
@@ -1888,15 +1868,14 @@ const app = createApp({
         shuffleNow();
         shufflePhase.value = 'shuffling';
         startShuffleTick();
-      }, SHUFFLE_CHARGE_MS);
+      });
     };
 
     // Cierre del gesto: sin arrastre no habrá `end`; con arrastre,
     // `shuffling` se conserva hasta que `end` lea `direction` (SPEC 39,
     // orden crítico).
     const stopShuffleGesture = () => {
-      clearTimeout(armTimer);
-      armTimer = null;
+      timers.stop('shuffle-charge');
       stopShuffleTick();
       if (isDragging.value) return;
       if (shufflePhase.value === 'shuffling') exitShuffling();
@@ -2036,18 +2015,17 @@ const app = createApp({
     const FLASH_MS = 180;
     const flashCorner = ref(null);
     const flashSide = ref(null);
-    let flashTimer = null;
     const activeCorner = computed(() => litCorner.value ?? flashCorner.value);
     const activeSide = computed(() => litSide.value ?? flashSide.value);
     const flashZone = (zone, tone) => {
       if (!zone) return;
-      clearTimeout(flashTimer);
+      timers.stop('flash-zone');
       flashCorner.value = zone.kind === 'corner' ? { zone: zone.zone, tone } : null;
       flashSide.value = zone.kind === 'side' ? { zone: zone.zone, tone } : null;
-      flashTimer = setTimeout(() => {
+      timers.after('flash-zone', FLASH_MS, () => {
         flashCorner.value = null;
         flashSide.value = null;
-      }, FLASH_MS);
+      });
     };
 
     // Clase de una zona iluminada (SPEC 35): `lit` y el tono del comando.
@@ -2063,11 +2041,9 @@ const app = createApp({
     // tiene zonas (SPEC 34): en la tirada, `E` enciende «⚙ Admin» antes de
     // que el administrador termine de entrar.
     const buttonFlash = ref(null);
-    let buttonTimer = null;
     const flashButton = (id) => {
       buttonFlash.value = id;
-      clearTimeout(buttonTimer);
-      buttonTimer = setTimeout(() => { buttonFlash.value = null; }, FLASH_MS);
+      timers.after('flash-button', FLASH_MS, () => { buttonFlash.value = null; });
     };
     // Clases del botón «?» (SPEC 35/41/42): al destellar toma el tono del
     // comando que lo enciende; el color no se escribe en la plantilla.
@@ -2106,7 +2082,7 @@ const app = createApp({
       isTurningDeck.value = true;
       stackNoTransition.value = false;
       turnAngle.value = 90;
-      setTimeout(() => {
+      timers.after('turn-edge', 200, () => {
         if (token !== turnToken) return;
         // El intercambio (orden y caras) ocurre en el canto, de perfil:
         // la cima también se recoloca sin transición (isTurningDeck la
@@ -2115,17 +2091,17 @@ const app = createApp({
         turnDeckOver();
         stackNoTransition.value = true;
         turnAngle.value = -90;
-        setTimeout(() => {
+        timers.after('turn-swap', 20, () => {
           if (token !== turnToken) return;
           stackNoTransition.value = false;
           turnAngle.value = 0;
-          setTimeout(() => {
+          timers.after('turn-end', 200, () => {
             if (token !== turnToken) return;
             isTurningDeck.value = false;
             turnAngle.value = 0;
-          }, 200);
-        }, 20);
-      }, 200);
+          });
+        });
+      });
     };
 
     // Visibilidad de la franja (SPEC 25): arranca oculta y se revela con
@@ -2141,15 +2117,13 @@ const app = createApp({
     // segundo dispara la acción; un toque simple no hace nada. Estado
     // auxiliar, no persistente.
     const pendingDeckTap = ref(null); // 'pointer' | 'card' | 'strip' | null
-    let deckTapTimer = null;
     // Toque en curso (interno, no reactivo): punto de partida y si dejó
     // de ser un toque por arrastre o multitáctil
     let deckTapPointer = null; // { id, x, y, isCanceled }
 
     // Limpia el toque pendiente y su ventana (idempotente)
     const clearPendingDeckTap = () => {
-      clearTimeout(deckTapTimer);
-      deckTapTimer = null;
+      timers.stop('deck-tap');
       pendingDeckTap.value = null;
     };
 
@@ -2199,12 +2173,10 @@ const app = createApp({
           return;
         }
         pendingDeckTap.value = 'pointer';
-        clearTimeout(deckTapTimer);
-        deckTapTimer = setTimeout(() => {
+        timers.after('deck-tap', 300, () => {
           pendingDeckTap.value = null;
-          deckTapTimer = null;
           toggleOverlays();
-        }, 300);
+        });
         return;
       }
       if (pendingDeckTap.value === target) {
@@ -2213,11 +2185,9 @@ const app = createApp({
         return;
       }
       pendingDeckTap.value = target;
-      clearTimeout(deckTapTimer);
-      deckTapTimer = setTimeout(() => {
+      timers.after('deck-tap', 300, () => {
         pendingDeckTap.value = null;
-        deckTapTimer = null;
-      }, 300);
+      });
     };
 
     const onDeckPointerDown = (event) => {
@@ -2229,8 +2199,7 @@ const app = createApp({
       deckRotationTracker.begin(event.pointerId, event.clientX, event.clientY);
       if (deckRotationTracker.pointerCount() > 1) {
         // Dos dedos cancelan la carga del barajado: el gesto es un giro.
-        clearTimeout(armTimer);
-        armTimer = null;
+        timers.stop('shuffle-charge');
         if (shufflePhase.value === 'charging') shufflePhase.value = 'idle';
       }
       // Un segundo puntero invalida el toque en curso (multitáctil)
@@ -2512,8 +2481,7 @@ const app = createApp({
         pointerX.value = 0;
         pointerY.value = 0;
         clearPendingDeckTap();
-        clearTimeout(armTimer);
-        armTimer = null;
+        timers.stop('shuffle-charge');
         if (shufflePhase.value === 'charging') shufflePhase.value = 'idle';
       },
       onPreview: (delta) => {
@@ -2704,8 +2672,7 @@ const app = createApp({
         setPan(pan.value);
         // Un gesto de barajado en curso no sobrevive a un cambio de
         // tamaño: se limpian timers y se vuelve a reposo (SPEC 39)
-        clearTimeout(armTimer);
-        armTimer = null;
+        timers.stop('shuffle-charge');
         stopShuffleTick();
         keyboardShuffleHeld = false;
         clearShuffleLeave();
@@ -2719,8 +2686,7 @@ const app = createApp({
       // activo, se detiene el tick y se cierra el estado. El barajado ya
       // aplicado se conserva: no hay reversión.
       const onWindowBlur = () => {
-        clearTimeout(armTimer);
-        armTimer = null;
+        timers.stop('shuffle-charge');
         stopShuffleTick();
         keyboardShuffleHeld = false;
         if (shufflePhase.value === 'shuffling') exitShuffling();
@@ -2808,8 +2774,7 @@ const app = createApp({
             // arranca solo (SPEC 39).
             if (shufflePhase.value === 'charging' &&
                 (Math.abs(pointerX.value) > 10 || Math.abs(pointerY.value) > 10)) {
-              clearTimeout(armTimer);
-              armTimer = null;
+              timers.stop('shuffle-charge');
               shufflePhase.value = 'idle'; // el anillo se apaga y encoge
             }
           },
@@ -2830,8 +2795,7 @@ const app = createApp({
             // en `shuffling` y en cada tick de 1 s; soltar solo cierra el
             // gesto, no vuelve a barajar. El `up`/`cancel` de interact ya
             // detuvo el tick; se repite aquí (idempotente).
-            clearTimeout(armTimer);
-            armTimer = null;
+            timers.stop('shuffle-charge');
             stopShuffleTick();
 
             // Dirección resuelta al soltar, ANTES de apagar el modo
