@@ -19,6 +19,7 @@ import { formatReadingMarkdown } from './core/reading.js';
 import { createTimers } from './core/timers.js';
 import { createTapDetector } from './core/tap-detector.js';
 import { createDeckAnimation } from './ui/deck-animation.js';
+import { createShuffleSession } from './ui/shuffle-session.js';
 import { COMMAND_CATALOG, createCommandTables } from './core/command-catalog.js';
 import { createDescriptionCycler } from './ui/description-cycler.js';
 import { DescriptionPanel } from './ui/description-panel.js';
@@ -231,42 +232,9 @@ const app = createApp({
       };
     };
 
-    // Barajado por presión larga (SPEC 39): estado único del gesto.
-    // `charging` = pulsado, el anillo crece y se separa. `shuffling` =
-    // 2000 ms sin moverse: giro y barajado real, que se repite cada
-    // segundo hasta soltar. Los booleanos derivados conservan la API que
-    // usan la plantilla y los guards.
-    // Tiempos únicos del barajado (SPEC 39): el puntero y la tecla B
-    // comparten la carga y la salida, y el giro/tick dura una vuelta.
-    const SHUFFLE_CHARGE_MS = 2000;
-    const SHUFFLE_TURN_MS = 1000;
-    const SHUFFLE_LEAVE_MS = 300;
-
-    // Permutaciones reales del orden (SPEC 39): la plantilla la usa como
-    // clave para reiniciar el pulso del borde interior. Solo cuenta que
-    // las posiciones cambien; la orientación y el ritual visual no cuentan.
-    const shuffleEpoch = ref(0);
-    const shufflePhase = ref('idle'); // 'idle' | 'charging' | 'shuffling'
-    const isShuffling = computed(() => shufflePhase.value === 'shuffling');
-    // Salida visual (SPEC 39, fase 3): 300 ms de juntar, encoger y
-    // desvanecer. No es un estado de entrada ni bloquea gestos.
-    const isShuffleLeaving = ref(false);
-    // La tecla B mantiene el barajado mientras se pulsa (emula al
-    // puntero). Bandera interna: el keyup no debe cortar un barajado
-    // iniciado con el puntero. No reactiva.
-    let keyboardShuffleHeld = false;
     // Ranura unica de intencion del teclado (SPEC 31): el ultimo comando
     // encolable que llego con el mazo animando. No es reactiva.
     let queuedIntent = null;
-
-    // Fisher-Yates puro sobre una lista de cartas. Lo usa el barajado
-    // protegido para permutar solo el subconjunto de cartas boca abajo.
-    const shuffle = (cards) => {
-      for (let i = cards.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [cards[i], cards[j]] = [cards[j], cards[i]]; // intercambio in situ
-      }
-    };
 
     // Visibilidad de las franjas (SPEC 15): la plantilla la aplica en el
     // paso de ajustes; aquí solo se restaura el valor persistido.
@@ -277,73 +245,37 @@ const app = createApp({
     // Cartas invertidas (SPEC 29): preferencia del próximo barajado.
     // Apagada por defecto; no transforma cartas por sí sola.
     const reversedCards = ref(initialSettings.reversedCards);
-    const drawReversed = () => Math.random() < 0.5;
-    // Resuelve la orientación de las cartas ocultas del mazo. Las que ya
-    // están boca arriba conservan su orientación visible, como en un mazo
-    // físico; la tirada no se toca porque no forma parte de `cards`.
-    const applyDeckOrientation = (cards) => {
-      for (const card of cards) {
-        if (card.faceUp) continue;
-        card.reversed = reversedCards.value ? drawReversed() : false;
-      }
-    };
+    // Sesión de barajado (SPEC 39/47): carga de 2 s, tick de 1 s, salida
+    // visual y barajado protegido. El puntero y la tecla B comparten gesto.
+    const shuffleSession = createShuffleSession({
+      deck,
+      reversedCards,
+      timers,
+      isDragging,
+      onChargeComplete: () => {
+        // Un toque largo deja de ser un toque: que no alterne los overlays.
+        if (deckTapPointer) deckTapPointer.isCanceled = true;
+        clearPendingDeckTap();
+      },
+    });
 
-    // Barajado protegido (SPEC 39): permuta solo las cartas boca abajo
-    // entre sus propias posiciones. Las boca arriba conservan posición y
-    // orientación, así que voltear la cima la salva del barajado. Si todas
-    // están boca arriba no cambia ninguna: el ritual visual se reproduce
-    // igual.
-    const shuffleUnprotected = (cards) => {
-      const indices = [];
-      for (let i = 0; i < cards.length; i++) if (!cards[i].faceUp) indices.push(i);
-      if (indices.length < 2) return false;
-      const before = indices.map((i) => cards[i]);
-      const subset = before.slice();
-      shuffle(subset);
-      // Un barajado puede devolver el mismo orden: solo es cambio real si
-      // alguna carta termina en una posición distinta.
-      const changed = subset.some((card, k) => card !== before[k]);
-      indices.forEach((idx, k) => { cards[idx] = subset[k]; });
-      return changed;
-    };
+    const {
+      phase: shufflePhase,
+      epoch: shuffleEpoch,
+      isShuffleLeaving,
+      isShuffling,
+      isKeyboardHeld: isKeyboardShuffleHeld,
+      begin: beginShuffleGesture,
+      stop: stopShuffleGesture,
+      halt: haltShuffle,
+      exit: exitShuffling,
+      cancelCharge: cancelShuffleCharge,
+      startKeyboard: startKeyboardShuffle,
+      stopKeyboard: stopKeyboardShuffle,
+      clearKeyboardHold: clearKeyboardShuffleHold,
+      reset: resetShuffle,
+    } = shuffleSession;
 
-    // Un tick del barajado real: orienta las ocultas y permuta solo ese
-    // subconjunto. Se aplica al entrar en `shuffling` y cada segundo.
-    // `shuffleEpoch` avanza solo cuando el orden cambia de verdad: es el
-    // evento de presentación que enciende el pulso del borde interior.
-    const shuffleNow = () => {
-      applyDeckOrientation(deck.value);
-      if (shuffleUnprotected(deck.value)) shuffleEpoch.value += 1;
-    };
-
-    // Tick de 1 s mientras el gesto se mantiene (SPEC 39). El temporizador
-    // es interno y no reactivo; `reset`/`restartGame` lo cancelan.
-    const stopShuffleTick = () => {
-      timers.stop('shuffle-tick');
-    };
-    const startShuffleTick = () => {
-      timers.every('shuffle-tick', SHUFFLE_TURN_MS, shuffleNow);
-    };
-
-    // Salida visual del barajado (SPEC 39, fase 3): junta los anillos,
-    // los encoge y los desvanece durante 300 ms. La fase ya es `idle`:
-    // no bloquea gestos ni comandos, y un nuevo `down` la interrumpe.
-    const clearShuffleLeave = () => {
-      timers.stop('shuffle-leave');
-      isShuffleLeaving.value = false;
-    };
-    const leaveShuffle = () => {
-      timers.stop('shuffle-leave');
-      isShuffleLeaving.value = true;
-      timers.after('shuffle-leave', SHUFFLE_LEAVE_MS, () => {
-        isShuffleLeaving.value = false;
-      });
-    };
-    const exitShuffling = () => {
-      if (shufflePhase.value !== 'shuffling') return;
-      shufflePhase.value = 'idle';
-      leaveShuffle();
-    };
     // Modo enfoque (SPEC 23): oculta de golpe la franja de tirada y las
     // descripciones sin tocar las preferencias. Efímero, no se persiste.
     const overlaysHidden = ref(false);
@@ -1226,11 +1158,7 @@ const app = createApp({
       deckTapPointer = null;
       viewPointers.clear();
       pinch = null;
-      timers.stop('shuffle-charge');
-      stopShuffleTick();
-      keyboardShuffleHeld = false;
-      clearShuffleLeave();
-      shufflePhase.value = 'idle';
+      resetShuffle();
       selectedPosition.value = null; // la nueva tirada tiene nuevas
       // posiciones: la selección anterior queda sin efecto
       placementHistory.length = 0; // el historial pertenece a la tirada anterior
@@ -1689,53 +1617,6 @@ const app = createApp({
     };
 
     // Barajado (SPEC 39): fases compartidas por el puntero y la tecla B.
-    // Carga de 2 s (crecimiento y separación, sin giro); al cumplirse,
-    // permutación real y tick de 1 s mientras el gesto siga activo. La
-    // salida de 300 ms la dispara quien lo detiene. Ambos caminos
-    // comparten `shuffleNow`, así que respetan las cartas boca arriba.
-    // Los timers los cancelan `restartGame`, `resize` y `blur` para no
-    // cerrar una partida nueva.
-    const beginShuffleGesture = () => {
-      timers.stop('shuffle-charge');
-      clearShuffleLeave();
-      stopShuffleTick();
-      shufflePhase.value = 'charging'; // el anillo aparece y crece
-      timers.after('shuffle-charge', SHUFFLE_CHARGE_MS, () => {
-        // Un toque largo deja de ser un toque: que no alterne los
-        // overlays al soltar (SPEC 39)
-        if (deckTapPointer) deckTapPointer.isCanceled = true;
-        clearPendingDeckTap();
-        // El barajado real ocurre en este mismo tick, antes de que el
-        // navegador pinte el primer giro (SPEC 39)
-        shuffleNow();
-        shufflePhase.value = 'shuffling';
-        startShuffleTick();
-      });
-    };
-
-    // Cierre del gesto: sin arrastre no habrá `end`; con arrastre,
-    // `shuffling` se conserva hasta que `end` lea `direction` (SPEC 39,
-    // orden crítico).
-    const stopShuffleGesture = () => {
-      timers.stop('shuffle-charge');
-      stopShuffleTick();
-      if (isDragging.value) return;
-      if (shufflePhase.value === 'shuffling') exitShuffling();
-      else shufflePhase.value = 'idle';
-    };
-
-    // La tecla B emula al puntero mientras se mantiene pulsada. La bandera
-    // evita que un keyup suelto corte un barajado iniciado con el puntero.
-    const startKeyboardShuffle = () => {
-      if (deck.value.length === 0) return;
-      keyboardShuffleHeld = true;
-      beginShuffleGesture();
-    };
-    const stopKeyboardShuffle = () => {
-      keyboardShuffleHeld = false;
-      stopShuffleGesture();
-    };
-
     // Tamaño real de la carta y umbrales de los gestos: horizontal
     // 25% del ancho, vertical 25% del alto
     const cardWidth = ref(0);
@@ -2422,7 +2303,7 @@ const app = createApp({
     const onKeyUp = (event) => {
       if (event.repeat || event.code !== 'KeyB') return;
       if (queuedIntent && queuedIntent.id === 'shuffleDeck') queuedIntent = null;
-      if (keyboardShuffleHeld) stopKeyboardShuffle();
+      if (isKeyboardShuffleHeld()) stopKeyboardShuffle();
     };
 
     onMounted(() => {
@@ -2443,11 +2324,7 @@ const app = createApp({
         setPan(pan.value);
         // Un gesto de barajado en curso no sobrevive a un cambio de
         // tamaño: se limpian timers y se vuelve a reposo (SPEC 39)
-        timers.stop('shuffle-charge');
-        stopShuffleTick();
-        keyboardShuffleHeld = false;
-        clearShuffleLeave();
-        shufflePhase.value = 'idle';
+        resetShuffle();
       };
       window.addEventListener('resize', onResize);
       window.addEventListener('keydown', onKeyDown);
@@ -2457,11 +2334,7 @@ const app = createApp({
       // activo, se detiene el tick y se cierra el estado. El barajado ya
       // aplicado se conserva: no hay reversión.
       const onWindowBlur = () => {
-        timers.stop('shuffle-charge');
-        stopShuffleTick();
-        keyboardShuffleHeld = false;
-        if (shufflePhase.value === 'shuffling') exitShuffling();
-        else shufflePhase.value = 'idle';
+        stopShuffleGesture(true);
         // Un arrastre interrumpido no debe dejar el puntero desplazado
         isDragging.value = false;
         dragSource.value = null;
@@ -2507,7 +2380,7 @@ const app = createApp({
           if (deckRotationTracker.pointerCount() > 1) return;
           // El puntero toma el control: un keyup de B pendiente ya no debe
           // cerrar este gesto.
-          keyboardShuffleHeld = false;
+          clearKeyboardShuffleHold();
           beginShuffleGesture();
         })
         .on('up cancel', () => {
@@ -2545,8 +2418,7 @@ const app = createApp({
             // arranca solo (SPEC 39).
             if (shufflePhase.value === 'charging' &&
                 (Math.abs(pointerX.value) > 10 || Math.abs(pointerY.value) > 10)) {
-              timers.stop('shuffle-charge');
-              shufflePhase.value = 'idle'; // el anillo se apaga y encoge
+              cancelShuffleCharge(); // el anillo se apaga y encoge
             }
           },
           end(event) {
@@ -2566,8 +2438,7 @@ const app = createApp({
             // en `shuffling` y en cada tick de 1 s; soltar solo cierra el
             // gesto, no vuelve a barajar. El `up`/`cancel` de interact ya
             // detuvo el tick; se repite aquí (idempotente).
-            timers.stop('shuffle-charge');
-            stopShuffleTick();
+            haltShuffle();
 
             // Dirección resuelta al soltar, ANTES de apagar el modo
             // barajado: mientras barajando, direction es null y no se
