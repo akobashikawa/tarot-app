@@ -26,7 +26,7 @@ import { COMMAND_CATALOG, createCommandTables } from './core/command-catalog.js'
 import { createDescriptionCycler } from './ui/description-cycler.js';
 import { DescriptionPanel } from './ui/description-panel.js';
 
-import { warmImage, failedImageUrls } from './ui/art-cache.js';
+import { sharedArtCache } from './ui/art-cache.js';
 import { CardArt, CardBackArt } from './ui/components.js';
 import { createDeckLoader, createSpreadLoader, copySpread } from './ui/resources.js';
 
@@ -76,6 +76,9 @@ const app = createApp({
     // Temporizadores con clave (SPEC 47): un solo dueño para poder vaciarlos
     // al reiniciar y en las pruebas.
     const timers = createTimers();
+    // Caché de arte compartida (SPEC 43/48): la instancia vive en art-cache.js
+    // y aquí se consume; las pruebas construyen la suya con la fábrica.
+    const artCache = sharedArtCache();
 
     // Recursos (SPEC 09/12/13/47): una lista y un cargador por clase de
     // recurso; `getSpreadDefinition` conserva el respaldo a la primera.
@@ -882,9 +885,9 @@ const app = createApp({
     };
 
     // Se recalcula antes de pintar: el calentado arranca en el mismo
-    // commit en que cambia el estado. `warmImage` descarta lo ya listo, lo
+    // commit en que cambia el estado. `artCache.warm` descarta lo ya listo, lo
     // ya pedido y lo fallido, así que repetir URLs no duplica peticiones.
-    watch(collectMountedImageUrls, (urls) => urls.forEach(warmImage), {
+    watch(collectMountedImageUrls, (urls) => urls.forEach((url) => artCache.warm(url)), {
       immediate: true,
       flush: 'pre',
     });
@@ -893,8 +896,7 @@ const app = createApp({
     // vacían los fallos y se recalienta lo montado, que es lo que el
     // usuario puede estar viendo.
     const retryFailedImages = () => {
-      failedImageUrls.clear();
-      collectMountedImageUrls().forEach(warmImage);
+      artCache.retryFailed();
     };
     window.addEventListener('online', retryFailedImages);
 
