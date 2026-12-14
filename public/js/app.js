@@ -134,6 +134,14 @@ const app = createApp({
       if (!card || !card.image) return null;
       return `decks/${currentDeck.value.id}/img/${card.image}`;
     };
+    // Ruta de la miniatura declarada en `thumbnail` (SPEC 44); sin miniatura
+    // el arte final hace de marcador. Igual que `image`, no se derivan
+    // nombres de archivo
+    const getCardThumbnailUrl = (card) => {
+      if (!card) return null;
+      if (card.thumbnail) return `decks/${currentDeck.value.id}/img/${card.thumbnail}`;
+      return getCardImageUrl(card);
+    };
     
     // Posición del puntero como desplazamiento desde el centro de la pantalla.
     // El origen (0, 0) es su posición de reposo.
@@ -2214,7 +2222,8 @@ const app = createApp({
       cardDescriptionView,
       positionDescriptionView,
       deckBackImage,
-      getCardImageUrl
+      getCardImageUrl,
+      getCardThumbnailUrl
     };
   }
 }).mount('#app');

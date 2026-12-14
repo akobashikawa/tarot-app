@@ -67,6 +67,15 @@ test('image y symbol de la carta respetan su regla', () => {
   assert.match(errors[1], /cards\[0\]\.symbol debe ser un string no vacío/);
 });
 
+test('thumbnail es opcional y debe ser un nombre de archivo simple', () => {
+  assert.deepEqual(validateDeck(makeDeck({ cards: [{ id: 'a', name: 'A', image: 'a.webp', thumbnail: 'a.thumb.webp' }] })), []);
+  for (const thumbnail of ['../a.webp', 'img/a.webp', 'img\\a.webp', '']) {
+    const errors = validateDeck(makeDeck({ cards: [{ id: 'a', name: 'A', image: 'a.webp', thumbnail }] }));
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /cards\[0\]\.thumbnail debe ser un nombre de archivo simple/);
+  }
+});
+
 test('parseDeck acepta texto JSON y devuelve el objeto', () => {
   assert.deepEqual(parseDeck(JSON.stringify(makeDeck())), makeDeck());
 });

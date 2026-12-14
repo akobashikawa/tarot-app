@@ -2,7 +2,7 @@
   "id": "rws",
   "name": "Rider-Waite-Smith",
   "description": "El mazo clásico de 78 cartas de Rider-Waite-Smith.",
-  "backImage": "back-03.png",
+  "backImage": "back-03.webp",
   "cards": [
     {
       "id": "major_00",
@@ -10,7 +10,8 @@
       "description": "Joven al borde de un precipicio, con la mirada en el cielo, un hatillo al hombro y un perro a sus pies. Simboliza el inicio de un camino, la inocencia, la fe en lo desconocido y el salto sin garantías. El sol y la rosa blancos hablan de pureza de intención.",
       "description-inverted": "Imprudencia, ingenuidad mal enfocada, miedo a dar el paso o decisiones tomadas sin mirar el terreno. También un comienzo bloqueado o un riesgo innecesario.",
       "description-extra": "Elemento: Aire. Astro: Urano (en la tradición Golden Dawn, el Aire). Zodiaco: sin signo fijo; es la carta que no pertenece a ninguno.",
-      "image": "major_00.png"
+      "image": "major_00.webp",
+      "thumbnail": "major_00.thumb.webp"
     },
     {
       "id": "major_01",
@@ -18,7 +19,8 @@
       "description": "Una mano apunta al cielo y otra a la tierra («como es arriba, es abajo»); sobre la mesa están los cuatro palos, herramientas de los cuatro elementos. Representa voluntad, concentración y la capacidad de convertir una idea en acción. El infinito sobre su cabeza indica potencial ilimitado.",
       "description-inverted": "Manipulación, engaño, talento desperdiciado o falta de recursos y enfoque. Ideas que no llegan a concretarse.",
       "description-extra": "Elemento: Aire. Astro: Mercurio (regente de Géminis y Virgo). Zodiaco: Géminis / Virgo por afinidad con Mercurio.",
-      "image": "major_01.png"
+      "image": "major_01.webp",
+      "thumbnail": "major_01.thumb.webp"
     },
     {
       "id": "major_02",
@@ -26,7 +28,8 @@
       "description": "Sentada entre las columnas B y J del templo, con el rollo de la Torá a medio ocultar y la luna a sus pies. Simboliza intuición, conocimiento oculto, silencio y lo que se sabe sin haberlo aprendido. El velo de granadas marca el umbral entre lo consciente y lo inconsciente.",
       "description-inverted": "Secretos que pesan, intuición ignorada, superficialidad o desconexión de la voz interior. Información retenida o mal interpretada.",
       "description-extra": "Elemento: Agua. Astro: Luna (regente de Cáncer). Zodiaco: Cáncer por afinidad con la Luna.",
-      "image": "major_02.png"
+      "image": "major_02.webp",
+      "thumbnail": "major_02.thumb.webp"
     },
     {
       "id": "major_03",
@@ -34,7 +37,8 @@
       "description": "Mujer cómoda en un campo de trigo, con corona de doce estrellas y un cetro. Es fertilidad, abundancia, creatividad, cuerpo y naturaleza que nutre. El escudo con el símbolo de Venus subraya el amor y el placer.",
       "description-inverted": "Dependencia, sobreprotección, bloqueo creativo, descuido de sí o de lo propio. Abundancia estancada.",
       "description-extra": "Elemento: Tierra. Astro: Venus (regente de Tauro y Libra). Zodiaco: Tauro / Libra por afinidad con Venus.",
-      "image": "major_03.png"
+      "image": "major_03.webp",
+      "thumbnail": "major_03.thumb.webp"
     },
     {
       "id": "major_04",
@@ -42,7 +46,8 @@
       "description": "Gobernante en un trono de piedra adornado con cabezas de carnero, con orbe y cetro, ante montañas áridas. Representa estructura, autoridad, orden y protección mediante reglas claras. Es la voluntad que construye un marco estable.",
       "description-inverted": "Rigidez, autoritarismo, abuso de poder, falta de disciplina o control excesivo.",
       "description-extra": "Elemento: Fuego. Zodiaco: Aries (signo cardinal de Fuego, regido por Marte; el carnero lo delata en el trono).",
-      "image": "major_04.png"
+      "image": "major_04.webp",
+      "thumbnail": "major_04.thumb.webp"
     },
     {
       "id": "major_05",
@@ -50,7 +55,8 @@
       "description": "Figura religiosa con triple corona entre dos columnas, bendice a dos fieles arrodillados; dos llaves cruzadas a sus pies. Simboliza tradición, enseñanza, instituciones, creencias compartidas y la mediación entre lo divino y lo humano.",
       "description-inverted": "Dogmatismo, rebeldía contra la norma, conformismo o, al contrario, el cuestionamiento necesario de creencias heredadas.",
       "description-extra": "Elemento: Tierra. Zodiaco: Tauro (signo fijo de Tierra, regido por Venus; apego a lo estable y a la tradición).",
-      "image": "major_05.png"
+      "image": "major_05.webp",
+      "thumbnail": "major_05.thumb.webp"
     },
     {
       "id": "major_06",
@@ -58,7 +64,8 @@
       "description": "Un hombre y una mujer desnudos bajo un ángel (Rafael), con el Árbol de la Ciencia y el Árbol de la Vida detrás. Habla de amor y unión, pero sobre todo de elecciones que comprometen los valores. La desnudez indica verdad sin máscaras.",
       "description-inverted": "Desarmonía, indecisión, valores en conflicto, relación desequilibrada o una elección evitada.",
       "description-extra": "Elemento: Aire. Zodiaco: Géminis (signo mutable de Aire, regido por Mercurio; la dualidad y la elección).",
-      "image": "major_06.png"
+      "image": "major_06.webp",
+      "thumbnail": "major_06.thumb.webp"
     },
     {
       "id": "major_07",
@@ -66,7 +73,8 @@
       "description": "Un guerrero coronado avanza en un carro tirado por dos esfinges, una clara y otra oscura, sin riendas visibles. Representa victoria por voluntad, dominio de fuerzas opuestas y avance con dirección. El dosel estrellado lo vincula con lo cósmico.",
       "description-inverted": "Falta de rumbo, agresividad, pérdida de control o avance bloqueado. Fuerzas que tiran en direcciones contrarias.",
       "description-extra": "Elemento: Agua. Zodiaco: Cáncer (signo cardinal de Agua, regido por la Luna; la coraza, el cangrejo, la defensa del hogar).",
-      "image": "major_07.png"
+      "image": "major_07.webp",
+      "thumbnail": "major_07.thumb.webp"
     },
     {
       "id": "major_08",
@@ -74,7 +82,8 @@
       "description": "Figura sentada entre columnas con espada alzada y balanza. Simboliza equidad, causa y efecto, verdad y responsabilidad por los propios actos. La espada corta con claridad; la balanza pesa con ecuanimidad.",
       "description-inverted": "Injusticia, deshonestidad, evasión de consecuencias o un juicio sesgado.",
       "description-extra": "Elemento: Aire. Zodiaco: Libra (signo cardinal de Aire, regido por Venus; la balanza).",
-      "image": "major_08.png"
+      "image": "major_08.webp",
+      "thumbnail": "major_08.thumb.webp"
     },
     {
       "id": "major_09",
@@ -82,7 +91,8 @@
       "description": "Anciano en una cima nevada con una linterna que contiene una estrella de seis puntas y un bastón. Representa introspección, soledad buscada, sabiduría y guía interior. Alumbra solo el siguiente paso.",
       "description-inverted": "Aislamiento excesivo, rechazo del consejo, soledad impuesta o negarse a mirar hacia adentro.",
       "description-extra": "Elemento: Tierra. Zodiaco: Virgo (signo mutable de Tierra, regido por Mercurio; discernimiento, análisis, retiro).",
-      "image": "major_09.png"
+      "image": "major_09.webp",
+      "thumbnail": "major_09.thumb.webp"
     },
     {
       "id": "major_10",
@@ -90,7 +100,8 @@
       "description": "Rueda con símbolos alquímicos y las letras TARO/ROTA, rodeada por los cuatro vivientes (toro, león, águila, ángel). Una serpiente desciende, Anubis asciende y la esfinge permanece arriba. Habla de ciclos, destino, cambio y oportunidad: todo gira.",
       "description-inverted": "Mala racha, resistencia al cambio, sensación de falta de control o un ciclo que se repite.",
       "description-extra": "Elemento: Fuego. Astro: Júpiter (regente de Sagitario y Piscis; expansión y fortuna). Zodiaco: Sagitario por afinidad con Júpiter.",
-      "image": "major_10.png"
+      "image": "major_10.webp",
+      "thumbnail": "major_10.thumb.webp"
     },
     {
       "id": "major_11",
@@ -98,7 +109,8 @@
       "description": "Mujer que cierra con suavidad las fauces de un león, bajo el símbolo del infinito. Es la fortaleza serena: valor, compasión y dominio de los instintos sin violencia.",
       "description-inverted": "Inseguridad, duda de sí, instintos desbordados o fuerza mal empleada.",
       "description-extra": "Elemento: Fuego. Zodiaco: Leo (signo fijo de Fuego, regido por el Sol; el león). En algunos mazos esta carta es la VIII, intercambiada con la Justicia.",
-      "image": "major_11.png"
+      "image": "major_11.webp",
+      "thumbnail": "major_11.thumb.webp"
     },
     {
       "id": "major_12",
@@ -106,7 +118,8 @@
       "description": "Hombre colgado de un pie en un árbol en forma de T, con expresión serena y un halo. Representa entrega, pausa, sacrificio voluntario y un cambio de perspectiva que revela algo nuevo.",
       "description-inverted": "Resistencia, sacrificio inútil, estancamiento o postergar lo inevitable.",
       "description-extra": "Elemento: Agua. Astro: Neptuno (en la tradición clásica, el Agua en sí). Zodiaco: Piscis por afinidad con Neptuno.",
-      "image": "major_12.png"
+      "image": "major_12.webp",
+      "thumbnail": "major_12.thumb.webp"
     },
     {
       "id": "major_13",
@@ -114,7 +127,8 @@
       "description": "Esqueleto armado sobre caballo blanco con estandarte de rosa blanca; un rey caído, un niño y un obispo ante él, y el sol naciendo entre dos torres. Es transformación y final necesario, no muerte literal. Todo cierre abre algo.",
       "description-inverted": "Resistencia al cambio, apego a lo que terminó, transformación lenta o estancada.",
       "description-extra": "Elemento: Agua. Zodiaco: Escorpio (signo fijo de Agua, regido por Marte y Plutón; muerte y regeneración).",
-      "image": "major_13.png"
+      "image": "major_13.webp",
+      "thumbnail": "major_13.thumb.webp"
     },
     {
       "id": "major_14",
@@ -122,7 +136,8 @@
       "description": "Un ángel con un pie en el agua y otro en la tierra vierte líquido entre dos copas; iris al fondo y un camino hacia el sol. Es equilibrio, moderación, mezcla de opuestos y paciencia.",
       "description-inverted": "Desequilibrio, exceso, impaciencia o falta de visión a largo plazo.",
       "description-extra": "Elemento: Fuego. Zodiaco: Sagitario (signo mutable de Fuego, regido por Júpiter; la flecha apunta a lo lejano).",
-      "image": "major_14.png"
+      "image": "major_14.webp",
+      "thumbnail": "major_14.thumb.webp"
     },
     {
       "id": "major_15",
@@ -130,7 +145,8 @@
       "description": "Figura cornuda sobre un pedestal con dos personas desnudas encadenadas por cadenas flojas. Muestra adicciones, apegos materiales, sombra y ataduras que parecen inevitables pero son voluntarias.",
       "description-inverted": "Liberación, ruptura de cadenas, toma de conciencia de una dependencia. A veces, negación de la propia sombra.",
       "description-extra": "Elemento: Tierra. Zodiaco: Capricornio (signo cardinal de Tierra, regido por Saturno; materia, ambición, límites).",
-      "image": "major_15.png"
+      "image": "major_15.webp",
+      "thumbnail": "major_15.thumb.webp"
     },
     {
       "id": "major_16",
@@ -138,7 +154,8 @@
       "description": "Torre golpeada por un rayo que arranca su corona; de ella caen dos figuras entre llamas. Es el derrumbe repentino de estructuras falsas, la revelación brusca y la liberación a través de la crisis.",
       "description-inverted": "Evitar o posponer un derrumbe, miedo al cambio, crisis contenida o consecuencias de menor escala.",
       "description-extra": "Elemento: Fuego. Astro: Marte (planeta de la ruptura violenta). Zodiaco: Aries / Escorpio por regencia de Marte.",
-      "image": "major_16.png"
+      "image": "major_16.webp",
+      "thumbnail": "major_16.thumb.webp"
     },
     {
       "id": "major_17",
@@ -146,7 +163,8 @@
       "description": "Mujer desnuda arrodillada junto a un estanque, vierte agua de dos jarras sobre el agua y la tierra, bajo ocho estrellas. Esperanza, renovación, serenidad e inspiración tras la tormenta.",
       "description-inverted": "Desesperanza, desconexión, falta de fe o agotamiento.",
       "description-extra": "Elemento: Aire. Zodiaco: Acuario (signo fijo de Aire, regido por Saturno y Urano; el aguador, el futuro).",
-      "image": "major_17.png"
+      "image": "major_17.webp",
+      "thumbnail": "major_17.thumb.webp"
     },
     {
       "id": "major_18",
@@ -154,7 +172,8 @@
       "description": "Luna entre dos torres; un perro y un lobo aúllan, un cangrejo sale del agua y un sendero conduce a lo lejano. Simboliza el inconsciente, el miedo, la ilusión y lo que no es lo que parece.",
       "description-inverted": "Confusión que se disipa, miedos reprimidos, engaño revelado o ansiedad.",
       "description-extra": "Elemento: Agua. Zodiaco: Piscis (signo mutable de Agua, regido por Júpiter y Neptuno; sueños e ilusión).",
-      "image": "major_18.png"
+      "image": "major_18.webp",
+      "thumbnail": "major_18.thumb.webp"
     },
     {
       "id": "major_19",
@@ -162,7 +181,8 @@
       "description": "Un niño desnudo sobre un caballo blanco bajo un sol radiante, con girasoles tras un muro. Alegría, vitalidad, claridad, éxito y autenticidad.",
       "description-inverted": "Optimismo excesivo, éxito demorado, ego inflado o alegría atenuada.",
       "description-extra": "Elemento: Fuego. Astro: Sol (regente de Leo).",
-      "image": "major_19.png"
+      "image": "major_19.webp",
+      "thumbnail": "major_19.thumb.webp"
     },
     {
       "id": "major_20",
@@ -170,7 +190,8 @@
       "description": "Un ángel (Gabriel) toca la trompeta y las personas resucitan desde ataúdes con los brazos alzados. Habla de llamado, despertar, evaluación y perdón; renacimiento tras una revisión honesta.",
       "description-inverted": "Autocrítica dura, ignorar el llamado, culpa o no aprender de la experiencia.",
       "description-extra": "Elemento: Fuego (en la tradición Golden Dawn, el Fuego primordial). Astro: Plutón en lecturas modernas.",
-      "image": "major_20.png"
+      "image": "major_20.webp",
+      "thumbnail": "major_20.thumb.webp"
     },
     {
       "id": "major_21",
@@ -178,7 +199,8 @@
       "description": "Figura danzante dentro de una corona de laurel, con dos varas, y los cuatro vivientes en las esquinas. Plenitud, integración, cierre de ciclo y logro completo.",
       "description-inverted": "Ciclo inconcluso, falta de cierre, estancamiento a un paso de la meta.",
       "description-extra": "Elemento: Tierra. Astro: Saturno (regente de Capricornio y Acuario; completitud y límite).",
-      "image": "major_21.png"
+      "image": "major_21.webp",
+      "thumbnail": "major_21.thumb.webp"
     },
     {
       "id": "swords_01",
@@ -186,7 +208,8 @@
       "description": "Una mano surge de una nube sosteniendo una espada coronada de laurel y olivo. Claridad, verdad, decisión y un nuevo pensamiento que corta la confusión.",
       "description-inverted": "Confusión, juicio nublado, palabras hirientes o una verdad mal utilizada.",
       "description-extra": "Elemento: Aire en su forma pura (raíz del elemento). Zodiaco: los tres signos de Aire: Libra, Acuario y Géminis.",
-      "image": "swords_01.png"
+      "image": "swords_01.webp",
+      "thumbnail": "swords_01.thumb.webp"
     },
     {
       "id": "swords_02",
@@ -194,7 +217,8 @@
       "description": "Mujer con los ojos vendados sostiene dos espadas cruzadas ante un mar en calma bajo la luna. Indecisión, equilibrio tenso, bloqueo y negarse a ver.",
       "description-inverted": "Decisión forzada, información que sale a la luz, ansiedad o salida del bloqueo.",
       "description-extra": "Elemento: Aire. Decanato: Luna en Libra.",
-      "image": "swords_02.png"
+      "image": "swords_02.webp",
+      "thumbnail": "swords_02.thumb.webp"
     },
     {
       "id": "swords_03",
@@ -202,7 +226,8 @@
       "description": "Un corazón atravesado por tres espadas bajo la lluvia. Dolor, pérdida y desengaño; el sufrimiento reconocido sin adornos.",
       "description-inverted": "Recuperación, aferrarse al dolor, perdón o dolor reprimido.",
       "description-extra": "Elemento: Aire. Decanato: Saturno en Libra.",
-      "image": "swords_03.png"
+      "image": "swords_03.webp",
+      "thumbnail": "swords_03.thumb.webp"
     },
     {
       "id": "swords_04",
@@ -210,7 +235,8 @@
       "description": "Un caballero yace sobre una tumba; tres espadas cuelgan en la pared y una está bajo él, junto a un vitral. Descanso, retiro y recuperación.",
       "description-inverted": "Agotamiento, inquietud, retorno a la actividad o descanso negado.",
       "description-extra": "Elemento: Aire. Decanato: Júpiter en Libra.",
-      "image": "swords_04.png"
+      "image": "swords_04.webp",
+      "thumbnail": "swords_04.thumb.webp"
     },
     {
       "id": "swords_05",
@@ -218,7 +244,8 @@
       "description": "Un hombre recoge espadas mientras otros se alejan derrotados. Conflicto, victoria vacía, egoísmo y humillación.",
       "description-inverted": "Reconciliación, remordimiento, conflicto prolongado o dejar atrás una disputa.",
       "description-extra": "Elemento: Aire. Decanato: Venus en Acuario.",
-      "image": "swords_05.png"
+      "image": "swords_05.webp",
+      "thumbnail": "swords_05.thumb.webp"
     },
     {
       "id": "swords_06",
@@ -226,7 +253,8 @@
       "description": "Una barquera lleva a una mujer y un niño por aguas que pasan de turbias a calmas; seis espadas clavadas en la barca. Transición, alejarse del dolor, viaje hacia la calma.",
       "description-inverted": "Resistencia a partir, problemas no resueltos que viajan con uno, transición estancada.",
       "description-extra": "Elemento: Aire. Decanato: Mercurio en Acuario.",
-      "image": "swords_06.png"
+      "image": "swords_06.webp",
+      "thumbnail": "swords_06.thumb.webp"
     },
     {
       "id": "swords_07",
@@ -234,7 +262,8 @@
       "description": "Un hombre se aleja furtivamente de un campamento con cinco espadas, dejando dos. Astucia, estrategia, engaño o evasión.",
       "description-inverted": "Confesión, ser descubierto, conciencia o una mejor planificación.",
       "description-extra": "Elemento: Aire. Decanato: Luna en Acuario.",
-      "image": "swords_07.png"
+      "image": "swords_07.webp",
+      "thumbnail": "swords_07.thumb.webp"
     },
     {
       "id": "swords_08",
@@ -242,7 +271,8 @@
       "description": "Mujer vendada y atada, rodeada de espadas, con agua a sus pies. Limitación autoimpuesta, sensación de atrapamiento; la salida existe.",
       "description-inverted": "Liberación, ver nuevas opciones, romper la autolimitación.",
       "description-extra": "Elemento: Aire. Decanato: Júpiter en Géminis.",
-      "image": "swords_08.png"
+      "image": "swords_08.webp",
+      "thumbnail": "swords_08.thumb.webp"
     },
     {
       "id": "swords_09",
@@ -250,7 +280,8 @@
       "description": "Persona sentada en la cama con las manos en la cara y nueve espadas colgando. Ansiedad, insomnio, culpa y miedo.",
       "description-inverted": "Pedir ayuda, recuperación, o ansiedad exagerada por la mente.",
       "description-extra": "Elemento: Aire. Decanato: Marte en Géminis.",
-      "image": "swords_09.png"
+      "image": "swords_09.webp",
+      "thumbnail": "swords_09.thumb.webp"
     },
     {
       "id": "swords_10",
@@ -258,7 +289,8 @@
       "description": "Hombre boca abajo con diez espadas en la espalda ante un amanecer. Final doloroso, traición, tocar fondo; el alba promete renovación.",
       "description-inverted": "Recuperación, resistirse al final, dramatización o lo peor ya pasó.",
       "description-extra": "Elemento: Aire. Decanato: Sol en Géminis.",
-      "image": "swords_10.png"
+      "image": "swords_10.webp",
+      "thumbnail": "swords_10.thumb.webp"
     },
     {
       "id": "swords_11",
@@ -266,7 +298,8 @@
       "description": "Joven con la espada en alto en una colina ventosa. Curiosidad, vigilancia, mente inquieta y ganas de aprender.",
       "description-inverted": "Chismes, impulsividad verbal, ingenuidad o hablar sin pensar.",
       "description-extra": "Elemento: Tierra de Aire (rango + palo). Zodiaco afín: los signos de Aire: Libra, Acuario y Géminis.",
-      "image": "swords_11.png"
+      "image": "swords_11.webp",
+      "thumbnail": "swords_11.thumb.webp"
     },
     {
       "id": "swords_12",
@@ -274,7 +307,8 @@
       "description": "Caballero que carga a galope con la espada alzada. Acción rápida, ambición intelectual y determinación.",
       "description-inverted": "Impulsividad, agresividad verbal, falta de tacto o dispersión.",
       "description-extra": "Elemento: Fuego de Aire (rango + palo). Zodiaco afín: los signos de Aire: Libra, Acuario y Géminis.",
-      "image": "swords_12.png"
+      "image": "swords_12.webp",
+      "thumbnail": "swords_12.thumb.webp"
     },
     {
       "id": "swords_13",
@@ -282,7 +316,8 @@
       "description": "Mujer en trono con la espada alzada y una mano extendida, ante nubes. Claridad, honestidad, independencia y juicio agudo.",
       "description-inverted": "Frialdad, amargura, crueldad verbal o juicio severo.",
       "description-extra": "Elemento: Agua de Aire (rango + palo). Zodiaco afín: los signos de Aire: Libra, Acuario y Géminis.",
-      "image": "swords_13.png"
+      "image": "swords_13.webp",
+      "thumbnail": "swords_13.thumb.webp"
     },
     {
       "id": "swords_14",
@@ -290,7 +325,8 @@
       "description": "Rey en trono con la espada vertical. Autoridad intelectual, lógica, verdad y justicia.",
       "description-inverted": "Abuso de poder, manipulación, frialdad o tiranía de la razón.",
       "description-extra": "Elemento: Aire de Aire (rango + palo). Zodiaco afín: los signos de Aire: Libra, Acuario y Géminis.",
-      "image": "swords_14.png"
+      "image": "swords_14.webp",
+      "thumbnail": "swords_14.thumb.webp"
     },
     {
       "id": "wands_01",
@@ -298,7 +334,8 @@
       "description": "Una mano surge de una nube con un bastón en flor sobre un paisaje con castillo. Chispa creativa, inicio, energía y entusiasmo.",
       "description-inverted": "Falta de motivación, retrasos o creatividad bloqueada.",
       "description-extra": "Elemento: Fuego en su forma pura (raíz del elemento). Zodiaco: los tres signos de Fuego: Aries, Leo y Sagitario.",
-      "image": "wands_01.png"
+      "image": "wands_01.webp",
+      "thumbnail": "wands_01.thumb.webp"
     },
     {
       "id": "wands_02",
@@ -306,7 +343,8 @@
       "description": "Hombre en la muralla con un globo en la mano y otro bastón a su lado, mira el mar. Planificación, decisión, visión de futuro y ampliar horizontes.",
       "description-inverted": "Miedo a salir de la zona de confort, mala planificación o indecisión.",
       "description-extra": "Elemento: Fuego. Decanato: Marte en Aries.",
-      "image": "wands_02.png"
+      "image": "wands_02.webp",
+      "thumbnail": "wands_02.thumb.webp"
     },
     {
       "id": "wands_03",
@@ -314,7 +352,8 @@
       "description": "Hombre de espaldas contempla barcos en el mar desde un acantilado. Expansión, espera de resultados y perspectiva.",
       "description-inverted": "Retrasos, obstáculos, falta de visión o resultados que no llegan.",
       "description-extra": "Elemento: Fuego. Decanato: Sol en Aries.",
-      "image": "wands_03.png"
+      "image": "wands_03.webp",
+      "thumbnail": "wands_03.thumb.webp"
     },
     {
       "id": "wands_04",
@@ -322,7 +361,8 @@
       "description": "Cuatro bastones con guirnaldas y una pareja celebrando ante un castillo. Celebración, hogar, estabilidad y logro compartido.",
       "description-inverted": "Inestabilidad doméstica, celebración aplazada o tensión en la comunidad.",
       "description-extra": "Elemento: Fuego. Decanato: Venus en Aries.",
-      "image": "wands_04.png"
+      "image": "wands_04.webp",
+      "thumbnail": "wands_04.thumb.webp"
     },
     {
       "id": "wands_05",
@@ -330,7 +370,8 @@
       "description": "Cinco jóvenes luchan con bastones. Competencia, conflicto menor, caos creativo y tensión.",
       "description-inverted": "Evitar el conflicto, resolver diferencias o desacuerdos que se arrastran.",
       "description-extra": "Elemento: Fuego. Decanato: Saturno en Leo.",
-      "image": "wands_05.png"
+      "image": "wands_05.webp",
+      "thumbnail": "wands_05.thumb.webp"
     },
     {
       "id": "wands_06",
@@ -338,7 +379,8 @@
       "description": "Jinete coronado de laurel a caballo, entre una multitud. Victoria, reconocimiento y éxito público.",
       "description-inverted": "Caída del orgullo, falta de reconocimiento o ego inflado.",
       "description-extra": "Elemento: Fuego. Decanato: Júpiter en Leo.",
-      "image": "wands_06.png"
+      "image": "wands_06.webp",
+      "thumbnail": "wands_06.thumb.webp"
     },
     {
       "id": "wands_07",
@@ -346,7 +388,8 @@
       "description": "Un hombre en una colina defiende su posición frente a bastones que lo atacan desde abajo. Defensa, perseverancia y mantener la postura.",
       "description-inverted": "Agotamiento, rendirse o sentirse abrumado.",
       "description-extra": "Elemento: Fuego. Decanato: Marte en Leo.",
-      "image": "wands_07.png"
+      "image": "wands_07.webp",
+      "thumbnail": "wands_07.thumb.webp"
     },
     {
       "id": "wands_08",
@@ -354,7 +397,8 @@
       "description": "Ocho bastones cruzan el cielo hacia la tierra. Rapidez, movimiento, noticias y avance.",
       "description-inverted": "Retrasos, frustración o prisa descontrolada.",
       "description-extra": "Elemento: Fuego. Decanato: Mercurio en Sagitario.",
-      "image": "wands_08.png"
+      "image": "wands_08.webp",
+      "thumbnail": "wands_08.thumb.webp"
     },
     {
       "id": "wands_09",
@@ -362,7 +406,8 @@
       "description": "Hombre vendado y herido, apoyado en un bastón ante otros ocho en pie. Resiliencia, cansancio, último esfuerzo y prudencia.",
       "description-inverted": "Agotamiento, actitud defensiva, rendirse o paranoia.",
       "description-extra": "Elemento: Fuego. Decanato: Luna en Sagitario.",
-      "image": "wands_09.png"
+      "image": "wands_09.webp",
+      "thumbnail": "wands_09.thumb.webp"
     },
     {
       "id": "wands_10",
@@ -370,7 +415,8 @@
       "description": "Un hombre carga diez bastones hacia un pueblo. Carga, responsabilidad y esfuerzo excesivo.",
       "description-inverted": "Soltar la carga, delegar o colapso por sobrecarga.",
       "description-extra": "Elemento: Fuego. Decanato: Saturno en Sagitario.",
-      "image": "wands_10.png"
+      "image": "wands_10.webp",
+      "thumbnail": "wands_10.thumb.webp"
     },
     {
       "id": "wands_11",
@@ -378,7 +424,8 @@
       "description": "Joven con un bastón que brota, en un paisaje desértico, con túnica de salamandras. Entusiasmo, exploración, noticias y descubrimiento.",
       "description-inverted": "Impaciencia, ideas sin ejecutar o falta de dirección.",
       "description-extra": "Elemento: Tierra de Fuego (rango + palo). Zodiaco afín: los signos de Fuego: Aries, Leo y Sagitario.",
-      "image": "wands_11.png"
+      "image": "wands_11.webp",
+      "thumbnail": "wands_11.thumb.webp"
     },
     {
       "id": "wands_12",
@@ -386,7 +433,8 @@
       "description": "Caballero que galopa con un bastón. Pasión, aventura, energía e impulsividad.",
       "description-inverted": "Imprudencia, frustración o dispersión.",
       "description-extra": "Elemento: Fuego de Fuego (rango + palo). Zodiaco afín: los signos de Fuego: Aries, Leo y Sagitario.",
-      "image": "wands_12.png"
+      "image": "wands_12.webp",
+      "thumbnail": "wands_12.thumb.webp"
     },
     {
       "id": "wands_13",
@@ -394,7 +442,8 @@
       "description": "Mujer en trono con un girasol y un gato negro. Carisma, confianza, calidez e independencia.",
       "description-inverted": "Celos, egocentrismo, mal humor o dominación.",
       "description-extra": "Elemento: Agua de Fuego (rango + palo). Zodiaco afín: los signos de Fuego: Aries, Leo y Sagitario.",
-      "image": "wands_13.png"
+      "image": "wands_13.webp",
+      "thumbnail": "wands_13.thumb.webp"
     },
     {
       "id": "wands_14",
@@ -402,7 +451,8 @@
       "description": "Rey en trono con bastón y salamandras en la capa. Liderazgo, visión, carisma y emprendimiento.",
       "description-inverted": "Arrogancia, impulsividad o tiranía.",
       "description-extra": "Elemento: Aire de Fuego (rango + palo). Zodiaco afín: los signos de Fuego: Aries, Leo y Sagitario.",
-      "image": "wands_14.png"
+      "image": "wands_14.webp",
+      "thumbnail": "wands_14.thumb.webp"
     },
     {
       "id": "cups_01",
@@ -410,7 +460,8 @@
       "description": "Una mano sostiene una copa de la que brotan cinco chorros; una paloma lleva una hostia sobre lirios. Amor naciente, emoción y don espiritual.",
       "description-inverted": "Emociones bloqueadas, vacío o amor no correspondido.",
       "description-extra": "Elemento: Agua en su forma pura (raíz del elemento). Zodiaco: los tres signos de Agua: Cáncer, Escorpio y Piscis.",
-      "image": "cups_01.png"
+      "image": "cups_01.webp",
+      "thumbnail": "cups_01.thumb.webp"
     },
     {
       "id": "cups_02",
@@ -418,7 +469,8 @@
       "description": "Una pareja intercambia copas bajo un caduceo con cabeza de león. Unión, reciprocidad, atracción mutua y pacto.",
       "description-inverted": "Desequilibrio en la relación, ruptura o desconfianza.",
       "description-extra": "Elemento: Agua. Decanato: Venus en Cáncer.",
-      "image": "cups_02.png"
+      "image": "cups_02.webp",
+      "thumbnail": "cups_02.thumb.webp"
     },
     {
       "id": "cups_03",
@@ -426,7 +478,8 @@
       "description": "Tres mujeres alzan copas entre frutos. Amistad, celebración y comunidad.",
       "description-inverted": "Exceso, chisme, tercero en discordia o soledad.",
       "description-extra": "Elemento: Agua. Decanato: Mercurio en Cáncer.",
-      "image": "cups_03.png"
+      "image": "cups_03.webp",
+      "thumbnail": "cups_03.thumb.webp"
     },
     {
       "id": "cups_04",
@@ -434,7 +487,8 @@
       "description": "Hombre sentado bajo un árbol con los brazos cruzados; tres copas ante él y una mano le ofrece la cuarta. Apatía, contemplación y ofertas ignoradas.",
       "description-inverted": "Nuevas ofertas, salir de la apatía o recuperar la motivación.",
       "description-extra": "Elemento: Agua. Decanato: Luna en Cáncer.",
-      "image": "cups_04.png"
+      "image": "cups_04.webp",
+      "thumbnail": "cups_04.thumb.webp"
     },
     {
       "id": "cups_05",
@@ -442,7 +496,8 @@
       "description": "Figura encapuchada ante tres copas derramadas, con dos en pie detrás, un río y un puente. Pérdida, duelo y mirar solo lo perdido.",
       "description-inverted": "Aceptación, esperanza o superación del duelo.",
       "description-extra": "Elemento: Agua. Decanato: Marte en Escorpio.",
-      "image": "cups_05.png"
+      "image": "cups_05.webp",
+      "thumbnail": "cups_05.thumb.webp"
     },
     {
       "id": "cups_06",
@@ -450,7 +505,8 @@
       "description": "Niños en un patio con copas llenas de flores. Nostalgia, infancia, generosidad y recuerdos.",
       "description-inverted": "Quedarse en el pasado, idealización o inmadurez.",
       "description-extra": "Elemento: Agua. Decanato: Sol en Escorpio.",
-      "image": "cups_06.png"
+      "image": "cups_06.webp",
+      "thumbnail": "cups_06.thumb.webp"
     },
     {
       "id": "cups_07",
@@ -458,7 +514,8 @@
       "description": "Figura frente a siete copas en las nubes con objetos: joya, serpiente, castillo, dragón. Fantasía, opciones, ilusión y dispersión.",
       "description-inverted": "Claridad, decisión o desilusión.",
       "description-extra": "Elemento: Agua. Decanato: Venus en Escorpio.",
-      "image": "cups_07.png"
+      "image": "cups_07.webp",
+      "thumbnail": "cups_07.thumb.webp"
     },
     {
       "id": "cups_08",
@@ -466,7 +523,8 @@
       "description": "Hombre se aleja de ocho copas apiladas, rumbo a las montañas, bajo la luna. Abandono y búsqueda de algo más profundo.",
       "description-inverted": "Miedo a irse, quedarse por inercia o regreso.",
       "description-extra": "Elemento: Agua. Decanato: Saturno en Piscis.",
-      "image": "cups_08.png"
+      "image": "cups_08.webp",
+      "thumbnail": "cups_08.thumb.webp"
     },
     {
       "id": "cups_09",
@@ -474,7 +532,8 @@
       "description": "Hombre satisfecho sentado ante nueve copas en un arco. Satisfacción, deseo cumplido y bienestar.",
       "description-inverted": "Insatisfacción, vanidad o exceso.",
       "description-extra": "Elemento: Agua. Decanato: Júpiter en Piscis.",
-      "image": "cups_09.png"
+      "image": "cups_09.webp",
+      "thumbnail": "cups_09.thumb.webp"
     },
     {
       "id": "cups_10",
@@ -482,7 +541,8 @@
       "description": "Pareja con dos niños bajo un arcoíris de diez copas. Plenitud emocional, familia y armonía.",
       "description-inverted": "Desarmonía familiar o valores rotos.",
       "description-extra": "Elemento: Agua. Decanato: Marte en Piscis.",
-      "image": "cups_10.png"
+      "image": "cups_10.webp",
+      "thumbnail": "cups_10.thumb.webp"
     },
     {
       "id": "cups_11",
@@ -490,7 +550,8 @@
       "description": "Joven con una copa de la que asoma un pez. Sensibilidad, intuición, mensajes emocionales y creatividad.",
       "description-inverted": "Inmadurez emocional, bloqueo creativo o hipersensibilidad.",
       "description-extra": "Elemento: Tierra de Agua (rango + palo). Zodiaco afín: los signos de Agua: Cáncer, Escorpio y Piscis.",
-      "image": "cups_11.png"
+      "image": "cups_11.webp",
+      "thumbnail": "cups_11.thumb.webp"
     },
     {
       "id": "cups_12",
@@ -498,7 +559,8 @@
       "description": "Caballero que avanza con calma ofreciendo una copa. Romance, encanto, propuesta e idealismo.",
       "description-inverted": "Promesas vacías, celos, manipulación o irrealismo.",
       "description-extra": "Elemento: Fuego de Agua (rango + palo). Zodiaco afín: los signos de Agua: Cáncer, Escorpio y Piscis.",
-      "image": "cups_12.png"
+      "image": "cups_12.webp",
+      "thumbnail": "cups_12.thumb.webp"
     },
     {
       "id": "cups_13",
@@ -506,7 +568,8 @@
       "description": "Mujer en trono junto al mar, con un cáliz cerrado y ornamentado. Compasión, intuición, empatía y vida interior.",
       "description-inverted": "Dependencia emocional, martirio o inestabilidad.",
       "description-extra": "Elemento: Agua de Agua (rango + palo). Zodiaco afín: los signos de Agua: Cáncer, Escorpio y Piscis.",
-      "image": "cups_13.png"
+      "image": "cups_13.webp",
+      "thumbnail": "cups_13.thumb.webp"
     },
     {
       "id": "cups_14",
@@ -514,7 +577,8 @@
       "description": "Rey en un trono flotante sobre el mar, con una copa. Equilibrio emocional, diplomacia y madurez.",
       "description-inverted": "Manipulación emocional, frialdad o volatilidad.",
       "description-extra": "Elemento: Aire de Agua (rango + palo). Zodiaco afín: los signos de Agua: Cáncer, Escorpio y Piscis.",
-      "image": "cups_14.png"
+      "image": "cups_14.webp",
+      "thumbnail": "cups_14.thumb.webp"
     },
     {
       "id": "pents_01",
@@ -522,7 +586,8 @@
       "description": "Una mano ofrece un pentáculo sobre un jardín con un arco de flores. Oportunidad material, prosperidad y semilla.",
       "description-inverted": "Oportunidad perdida, mala inversión o escasez.",
       "description-extra": "Elemento: Tierra en su forma pura (raíz del elemento). Zodiaco: los tres signos de Tierra: Capricornio, Tauro y Virgo.",
-      "image": "pents_01.png"
+      "image": "pents_01.webp",
+      "thumbnail": "pents_01.thumb.webp"
     },
     {
       "id": "pents_02",
@@ -530,7 +595,8 @@
       "description": "Un hombre hace malabares con dos pentáculos unidos por un infinito, mientras barcos suben y bajan en las olas. Equilibrio, adaptación y gestión de prioridades.",
       "description-inverted": "Desorganización, sobrecarga o desequilibrio financiero.",
       "description-extra": "Elemento: Tierra. Decanato: Júpiter en Capricornio.",
-      "image": "pents_02.png"
+      "image": "pents_02.webp",
+      "thumbnail": "pents_02.thumb.webp"
     },
     {
       "id": "pents_03",
@@ -538,7 +604,8 @@
       "description": "Un artesano trabaja en una catedral, con dos figuras que consultan planos. Trabajo en equipo, maestría y colaboración.",
       "description-inverted": "Falta de cooperación o trabajo mediocre.",
       "description-extra": "Elemento: Tierra. Decanato: Marte en Capricornio.",
-      "image": "pents_03.png"
+      "image": "pents_03.webp",
+      "thumbnail": "pents_03.thumb.webp"
     },
     {
       "id": "pents_04",
@@ -546,7 +613,8 @@
       "description": "Hombre sentado con un pentáculo en la cabeza, otro en el pecho y dos bajo los pies. Seguridad, control y apego.",
       "description-inverted": "Generosidad, soltar el control o avaricia.",
       "description-extra": "Elemento: Tierra. Decanato: Sol en Capricornio.",
-      "image": "pents_04.png"
+      "image": "pents_04.webp",
+      "thumbnail": "pents_04.thumb.webp"
     },
     {
       "id": "pents_05",
@@ -554,7 +622,8 @@
       "description": "Dos mendigos pasan bajo una vidriera iluminada, en la nieve. Escasez, exclusión y ayuda cercana ignorada.",
       "description-inverted": "Recuperación, ayuda o mejora.",
       "description-extra": "Elemento: Tierra. Decanato: Mercurio en Tauro.",
-      "image": "pents_05.png"
+      "image": "pents_05.webp",
+      "thumbnail": "pents_05.thumb.webp"
     },
     {
       "id": "pents_06",
@@ -562,7 +631,8 @@
       "description": "Un mercader da monedas a dos mendigos, con una balanza en la mano. Generosidad, dar y recibir, equidad.",
       "description-inverted": "Deuda, ayuda condicionada o desigualdad.",
       "description-extra": "Elemento: Tierra. Decanato: Luna en Tauro.",
-      "image": "pents_06.png"
+      "image": "pents_06.webp",
+      "thumbnail": "pents_06.thumb.webp"
     },
     {
       "id": "pents_07",
@@ -570,7 +640,8 @@
       "description": "Un hombre se apoya en el azadón ante un arbusto con siete pentáculos. Paciencia, evaluación e inversión a largo plazo.",
       "description-inverted": "Impaciencia, esfuerzo sin resultados o inversión desperdiciada.",
       "description-extra": "Elemento: Tierra. Decanato: Saturno en Tauro.",
-      "image": "pents_07.png"
+      "image": "pents_07.webp",
+      "thumbnail": "pents_07.thumb.webp"
     },
     {
       "id": "pents_08",
@@ -578,7 +649,8 @@
       "description": "Un artesano labra pentáculos a mano. Dedicación, aprendizaje y perfeccionamiento.",
       "description-inverted": "Perfeccionismo, rutina vacía o falta de enfoque.",
       "description-extra": "Elemento: Tierra. Decanato: Sol en Virgo.",
-      "image": "pents_08.png"
+      "image": "pents_08.webp",
+      "thumbnail": "pents_08.thumb.webp"
     },
     {
       "id": "pents_09",
@@ -586,7 +658,8 @@
       "description": "Mujer con un halcón en un viñedo. Independencia, refinamiento y abundancia ganada.",
       "description-inverted": "Dependencia, ostentación o inseguridad económica.",
       "description-extra": "Elemento: Tierra. Decanato: Venus en Virgo.",
-      "image": "pents_09.png"
+      "image": "pents_09.webp",
+      "thumbnail": "pents_09.thumb.webp"
     },
     {
       "id": "pents_10",
@@ -594,7 +667,8 @@
       "description": "Anciano con perros bajo un arco, con familia. Herencia, legado y estabilidad duradera.",
       "description-inverted": "Conflictos de herencia, inestabilidad familiar o pérdida del legado.",
       "description-extra": "Elemento: Tierra. Decanato: Mercurio en Virgo.",
-      "image": "pents_10.png"
+      "image": "pents_10.webp",
+      "thumbnail": "pents_10.thumb.webp"
     },
     {
       "id": "pents_11",
@@ -602,7 +676,8 @@
       "description": "Joven contempla un pentáculo en un campo. Estudio, curiosidad práctica y nuevo proyecto.",
       "description-inverted": "Pereza, falta de enfoque o ideas que no se materializan.",
       "description-extra": "Elemento: Tierra de Tierra (rango + palo). Zodiaco afín: los signos de Tierra: Capricornio, Tauro y Virgo.",
-      "image": "pents_11.png"
+      "image": "pents_11.webp",
+      "thumbnail": "pents_11.thumb.webp"
     },
     {
       "id": "pents_12",
@@ -610,7 +685,8 @@
       "description": "Caballero inmóvil sobre un caballo en un campo arado. Constancia, fiabilidad y método.",
       "description-inverted": "Estancamiento, terquedad o aburrimiento.",
       "description-extra": "Elemento: Fuego de Tierra (rango + palo). Zodiaco afín: los signos de Tierra: Capricornio, Tauro y Virgo.",
-      "image": "pents_12.png"
+      "image": "pents_12.webp",
+      "thumbnail": "pents_12.thumb.webp"
     },
     {
       "id": "pents_13",
@@ -618,7 +694,8 @@
       "description": "Mujer en trono con un pentáculo, rodeada de flores y un conejo. Cuidado, abundancia y practicidad.",
       "description-inverted": "Descuido, materialismo o dependencia.",
       "description-extra": "Elemento: Agua de Tierra (rango + palo). Zodiaco afín: los signos de Tierra: Capricornio, Tauro y Virgo.",
-      "image": "pents_13.png"
+      "image": "pents_13.webp",
+      "thumbnail": "pents_13.thumb.webp"
     },
     {
       "id": "pents_14",
@@ -626,7 +703,8 @@
       "description": "Rey en trono con uvas y toros; un castillo al fondo. Éxito material, seguridad y liderazgo sólido.",
       "description-inverted": "Avaricia, rigidez u obsesión por el dinero.",
       "description-extra": "Elemento: Aire de Tierra (rango + palo). Zodiaco afín: los signos de Tierra: Capricornio, Tauro y Virgo.",
-      "image": "pents_14.png"
+      "image": "pents_14.webp",
+      "thumbnail": "pents_14.thumb.webp"
     }
   ]
 }

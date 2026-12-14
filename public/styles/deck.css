@@ -96,6 +96,30 @@
   pointer-events: none;
 }
 
+/* Miniatura bajo el arte final (SPEC 44): marcador inmediato en la carta
+   grande y arte único en huecos y franja. El orden del DOM (miniatura y
+   después arte) fija el pintado; `face-text` queda debajo de las dos. */
+.card-thumb {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Carta grande: marcador suave; el escalado evita el halo del desenfoque */
+.card .face .card-thumb {
+  filter: blur(6px);
+  transform: scale(1.05);
+}
+
+/* Mazos `contain`: la miniatura respeta las bandas laterales */
+.fit-contain .card-thumb {
+  object-fit: contain;
+}
+
 /* Ajuste por mazo (`imageFit: "contain"`): muestra la imagen de la cara
    completa dentro de la carta 8:13 y deja bandas laterales con el fondo
    de la cara. Sin la clase, se conserva `cover` (SPEC 01). */

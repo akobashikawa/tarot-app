@@ -11,6 +11,13 @@
 > el `<img>` solo se monta cuando su URL está descargada y decodificada. El
 > contrato del mazo y el cargador no cambian.
 
+> **Nota (SPEC 44):** el contrato de carta añade el campo opcional `thumbnail`
+> (nombre de archivo simple) para la miniatura de las superficies pequeñas;
+> `getCardThumbnailUrl(card)` la usa y, si no existe, cae a
+> `getCardImageUrl(card)` sin derivar nombres. Los mazos `rws` y `marseille`
+> declaran `image` y `thumbnail` WebP en `decks/[id]/img/`; el resto del
+> contrato y el cargador no cambian.
+
 ## Por qué existe este spec
 
 Hoy los nombres de las 78 cartas viven en dos lugares: las constantes `MAJOR_ARCANA_NAMES`, `SUITS`, `NUMBERS` y `DECK` (que generan el mazo y lo inicializan) y las 78 entradas de `public/decks/rws/deck.json`. El `fetch` de `deck.json` solo reemplaza la entrada de `availableDecks`: cambia el dorso y las imágenes, pero **no** los nombres ni la composición del mazo en juego, que siguen saliendo de `DECK`. Además, `getCardImageFilename` deriva archivos `major_NN.png` y `[palo]_NN.png` a partir de los nombres en español, un acoplamiento específico de RWS.
