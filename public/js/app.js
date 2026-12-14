@@ -17,6 +17,8 @@ import {
 } from './core/orientation.js';
 import { formatReadingMarkdown } from './core/reading.js';
 import { COMMAND_CATALOG, createCommandTables } from './core/command-catalog.js';
+import { createDescriptionCycler } from './ui/description-cycler.js';
+import { DescriptionPanel } from './ui/description-panel.js';
 
 import { warmImage, failedImageUrls } from './ui/art-cache.js';
 import { CardArt, CardBackArt } from './ui/components.js';
@@ -71,7 +73,7 @@ const copyTextToClipboard = async (text) => {
 // Guardamos la instancia de Vue para las pruebas manuales desde la
 // consola del navegador.
 const app = createApp({
-  components: { CardArt, CardBackArt },
+  components: { CardArt, CardBackArt, DescriptionPanel },
   setup() {
     // Referencia al elemento DOM del puntero: el único elemento arrastrable
     const pointerRef = ref(null);
@@ -1115,39 +1117,14 @@ const app = createApp({
       return card?.faceUp ? card : null;
     });
 
-    // Variantes de la carta (SPEC 22/29): lista derivada de los campos
-    // nombrados del JSON. El índice es efímero y arranca en la variante
-    // que corresponde a la orientación: «Al derecho» o «Invertida».
-    const cardDescriptionVariants = computed(() =>
-      buildDescriptionVariants(cardDescriptionCard.value, CARD_DESCRIPTION_VARIANTS));
-    const cardDescriptionIndex = ref(0);
-    const cardDescriptionVariant = computed(() =>
-      cardDescriptionVariants.value[cardDescriptionIndex.value] ?? null);
-    const cardDescriptionText = computed(() =>
-      cardDescriptionVariant.value?.text ?? '');
-    // Etiqueta de la variante actual (SPEC 28): se muestra aunque solo
-    // exista una, para saber si se está leyendo la principal, la
-    // invertida o los datos extra.
-    const cardDescriptionCurrentLabel = computed(() =>
-      cardDescriptionVariant.value?.label ?? '');
-    const cardDescriptionCount = computed(() => cardDescriptionVariants.value.length);
-    const cardDescriptionCanCycle = computed(() => cardDescriptionCount.value > 1);
-    const cardDescriptionPreviousLabel = computed(() =>
-      getAdjacentDescriptionVariant(cardDescriptionVariants.value, cardDescriptionIndex.value, -1)?.label ?? '');
-    const cardDescriptionNextLabel = computed(() =>
-      getAdjacentDescriptionVariant(cardDescriptionVariants.value, cardDescriptionIndex.value, 1)?.label ?? '');
-    const previousCardDescription = () => {
-      const count = cardDescriptionCount.value;
-      if (count > 1) {
-        cardDescriptionIndex.value = (cardDescriptionIndex.value - 1 + count) % count;
-      }
-    };
-    const nextCardDescription = () => {
-      const count = cardDescriptionCount.value;
-      if (count > 1) {
-        cardDescriptionIndex.value = (cardDescriptionIndex.value + 1) % count;
-      }
-    };
+    // Ciclos de descripción (SPEC 22/28/29/46): una sola fábrica para la
+    // carta y la posición. La carta arranca en la variante de su orientación;
+    // la posición, en la primera. El índice es efímero y no se persiste.
+    const cardDescriptions = createDescriptionCycler({
+      source: cardDescriptionCard,
+      definitions: CARD_DESCRIPTION_VARIANTS,
+      resetIndex: (variants, card) => preferredDescriptionIndex(variants, orientationOf(card)),
+    });
 
     // Posición seleccionada cuya descripción superior debe mostrarse, o
     // null. Solo existe en la pantalla de tiradas y se muestra aunque
@@ -1160,42 +1137,19 @@ const app = createApp({
 
     // Variantes de la posición (SPEC 22): descripción principal y
     // alternativa, con el mismo ciclo efímero que la carta.
-    const positionDescriptionVariants = computed(() =>
-      buildDescriptionVariants(positionDescription.value, POSITION_DESCRIPTION_VARIANTS));
-    const positionDescriptionIndex = ref(0);
-    const positionDescriptionVariant = computed(() =>
-      positionDescriptionVariants.value[positionDescriptionIndex.value] ?? null);
-    const positionDescriptionText = computed(() =>
-      positionDescriptionVariant.value?.text ?? '');
+    const positionDescriptions = createDescriptionCycler({
+      source: positionDescription,
+      definitions: POSITION_DESCRIPTION_VARIANTS,
+      resetIndex: () => 0,
+    });
+
     // En la tirada, "hay algo que ocultar" son las descripciones realmente
     // renderizadas, no overlaysHidden: sin seleccion no hay nada que cerrar
     // aunque el estado diga que los overlays estan visibles (SPEC 33).
     const spreadsOverlaysVisible = computed(() =>
       activeScreen.value === 'spreads' &&
       !overlaysHidden.value &&
-      !!(positionDescriptionText.value || cardDescriptionText.value));
-    // Etiqueta de la variante actual (SPEC 28): misma regla que la carta,
-    // también cuando la posición solo tiene lectura principal.
-    const positionDescriptionCurrentLabel = computed(() =>
-      positionDescriptionVariant.value?.label ?? '');
-    const positionDescriptionCount = computed(() => positionDescriptionVariants.value.length);
-    const positionDescriptionCanCycle = computed(() => positionDescriptionCount.value > 1);
-    const positionDescriptionPreviousLabel = computed(() =>
-      getAdjacentDescriptionVariant(positionDescriptionVariants.value, positionDescriptionIndex.value, -1)?.label ?? '');
-    const positionDescriptionNextLabel = computed(() =>
-      getAdjacentDescriptionVariant(positionDescriptionVariants.value, positionDescriptionIndex.value, 1)?.label ?? '');
-    const previousPositionDescription = () => {
-      const count = positionDescriptionCount.value;
-      if (count > 1) {
-        positionDescriptionIndex.value = (positionDescriptionIndex.value - 1 + count) % count;
-      }
-    };
-    const nextPositionDescription = () => {
-      const count = positionDescriptionCount.value;
-      if (count > 1) {
-        positionDescriptionIndex.value = (positionDescriptionIndex.value + 1) % count;
-      }
-    };
+      !!(positionDescriptions.text.value || cardDescriptions.text.value));
 
     const positionDescriptionTitle = computed(() => {
       const position = positionDescription.value;
@@ -1204,26 +1158,29 @@ const app = createApp({
       return `${index}. ${position.name}`;
     });
 
-    // La variante visible pertenece al contexto actual: al cambiar de
-    // carta, de orientación, de posición o de pantalla se vuelve a la
-    // variante que corresponde (SPEC 29: «Invertida» si está invertida).
-    const resetCardDescriptionIndex = () => {
-      const card = cardDescriptionCard.value;
-      cardDescriptionIndex.value = preferredDescriptionIndex(
-        cardDescriptionVariants.value,
-        orientationOf(card));
-    };
-    watch(cardDescriptionCard, resetCardDescriptionIndex);
-    watch(() => cardDescriptionCard.value?.reversed, resetCardDescriptionIndex);
-    watch(positionDescription, () => {
-      positionDescriptionIndex.value = 0;
-    });
-    watch(() => cardDescriptionVariants.value.length, (count) => {
-      if (cardDescriptionIndex.value >= count) cardDescriptionIndex.value = 0;
-    });
-    watch(() => positionDescriptionVariants.value.length, (count) => {
-      if (positionDescriptionIndex.value >= count) positionDescriptionIndex.value = 0;
-    });
+    // Vistas planas para la plantilla: un objeto por panel con texto, etiquetas
+    // y acciones. Evita devolver catorce refs sueltas al `setup`.
+    const cardDescriptionView = computed(() => ({
+      title: cardDescriptionCard.value?.name ?? '',
+      text: cardDescriptions.text.value,
+      currentLabel: cardDescriptions.label.value,
+      canCycle: cardDescriptions.canCycle.value,
+      previousLabel: cardDescriptions.previousLabel.value,
+      nextLabel: cardDescriptions.nextLabel.value,
+      previous: cardDescriptions.previous,
+      next: cardDescriptions.next,
+    }));
+
+    const positionDescriptionView = computed(() => ({
+      title: positionDescriptionTitle.value,
+      text: positionDescriptions.text.value,
+      currentLabel: positionDescriptions.label.value,
+      canCycle: positionDescriptions.canCycle.value,
+      previousLabel: positionDescriptions.previousLabel.value,
+      nextLabel: positionDescriptions.nextLabel.value,
+      previous: positionDescriptions.previous,
+      next: positionDescriptions.next,
+    }));
 
     // Carta que asoma debajo de la cima visible: durante la salida es la
     // nueva cima (la visible es la saliente deslizándose); en reposo y
@@ -3037,23 +2994,8 @@ const app = createApp({
       noTransition,
       onTransitionEnd,
       selectedPosition,
-      cardDescriptionCard,
-      cardDescriptionText,
-      cardDescriptionCurrentLabel,
-      cardDescriptionCanCycle,
-      cardDescriptionPreviousLabel,
-      cardDescriptionNextLabel,
-      previousCardDescription,
-      nextCardDescription,
-      positionDescription,
-      positionDescriptionText,
-      positionDescriptionCurrentLabel,
-      positionDescriptionTitle,
-      positionDescriptionCanCycle,
-      positionDescriptionPreviousLabel,
-      positionDescriptionNextLabel,
-      previousPositionDescription,
-      nextPositionDescription,
+      cardDescriptionView,
+      positionDescriptionView,
       deckBackImage,
       getCardImageUrl
     };
