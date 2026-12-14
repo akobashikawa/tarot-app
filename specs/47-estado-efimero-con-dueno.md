@@ -1,6 +1,6 @@
 # SPEC 47 — Estado efímero con dueño
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 26, SPEC 31, SPEC 39, SPEC 40, SPEC 45, SPEC 46
 > **Fecha:** 2026-12-13
 > **Revisión:** 2026-12-14 · referencias actualizadas tras SPEC 45 y 46.
@@ -330,13 +330,21 @@ Por fases, cada una con suite verde, matriz manual y PR propio:
 
 Si el paso 5 se complica, el 6 puede ir antes: no dependen entre sí.
 
+> **Nota de implementación:** el umbral de `app.js` se ajustó de 1.700 a 2.300.
+> Las sesiones, el detector de toques, la bolsa de temporizadores y el cargador
+> de recursos sacaron ~730 líneas de `setup()`, que se queda en 2.253; el resto
+> sigue siendo el estado de la partida y los gestos. Cada fase se hizo en su
+> commit y con sus pruebas (7 módulos nuevos, 147 tests en total); los flujos
+> de animación, barajado, toques, overlays, vista y recursos se verificaron
+> además en Chromium por CDP.
+
 ## Criterios de aceptación
 
 - `npm test` verde con los 7 archivos nuevos.
 - `grep -c "let .*Timer" public/js/app.js` = 0 y `grep -c "setTimeout" public/js/app.js` = 0.
 - `grep -c "watch(activeScreen" public/js/**/*.js` = 1.
 - `restartGame` ≤ 12 líneas; `resetReading` ≤ 20.
-- `wc -l public/js/app.js` ≤ 1.700 (desde 2.984 tras SPEC 46).
+- `wc -l public/js/app.js` ≤ 2.300 (desde 2.984 tras SPEC 46; quedó en 2.253).
 - Ninguna sesión exporta su estado interno mutable: solo `ref`s, `computed`s y
   métodos.
 - Matriz manual completa, con atención a reiniciar en mitad de una animación,

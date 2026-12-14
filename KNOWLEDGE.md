@@ -5,7 +5,7 @@
 > specs. Se actualiza al cerrar cada spec o al descubrir una trampa nueva.
 >
 > Última revisión: 2026-12-13 · Rama de referencia: `spec-45-fuentes-separadas-y-pruebas`
-> Specs implementados en el código: 01–05, 07 y 09–43, más 45 y 46. Las specs 06 y
+> Specs implementados en el código: 01–05, 07 y 09–43, más 45, 46 y 47. Las specs 06 y
 > 08 también están implementadas, aunque su cabecera sigue diciendo «Aprobado»;
 > la 44 sigue en Borrador.
 
@@ -90,8 +90,25 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 - La ayuda (`'help'`, SPEC 41) se apila sobre el mazo, la tirada o el
   administrador; su `h1` recibe el foco al entrar y el control de origen lo
   recupera al cerrar. `?`/`F1` alternan y `Esc` la cierra antes que el admin.
-- `changeSpread` reinicia mazo, tirada, puntero, modo de caras, toques,
-  temporizadores y animaciones; deja pendiente el ajuste de vista.
+- `changeSpread` → `restartGame` → `resetReading`: reinicia mazo, tirada,
+  puntero, toques y las sesiones (animación, barajado, vista); deja pendiente
+  el ajuste de vista.
+
+### Estado efímero con dueño (SPEC 47)
+
+- `createTimers` (`core/timers.js`): bolsa de temporizadores con clave
+  (`after`, `every`, `stop`, `stopAll`); no quedan `setTimeout` sueltos.
+- `createTapDetector` (`core/tap-detector.js`): una sola máquina de toque
+  simple/doble para el mazo y la tirada, con la ventana de 300 ms.
+- Sesiones (`ui/`): `createDeckAnimation` (salida/entrada/giro),
+  `createShuffleSession` (carga/tick/salida), `createSpreadView` (zoom, pan,
+  pellizco, ajuste) y `createOverlaysSession` (enfoque/revelado). Cada una
+  posee su estado y expone `reset()`.
+- `resetReading` cancela los temporizadores, los toques y las sesiones, y
+  repone mazo y tirada. `restartGame` solo elige la definición.
+- `createResourceLoader` unifica mazos y tiradas: isla, fetch, registro,
+  cadena de arranque y precarga; `createDeckLoader`/`createSpreadLoader` se
+  crean en el arranque para que el módulo se pueda importar sin DOM.
 
 ## 4. Contratos de datos
 
@@ -162,9 +179,9 @@ normaliza: solo se comprueba la forma.
 - **Ante error** (404, JSON roto, contrato inválido, `id` que no coincide):
   `console.warn` y se mantiene el mazo/tirada activo anterior.
 - **Guardia de activación:** solo se activa si la tirada está vacía y no hay
-  gesto en curso (`isDragging`, `isCounting`, `isArmed`, `isShuffling`,
-  `isExiting`). Si el usuario ya jugó, el recurso se registra pero no se
-  activa.
+  gesto en curso (`isDragging`, `shufflePhase !== 'idle'`, `isExiting`,
+  `isIncoming`, `isTurningDeck`). Si el usuario ya jugó, el recurso se registra
+  pero no se activa.
 - **Sin descubrimiento ni manifiesto:** un mazo/tirada existe porque se pide
   por id y el archivo está en su ruta. Por HTTP, `PRELOAD_DECK_IDS`
   (`french`, `marseille`) y `PRELOAD_SPREAD_IDS` (variantes `three-cards-*`)
@@ -293,16 +310,16 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 
 ### Barajado por pulsación larga
 
-- Solo se engancha al `down/up/cancel` de Interact.js del **puntero**.
-- `down`: `isCounting = true`; a los **2000 ms** sin moverse, `isArmed = true`
-  (círculo completo y titilando).
-- Mover más de **10 px** antes de armar cancela el conteo.
-- Estando armado, mover más de 10 px activa `isShuffling`: la cima rota en
-  vivo cada **100 ms** y los gestos quedan suspendidos (`direction` null).
-- Al soltar:
-  - armado y sin mover → no pasa nada;
-  - en modo barajado → se detiene el ciclo, `applyDeckOrientation(deck.value)`
-    resuelve `reversed` solo en las cartas ocultas (`reversedCards` ? 50 % :
+- Tres fases en `shufflePhase`: `idle | charging | shuffling`, más
+  `isShuffleLeaving` para la salida visual. La sesión las posee
+  (`shuffle-session.js`).
+- `down` del puntero o `B` mantenida: `charging`; a los **2000 ms** sin
+  moverse se aplica el primer barajado real y arranca el tick de **1 s**.
+- Mover más de **10 px** durante `charging` cancela el gesto.
+- Al soltar: si estaba barajando se cierra con 300 ms de salida; el `end` del
+  arrastre lee `direction` antes de apagar la fase.
+- Solo se permutan las cartas ocultas; `applyDeckOrientation(deck.value)`
+  resuelve `reversed` solo en ellas (`reversedCards` ? 50 % :
     `false`) y después se aplica Fisher-Yates; las boca arriba conservan tanto
     `faceUp` como `reversed`, y la tirada no se toca.
 - El círculo es hijo del puntero (`.armed-circle`), crece de 48 a 176 px con
@@ -440,7 +457,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
     (franja de debug oculta, franja de tirada disponible y descripciones
     visibles). Ya no contiene la tabla de atajos: el botón «Ver guía y
     atajos» abre la pantalla de ayuda (SPEC 41).
-  - Los cambios de recurso usan `restartGame`; la persistencia guarda solo
+  - Los cambios de recurso usan `restartGame` → `resetReading`; la persistencia guarda solo
     ids y booleanos en `tarot:settings:v1`.
 - **Descripciones (SPEC 17/22):**
   - `cardDescriptionCard` usa `selectedPosition.card.faceUp` en tiradas y el
@@ -495,8 +512,8 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   `COMMAND_CATALOG` declara `guarded` (exige `!isDeckBusy`) y `queueable`;
   `commands` solo vincula `run`. Si el mazo
   anima, el último comando encolable se guarda en `queuedIntent` y se ejecuta
-  en el `watch` de `isDeckBusy`; los destructivos se descartan. `restartGame`
-  vacía la ranura.
+  en el `watch` de `isDeckBusy`; los destructivos se descartan.
+  `resetReading` vacía la ranura.
 - **Entrada.** `onKeyDown` ignora `defaultPrevented`, `repeat`, `isComposing`,
   modificadores y campos editables; `Esc` actúa antes del filtro de campos y
   `?`/`F1` después, para no dispararse al escribir.
@@ -512,9 +529,9 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   ámbar; en las giradas va sobre `.crossed.selected::before`. Con la carta boca
   arriba (SPEC 38), el hueco lleva `card-face-up` y el anillo añade un separador
   oscuro, un anillo de 3 px y un halo de 30 px; vacío y boca abajo no cambian.
-- **Barajado.** `shuffleDeckAnimated` usa `isShuffling`, rota la cima cada
-  100 ms y a los 500 ms aplica `applyDeckOrientation` y `shuffle`; el cierre
-  se guarda en `shuffleTimer`, que `restartGame` cancela.
+- **Barajado.** La sesión (`shuffle-session.js`) programa la carga con
+  `timers.after('shuffle-charge')`, el tick con `timers.every('shuffle-tick')`
+  y la salida con `timers.after('shuffle-leave')`; `reset()` los cancela.
 - **Feedback.** `flashCorner`/`flashSide` (180 ms) se suman a
   `litCorner`/`litSide` en `activeCorner`/`activeSide`; la capa sigue siendo la
   de SPEC 24. `flashFeedback` decide el destino por pantalla: zonas solo en el
@@ -628,9 +645,9 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 15. **El gesto abajo está en el manejador compartido** y no comprueba
     `dragSource`; devuelve la última carta colocada tanto desde el puntero
     como desde la carta.
-16. **Al cambiar de mazo o de tirada se reinicia el deck con `buildDeck`**,
-    se vacían orientaciones e historial, y se cancelan salida/entrada/giro,
-    toques y temporizadores; no olvidar ninguna pieza.
+16. **Al cambiar de mazo o de tirada, `resetReading` repone el deck con
+    `buildDeck`** y delega la limpieza en las sesiones (animación, barajado,
+    vista) y en los detectores de toque; no se limpia a mano.
 17. **La zona inferior usa `card.faceUp`, no `flipAngle`.** Representa una
     orientación estable; usar el ángulo mostraría la descripción a mitad del
     volteo. Durante `isExiting` hay que leer `outgoingCard.faceUp`; en el mazo
@@ -651,9 +668,9 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
     mezclar ambos descubre la carta siguiente o deja la cima fuera de sitio.
 22. **`deckIndex` es de ejecución.** Se añade en `buildDeck`; el reset compara
     el orden por ese índice. No va al JSON ni a la persistencia.
-23. **El reset superior derecho usa `restartGame` con los ids actuales** y
-    confirma solo si hay estado; no debe tocar las preferencias ni cambiar de
-    mazo/tirada.
+23. **El reset superior derecho usa `restartGame` → `resetReading` con los
+    ids actuales** y confirma solo si hay estado; no debe tocar las
+    preferencias ni cambiar de mazo/tirada.
 24. **La copia no revela cartas boca abajo.** `formatReadingMarkdown` emite
     `(boca abajo, sin revelar)` y omite nombre, significado y datos extra.
 25. **El portapapeles puede exigir contexto seguro y activación de usuario.**
@@ -761,3 +778,4 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-10 | SPEC 42: la ayuda ocupa la esquina superior derecha (`toggleHelp` para gesto, `E`, `?` y `F1`), el administrador pasa a botones y el tono `help` sustituye al `admin`; la ayuda gana Admin, Reiniciar (vuelve al mazo), diagrama QWERTY decorativo y glosario `<dl>`; reset inferior izquierdo intacto. |
 | 2026-12-13 | SPEC 45: fuentes separadas (shell HTML, `styles/`, `js/core`/`js/ui`/`js/app.js`), Vue e Interact vendorizados, arranque por HTTP y suite `node --test` (63 tests al cerrar). |
 | 2026-12-13 | SPEC 46: catálogo único de comandos, esquema de ajustes, ciclo y panel únicos de descripción, predicado único de cartas y superficie del `setup` recortada a lo que usa la plantilla. |
+| 2026-12-14 | SPEC 47: estado efímero con dueño (`createTimers`, `createTapDetector`, sesiones con `reset()`, `resetReading`), una sola higiene de pantalla y cargador único de recursos. |

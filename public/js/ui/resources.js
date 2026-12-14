@@ -1,106 +1,25 @@
-// Registro y carga de mazos y tiradas (SPEC 09/12/13/18): islas
-// incrustadas, fetch externo y listas reactivas compartidas. Depende de Vue
-// (`ref`) y del DOM (islas).
+// Registro y carga de mazos y tiradas (SPEC 09/12/13/18/47): una sola
+// fontanería para las dos clases de recurso. La isla incrustada, el fetch, el
+// registro y la cadena de arranque se escriben una vez.
+//
+// Depende de Vue (`ref`) y del DOM (islas).
 
 import { DECK_ID_PATTERN, SPREAD_ID_PATTERN } from '../core/constants.js';
 import { parseDeck } from '../core/deck-contract.js';
 import { parseSpread } from '../core/spread-contract.js';
 
-const { ref } = Vue;
+const uniqueIds = (ids) => [...new Set(ids.filter((id) => typeof id === 'string' && id))];
+const islandText = (id) => document.getElementById(id)?.textContent ?? '';
+const capitalized = (word) => word[0].toUpperCase() + word.slice(1);
 
-// Mazo de onboarding (SPEC 18): único mazo incrustado. Se lee de una
-// isla JSON de la propia página y pasa por el mismo parseo y validación
-// que un deck.json externo. Un bloque inválido es un error de desarrollo
-// y detiene el arranque.
-export const builtInDeck = (() => {
-  const raw = document.getElementById('built-in-onboarding-deck')?.textContent ?? '';
-  try {
-    return parseDeck(raw);
-  } catch (err) {
-    throw new Error(`Mazo de onboarding inválido: ${err.message}`);
-  }
-})();
-
-// Mazos conocidos por la app (SPEC 09/12/18), como lista reactiva
-// compartida por el cargador y la vista; el onboarding es el respaldo
-// y queda activo hasta que el arranque active otro mazo
-export const availableDecks = ref([builtInDeck]);
-
-// Registra un mazo ya validado: reemplaza el de su id o lo inserta
-export const registerDeck = (deck) => {
-  const deckIndex = availableDecks.value.findIndex((candidateDeck) => candidateDeck.id === deck.id);
-  if (deckIndex === -1) {
-    availableDecks.value.push(deck);
-  } else {
-    availableDecks.value[deckIndex] = deck;
-  }
+const requestText = async (url) => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`no se pudo leer ${url} (${response.status})`);
+  return response.text();
 };
-
-// Carga un mazo externo por id: decks/[id]/deck.json, validado con el
-// id de la carpeta (expectedId) y registrado solo si es válido. Un
-// fallo de red, de JSON o de contrato no registra nada.
-export const loadDeck = async (id) => {
-  if (!DECK_ID_PATTERN.test(id)) {
-    throw new Error(`id de mazo inválido: "${id}"`);
-  }
-  const response = await fetch(`decks/${id}/deck.json`);
-  if (!response.ok) {
-    throw new Error(`no se pudo leer decks/${id}/deck.json (${response.status})`);
-  }
-  const deck = parseDeck(await response.text(), id);
-  registerDeck(deck);
-  return deck;
-};
-
-// Tirada de onboarding (SPEC 18): única tirada incrustada. Se lee de
-// una isla JSON y pasa por el mismo parseo y validación que un
-// spreads/<id>.json externo. Un bloque inválido detiene el arranque.
-export const builtInSpread = (() => {
-  const raw = document.getElementById('built-in-onboarding-spread')?.textContent ?? '';
-  try {
-    return parseSpread(raw);
-  } catch (err) {
-    throw new Error(`Tirada de onboarding inválida: ${err.message}`);
-  }
-})();
-
-// Tiradas conocidas por la app (SPEC 08/13/18), como lista reactiva
-// compartida por el cargador y la vista. El onboarding es el respaldo
-// y queda activo hasta que el arranque active otra tirada.
-export const availableSpreads = ref([builtInSpread]);
-
-// Registra una tirada ya validada: reemplaza la de su id o la inserta
-export const registerSpread = (spread) => {
-  const spreadIndex = availableSpreads.value.findIndex((candidateSpread) => candidateSpread.id === spread.id);
-  if (spreadIndex === -1) {
-    availableSpreads.value.push(spread);
-  } else {
-    availableSpreads.value[spreadIndex] = spread;
-  }
-};
-
-// Carga una tirada externa por id: spreads/[id].json, validado con el
-// id del archivo (expectedId) y registrado solo si es válido. Un fallo
-// de red, de JSON o de contrato no registra nada.
-export const loadSpread = async (id) => {
-  if (!SPREAD_ID_PATTERN.test(id)) {
-    throw new Error(`id de tirada inválido: "${id}"`);
-  }
-  const response = await fetch(`spreads/${id}.json`);
-  if (!response.ok) {
-    throw new Error(`no se pudo leer spreads/${id}.json (${response.status})`);
-  }
-  const spread = parseSpread(await response.text(), id);
-  registerSpread(spread);
-  return spread;
-};
-
-// Definición de una tirada por id; si el id no existe, la inicial
-export const getSpreadDefinition = (id) =>
-  availableSpreads.value.find((spread) => spread.id === id) ?? availableSpreads.value[0];
 
 // Copia de una tirada para el estado: las posiciones parten vacías
-// (card: null) y se van llenando al colocar cartas del mazo
+// (card: null) y se van llenando al colocar cartas del mazo.
 export const copySpread = (definition) => ({
   id: definition.id,
   name: definition.name,
@@ -114,3 +33,92 @@ export const copySpread = (definition) => ({
     card: null, // hueco vacío hasta que se coloca una carta
   })),
 });
+
+const DECK_KIND = {
+  noun: 'mazo',
+  idPattern: DECK_ID_PATTERN,
+  islandId: 'built-in-onboarding-deck',
+  parse: parseDeck,
+  file: (id) => `decks/${id}/deck.json`,
+  copy: (definition) => definition,
+};
+
+const SPREAD_KIND = {
+  noun: 'tirada',
+  idPattern: SPREAD_ID_PATTERN,
+  islandId: 'built-in-onboarding-spread',
+  parse: parseSpread,
+  file: (id) => `spreads/${id}.json`,
+  copy: copySpread,
+};
+
+export const createResourceLoader = (kind, { request = requestText, readIsland = islandText } = {}) => {
+  const { ref } = globalThis.Vue;
+  // Isla incrustada: pasa por el mismo parseo y validación que un archivo
+  // externo. Un bloque inválido es un error de desarrollo y detiene el arranque.
+  const builtIn = (() => {
+    try {
+      return kind.parse(readIsland(kind.islandId));
+    } catch (err) {
+      throw new Error(`${capitalized(kind.noun)} de onboarding inválido: ${err.message}`);
+    }
+  })();
+
+  const list = ref([builtIn]);
+  const byId = (id) => list.value.find((item) => item.id === id) ?? null;
+  const fallback = () => list.value[0];
+
+  // Registra un recurso ya validado: reemplaza por id o inserta.
+  const register = (definition) => {
+    const index = list.value.findIndex((item) => item.id === definition.id);
+    if (index === -1) list.value.push(definition);
+    else list.value[index] = definition;
+  };
+
+  // Carga externa por id, validada con el id del archivo y registrada solo si
+  // es válida. Un fallo de red, JSON o contrato no registra nada.
+  const load = async (id) => {
+    if (!kind.idPattern.test(id)) {
+      throw new Error(`id de ${kind.noun} inválido: "${id}"`);
+    }
+    const url = kind.file(id);
+    const definition = kind.parse(await request(url), id);
+    register(definition);
+    return definition;
+  };
+
+  // Cadena de arranque: un id registrado se activa sin fetch; uno externo se
+  // carga, se valida y se registra. Si la guardia de activación lo impide, la
+  // cadena se detiene; si la carga falla, se prueba el siguiente id.
+  const boot = async (candidates, activate, { onExhausted = null } = {}) => {
+    for (const id of uniqueIds(candidates)) {
+      try {
+        const definition = byId(id) ?? await load(id);
+        activate(definition);
+        return;
+      } catch (err) {
+        console.warn(`No se pudo cargar el ${kind.noun} "${id}"; se prueba el siguiente.`, err);
+      }
+    }
+    if (onExhausted) onExhausted();
+  };
+
+  // Registra recursos conocidos para el administrador, sin activarlos.
+  const preload = async (ids) => {
+    for (const id of uniqueIds(ids)) {
+      if (byId(id)) continue;
+      try {
+        await load(id);
+      } catch (err) {
+        console.warn(`No se pudo registrar el ${kind.noun} "${id}" para el administrador.`, err);
+      }
+    }
+  };
+
+  return { builtIn, list, byId, fallback, register, load, boot, preload, copy: kind.copy };
+};
+
+// Los cargadores concretos se crean en el arranque de la app: así el módulo
+// se puede importar sin DOM (pruebas) y la isla se lee cuando toca.
+export const createDeckLoader = (options) => createResourceLoader(DECK_KIND, options);
+export const createSpreadLoader = (options) => createResourceLoader(SPREAD_KIND, options);

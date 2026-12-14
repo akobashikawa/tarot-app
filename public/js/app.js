@@ -16,21 +16,19 @@ import {
   createRotationTracker, isCrossedPosition, ROTATE_SNAP_MS, ROTATE_RETURN_MS,
 } from './core/orientation.js';
 import { formatReadingMarkdown } from './core/reading.js';
+import { createTimers } from './core/timers.js';
+import { createTapDetector } from './core/tap-detector.js';
+import { createDeckAnimation } from './ui/deck-animation.js';
+import { createShuffleSession } from './ui/shuffle-session.js';
+import { createOverlaysSession } from './ui/overlays-session.js';
+import { createSpreadView } from './ui/spread-view.js';
 import { COMMAND_CATALOG, createCommandTables } from './core/command-catalog.js';
 import { createDescriptionCycler } from './ui/description-cycler.js';
 import { DescriptionPanel } from './ui/description-panel.js';
 
 import { warmImage, failedImageUrls } from './ui/art-cache.js';
 import { CardArt, CardBackArt } from './ui/components.js';
-import {
-  builtInDeck,
-  availableDecks,
-  loadDeck,
-  availableSpreads,
-  loadSpread,
-  getSpreadDefinition,
-  copySpread,
-} from './ui/resources.js';
+import { createDeckLoader, createSpreadLoader, copySpread } from './ui/resources.js';
 
 const { createApp, ref, computed, onMounted, nextTick, watch, reactive } = Vue;
 
@@ -75,6 +73,21 @@ const copyTextToClipboard = async (text) => {
 const app = createApp({
   components: { CardArt, CardBackArt, DescriptionPanel },
   setup() {
+    // Temporizadores con clave (SPEC 47): un solo dueño para poder vaciarlos
+    // al reiniciar y en las pruebas.
+    const timers = createTimers();
+
+    // Recursos (SPEC 09/12/13/47): una lista y un cargador por clase de
+    // recurso; `getSpreadDefinition` conserva el respaldo a la primera.
+    const deckResources = createDeckLoader();
+    const spreadResources = createSpreadLoader();
+    const availableDecks = deckResources.list;
+    const availableSpreads = spreadResources.list;
+    const builtInDeck = deckResources.builtIn;
+    const loadDeck = deckResources.load;
+    const loadSpread = spreadResources.load;
+    const getSpreadDefinition = (id) => spreadResources.byId(id) ?? spreadResources.fallback();
+
     // Referencia al elemento DOM del puntero: el único elemento arrastrable
     const pointerRef = ref(null);
 
@@ -198,23 +211,19 @@ const app = createApp({
     // bloqueado. `settleMs` lo consume la cara por CSS
     // (`--orientation-settle`) al asentarse o volver.
     const orientationPreview = ref(null); // { scope, position, angle, settleMs } | null
-    let orientationPreviewTimer = null;
     const clearOrientationPreview = () => {
-      clearTimeout(orientationPreviewTimer);
-      orientationPreviewTimer = null;
+      timers.stop('orientation-preview');
       orientationPreview.value = null;
     };
     const setOrientationPreview = ({ scope, position = null, angle, settleMs = 0 }) => {
-      clearTimeout(orientationPreviewTimer);
-      orientationPreviewTimer = null;
+      timers.stop('orientation-preview');
       orientationPreview.value = { scope, position, angle, settleMs };
     };
     const scheduleOrientationPreviewClear = (ms) => {
-      clearTimeout(orientationPreviewTimer);
-      orientationPreviewTimer = setTimeout(() => {
-        orientationPreviewTimer = null;
+      // Margen para que la transición termine antes de limpiar la vista previa.
+      timers.after('orientation-preview', ms + 40, () => {
         orientationPreview.value = null;
-      }, ms + 40); // margen para que la transición termine
+      });
     };
     // La cara conserva su pre-rotación de SPEC 29 y suma el ángulo del
     // gesto; en reposo devuelve null y manda la clase `.is-reversed`.
@@ -228,48 +237,9 @@ const app = createApp({
       };
     };
 
-    // Barajado por presión larga (SPEC 39): estado único del gesto.
-    // `charging` = pulsado, el anillo crece y se separa. `shuffling` =
-    // 2000 ms sin moverse: giro y barajado real, que se repite cada
-    // segundo hasta soltar. Los booleanos derivados conservan la API que
-    // usan la plantilla y los guards.
-    // Tiempos únicos del barajado (SPEC 39): el puntero y la tecla B
-    // comparten la carga y la salida, y el giro/tick dura una vuelta.
-    const SHUFFLE_CHARGE_MS = 2000;
-    const SHUFFLE_TURN_MS = 1000;
-    const SHUFFLE_LEAVE_MS = 300;
-
-    // Permutaciones reales del orden (SPEC 39): la plantilla la usa como
-    // clave para reiniciar el pulso del borde interior. Solo cuenta que
-    // las posiciones cambien; la orientación y el ritual visual no cuentan.
-    const shuffleEpoch = ref(0);
-    const shufflePhase = ref('idle'); // 'idle' | 'charging' | 'shuffling'
-    const isShuffling = computed(() => shufflePhase.value === 'shuffling');
-    // Salida visual (SPEC 39, fase 3): 300 ms de juntar, encoger y
-    // desvanecer. No es un estado de entrada ni bloquea gestos.
-    const isShuffleLeaving = ref(false);
-    // Temporizador de la carga (2000 ms); interno, no reactivo
-    let armTimer = null;
-    // Tick del barajado real mientras se mantiene el gesto (1 s)
-    let shuffleTickTimer = null;
-    // La tecla B mantiene el barajado mientras se pulsa (emula al
-    // puntero). Bandera interna: el keyup no debe cortar un barajado
-    // iniciado con el puntero. No reactiva.
-    let keyboardShuffleHeld = false;
-    // Duración de la salida visual del barajado; no reactivo
-    let shuffleLeaveTimer = null;
     // Ranura unica de intencion del teclado (SPEC 31): el ultimo comando
     // encolable que llego con el mazo animando. No es reactiva.
     let queuedIntent = null;
-
-    // Fisher-Yates puro sobre una lista de cartas. Lo usa el barajado
-    // protegido para permutar solo el subconjunto de cartas boca abajo.
-    const shuffle = (cards) => {
-      for (let i = cards.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [cards[i], cards[j]] = [cards[j], cards[i]]; // intercambio in situ
-      }
-    };
 
     // Visibilidad de las franjas (SPEC 15): la plantilla la aplica en el
     // paso de ajustes; aquí solo se restaura el valor persistido.
@@ -280,118 +250,55 @@ const app = createApp({
     // Cartas invertidas (SPEC 29): preferencia del próximo barajado.
     // Apagada por defecto; no transforma cartas por sí sola.
     const reversedCards = ref(initialSettings.reversedCards);
-    const drawReversed = () => Math.random() < 0.5;
-    // Resuelve la orientación de las cartas ocultas del mazo. Las que ya
-    // están boca arriba conservan su orientación visible, como en un mazo
-    // físico; la tirada no se toca porque no forma parte de `cards`.
-    const applyDeckOrientation = (cards) => {
-      for (const card of cards) {
-        if (card.faceUp) continue;
-        card.reversed = reversedCards.value ? drawReversed() : false;
-      }
-    };
+    // Sesión de barajado (SPEC 39/47): carga de 2 s, tick de 1 s, salida
+    // visual y barajado protegido. El puntero y la tecla B comparten gesto.
+    const shuffleSession = createShuffleSession({
+      deck,
+      reversedCards,
+      timers,
+      isDragging,
+      onChargeComplete: () => {
+        // Un toque largo deja de ser un toque: que no alterne los overlays.
+        if (deckTapPointer) deckTapPointer.isCanceled = true;
+        clearPendingDeckTap();
+      },
+    });
 
-    // Barajado protegido (SPEC 39): permuta solo las cartas boca abajo
-    // entre sus propias posiciones. Las boca arriba conservan posición y
-    // orientación, así que voltear la cima la salva del barajado. Si todas
-    // están boca arriba no cambia ninguna: el ritual visual se reproduce
-    // igual.
-    const shuffleUnprotected = (cards) => {
-      const indices = [];
-      for (let i = 0; i < cards.length; i++) if (!cards[i].faceUp) indices.push(i);
-      if (indices.length < 2) return false;
-      const before = indices.map((i) => cards[i]);
-      const subset = before.slice();
-      shuffle(subset);
-      // Un barajado puede devolver el mismo orden: solo es cambio real si
-      // alguna carta termina en una posición distinta.
-      const changed = subset.some((card, k) => card !== before[k]);
-      indices.forEach((idx, k) => { cards[idx] = subset[k]; });
-      return changed;
-    };
+    const {
+      phase: shufflePhase,
+      epoch: shuffleEpoch,
+      isShuffleLeaving,
+      isShuffling,
+      isKeyboardHeld: isKeyboardShuffleHeld,
+      begin: beginShuffleGesture,
+      stop: stopShuffleGesture,
+      halt: haltShuffle,
+      exit: exitShuffling,
+      cancelCharge: cancelShuffleCharge,
+      startKeyboard: startKeyboardShuffle,
+      stopKeyboard: stopKeyboardShuffle,
+      clearKeyboardHold: clearKeyboardShuffleHold,
+      reset: resetShuffle,
+    } = shuffleSession;
 
-    // Un tick del barajado real: orienta las ocultas y permuta solo ese
-    // subconjunto. Se aplica al entrar en `shuffling` y cada segundo.
-    // `shuffleEpoch` avanza solo cuando el orden cambia de verdad: es el
-    // evento de presentación que enciende el pulso del borde interior.
-    const shuffleNow = () => {
-      applyDeckOrientation(deck.value);
-      if (shuffleUnprotected(deck.value)) shuffleEpoch.value += 1;
-    };
+    // Sesión de overlays (SPEC 23/25/30/47): enfoque, pestillo de revelado y
+    // aviso de estado.
+    const overlaysSession = createOverlaysSession({
+      get activeScreen() { return activeScreen; },
+      showSpreadStrip,
+    });
 
-    // Tick de 1 s mientras el gesto se mantiene (SPEC 39). El temporizador
-    // es interno y no reactivo; `reset`/`restartGame` lo cancelan.
-    const stopShuffleTick = () => {
-      clearInterval(shuffleTickTimer);
-      shuffleTickTimer = null;
-    };
-    const startShuffleTick = () => {
-      stopShuffleTick();
-      shuffleTickTimer = setInterval(shuffleNow, SHUFFLE_TURN_MS);
-    };
+    const {
+      overlaysHidden,
+      overlayStatus,
+      spreadStripRevealed,
+      overlaysAreHidden,
+      spreadStripVisible: showSpreadStripVisible,
+      toggle: toggleOverlays,
+      show: showOverlays,
+      hide: hideOverlays,
+    } = overlaysSession;
 
-    // Salida visual del barajado (SPEC 39, fase 3): junta los anillos,
-    // los encoge y los desvanece durante 300 ms. La fase ya es `idle`:
-    // no bloquea gestos ni comandos, y un nuevo `down` la interrumpe.
-    const clearShuffleLeave = () => {
-      clearTimeout(shuffleLeaveTimer);
-      shuffleLeaveTimer = null;
-      isShuffleLeaving.value = false;
-    };
-    const leaveShuffle = () => {
-      clearTimeout(shuffleLeaveTimer);
-      isShuffleLeaving.value = true;
-      shuffleLeaveTimer = setTimeout(() => {
-        shuffleLeaveTimer = null;
-        isShuffleLeaving.value = false;
-      }, SHUFFLE_LEAVE_MS);
-    };
-    const exitShuffling = () => {
-      if (shufflePhase.value !== 'shuffling') return;
-      shufflePhase.value = 'idle';
-      leaveShuffle();
-    };
-    // Modo enfoque (SPEC 23): oculta de golpe la franja de tirada y las
-    // descripciones sin tocar las preferencias. Efímero, no se persiste.
-    const overlaysHidden = ref(false);
-    const overlayStatus = ref('');
-
-    // Pestillo de revelado (SPEC 25/30): arranca en false para que la
-    // franja y, en el mazo, la descripción de la cima empiecen ocultas.
-    // Solo pasa a true, nunca vuelve a false durante la sesión: el ocultar
-    // lo lleva overlaysHidden. Efímero: no se persiste y se reinicia al
-    // recargar.
-    const spreadStripRevealed = ref(false);
-
-    // Alternancia global de overlays (SPEC 23/25/30): si no hay nada
-    // visible (modo enfoque activo o franja aún sin revelar en el mazo),
-    // muestra lo que sea posible; si hay algo visible, lo oculta. En el
-    // mazo, mostrar activa también el revelado de la franja y la
-    // descripción. Es el único comando de overlays: lo llaman el tap del
-    // puntero y el tap en el fondo de la tirada.
-    const overlaysAreHidden = computed(() =>
-      overlaysHidden.value ||
-      (activeScreen.value === 'deck' && !spreadStripRevealed.value)
-    );
-    const toggleOverlays = () => {
-      if (overlaysAreHidden.value) {
-        overlaysHidden.value = false;
-        if (activeScreen.value === 'deck') spreadStripRevealed.value = true;
-        overlayStatus.value = 'Franjas visibles';
-      } else {
-        overlaysHidden.value = true;
-        overlayStatus.value = 'Franjas ocultas';
-      }
-    };
-    // S muestra (SPEC 33): idempotente; si ya estan visibles, no hace nada.
-    // El tap del puntero y el fondo de la tirada siguen llamando al toggle.
-    const showOverlays = () => {
-      if (overlaysAreHidden.value) toggleOverlays();
-    };
-    // Esc oculta (SPEC 33): idempotente; si ya estan ocultos, no hace nada.
-    const hideOverlays = () => {
-      if (!overlaysAreHidden.value) toggleOverlays();
-    };
     // Tirada activa (SPEC 08/15/20): el arranque la reemplaza por la
     // persistida o por el respaldo; antes de arrancar se parte de la
     // tirada por defecto del producto.
@@ -424,11 +331,9 @@ const app = createApp({
     // Copia de la lectura (SPEC 27): estado efímero del botón y acción
     // explícita. No se persiste nada; el único destino es el portapapeles.
     const copyStatus = ref('');
-    let copyStatusTimer = null;
     const setCopyStatus = (message) => {
       copyStatus.value = message;
-      clearTimeout(copyStatusTimer);
-      copyStatusTimer = setTimeout(() => { copyStatus.value = ''; }, 2400);
+      timers.after('copy-status', 2400, () => { copyStatus.value = ''; });
     };
     const copyButtonHint = computed(() =>
       placedCardCount.value === 0
@@ -643,173 +548,29 @@ const app = createApp({
       adminError.value = '';
     };
 
-    // Vista de la pantalla de tiradas (SPEC 06): la escala de la vista
-    // y su desplazamiento (scroll) en px; recuerdan mientras viva la
-    // app y la primera entrada muestra la tirada centrada al 100%
-    const zoom = ref(1); // escala de la vista: mínima que encaja, hasta 3
-    const pan = ref({ x: 0, y: 0 }); // px, respecto al centro
+    // Sesión de la vista de tiradas (SPEC 06/47): zoom, pan, pellizco y
+    // ajuste. Los slots, los toques y el tracker de giro se declaran más
+    // abajo; la sesión los resuelve al ejecutar un gesto.
+    const spreadView = createSpreadView({
+      spread,
+      activeScreen,
+      toggleOverlays,
+      get findSlotAt() { return findSlotAt; },
+      get registerTap() { return registerTap; },
+      get clearPendingTap() { return clearPendingTap; },
+      get rotationTracker() { return spreadRotationTracker; },
+      viewportWidth: () => window.innerWidth,
+      viewportHeight: () => window.innerHeight,
+    });
 
-    // Ajuste pendiente de la vista (SPEC 08): al aplicar una tirada, o
-    // al arrancar con una que no es la de tres cartas, la primera
-    // entrada a la pantalla debe fijar zoom al mínimo que la encaja y
-    // centrarla. Se difiere a la entrada porque con el administrador
-    // abierto el lienzo está oculto y no se puede medir.
-    const shouldFitView = ref(spread.value.id !== 'three-cards');
+    const {
+      zoom, pan, canvasRef, onWheel, onPointerDown, onPointerMove, onPointerUp,
+      scheduleFitView, setPan, reset: resetView, rebasePinch, cancelPinch,
+    } = spreadView;
 
-    // Referencia al elemento DOM del lienzo (para medir los límites
-    // del contenido de la tirada)
-    const canvasRef = ref(null);
-
-    // Límites del contenido (la tirada: huecos con sus etiquetas y la
-    // carta girada) sin escalar, en px respecto al centro de la vista,
-    // medidos del DOM (el transform del lienzo no afecta a offset*, que
-    // son métricas de maquetación); null con la pantalla oculta (sin
-    // caja visible no hay límites que medir)
-    const getSpreadBounds = () => {
-      const canvas = canvasRef.value;
-      if (!canvas || !canvas.offsetWidth) return null;
-      const canvasCenterX = canvas.offsetWidth / 2;
-      const canvasCenterY = canvas.offsetHeight / 2;
-      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      for (const slot of canvas.querySelectorAll('.slot')) {
-        // El left/top de maquetación del hueco es su CENTRO visual:
-        // el translate(-50%, -50%) centra la caja sobre él (offset*
-        // ignoran el transform). Límites = centro ± media caja
-        const centerX = slot.offsetLeft - canvasCenterX;
-        const centerY = slot.offsetTop - canvasCenterY;
-        const label = slot.querySelector('.label');
-        // Posición girada (SPEC 08): su hueco vacío y su carta se
-        // acuestan sobre el centro; el ancho visual es el alto del
-        // hueco y el alto visual es el ancho del hueco. Los límites
-        // usan esas medidas aunque todavía no haya carta
-        const isRotated = slot.classList.contains('crossed');
-        const halfWidth = isRotated ? slot.offsetHeight / 2 : slot.offsetWidth / 2;
-        const halfHeight = isRotated ? slot.offsetWidth / 2 : slot.offsetHeight / 2;
-        // La etiqueta cuelga debajo (normal) o encima (girada): sus
-        // límites se miden respecto al centro del hueco
-        const labelTop = centerY - slot.offsetHeight / 2 + label.offsetTop;
-        const labelBottom = labelTop + label.offsetHeight;
-        minX = Math.min(minX, centerX - halfWidth);
-        maxX = Math.max(maxX, centerX + halfWidth);
-        minY = Math.min(minY, centerY - halfHeight, labelTop);
-        maxY = Math.max(maxY, centerY + halfHeight, labelBottom);
-      }
-      return { minX, maxX, minY, maxY };
-    };
-
-    // Fija el desplazamiento de la vista limitándolo a los límites
-    // del contenido ampliado: la tirada nunca sale de la vista; si el
-    // contenido cabe en un eje, ese eje queda centrado (fijado, el
-    // arrastre no lo desplaza)
-    const setPan = (nextPan) => {
-      const bounds = getSpreadBounds();
-      if (!bounds) return; // pantalla oculta: sin límites
-      const scale = zoom.value;
-      // Límite de un eje: centrado si el contenido cabe; si no, el
-      // desplazamiento no deja ver más allá de los bordes del contenido
-      const clampAxis = (min, max, size, value) => {
-        if (scale * (max - min) <= size) return -scale * (min + max) / 2;
-        const lowerBound = size / 2 - scale * max;
-        const upperBound = -size / 2 - scale * min;
-        return Math.min(upperBound, Math.max(lowerBound, value));
-      };
-      pan.value = {
-        x: clampAxis(bounds.minX, bounds.maxX, innerWidth, nextPan.x),
-        y: clampAxis(bounds.minY, bounds.maxY, innerHeight, nextPan.y),
-      };
-    };
-
-    // Zoom mínimo: el que encaja la tirada completa en la vista (toda
-    // ella a la vista), medido de los límites del contenido; con la
-    // pantalla oculta (sin contenido medible) se conserva el zoom
-    // actual como suelo
-    const getMinZoom = () => {
-      const bounds = getSpreadBounds();
-      if (!bounds) return zoom.value;
-      return Math.min(innerWidth / (bounds.maxX - bounds.minX),
-                      innerHeight / (bounds.maxY - bounds.minY));
-    };
-
-    // Ajusta la vista a la tirada completa (SPEC 08): zoom al mínimo
-    // que la encaja, sin pasar del 3×, y desplazamiento centrado.
-    // Devuelve false si el lienzo está oculto y no se puede medir, para
-    // que el ajuste quede pendiente hasta la entrada a la pantalla
-    const fitViewToSpread = () => {
-      if (!getSpreadBounds()) return false;
-      zoom.value = Math.min(3, getMinZoom());
-      setPan({ x: 0, y: 0 });
-      return true;
-    };
-
-    // Programa el ajuste para después del pintado y de la entrada de la
-    // pantalla (el v-show aplica display en el parche, no antes). Un
-    // token descarta los ajustes viejos cuando coinciden en el tiempo
-    // una entrada y un cambio de tirada: solo el último manda.
-    let fitViewToken = 0;
-    const scheduleFitView = () => {
-      const token = ++fitViewToken;
-      nextTick(() => {
-        if (token !== fitViewToken) return;
-        if (activeScreen.value !== 'spreads') return;
-        if (shouldFitView.value && fitViewToSpread()) {
-          shouldFitView.value = false;
-        } else {
-          setPan(pan.value);
-        }
-      });
-    };
-
-    // Escala la vista al nuevo zoom (limitado entre el zoom mínimo y
-    // 3×) anclada a un punto de la pantalla (el cursor de la rueda o
-    // el punto medio del pellizco): el punto del contenido bajo el
-    // ancla sigue bajo el ancla tras el zoom, y el desplazamiento
-    // queda limitado (si el contenido cabe, centrado). El transform
-    // del lienzo es translate(pan) scale(zoom) con origen
-    // en el centro de la vista
-    const zoomTo = (nextZoom, anchor) => {
-      const scale = Math.min(3, Math.max(getMinZoom(), nextZoom));
-      const anchorOffset = { x: anchor.x - innerWidth / 2, y: anchor.y - innerHeight / 2 };
-      const ratio = scale / zoom.value;
-      const nextPan = {
-        x: anchorOffset.x + ratio * (pan.value.x - anchorOffset.x),
-        y: anchorOffset.y + ratio * (pan.value.y - anchorOffset.y),
-      };
-      zoom.value = scale;
-      setPan(nextPan);
-    };
-
-    // Zoom con la rueda (escritorio): ~10% por tick hacia el cursor;
-    // rueda arriba (deltaY < 0) acerca. preventDefault evita el
-    // scroll y el zoom de página con Ctrl+rueda
-    const onWheel = (event) => {
-      event.preventDefault();
-      zoomTo(zoom.value * (event.deltaY < 0 ? 1.1 : 1 / 1.1),
-              { x: event.clientX, y: event.clientY });
-    };
-
-    // Gestos de la vista, atendidos en la pantalla entera (no en el
-    // lienzo: su caja visual se encoge al alejar y el tapete quedaría
-    // fuera): pellizco de dos dedos (táctil) = zoom anclado al punto
-    // medio; arrastre de un puntero (ratón o dedo) = scroll/pan.
-    // Punteros activos y estado del pellizco en curso (internos, no
-    // reactivos); cada puntero guarda su posición actual, el punto de
-    // pulsación, el hueco pulsado (o null sobre el tapete) y si el
-    // gesto quedó invalidado como toque (pellizco o arrastre)
-    const viewPointers = new Map(); // pointerId → { x, y, startX, startY, slot, isCanceled }
-    let pinch = null; // { distancia, zoom } al empezar el pellizco
-
-    // Doble toque en la pantalla de tiradas (SPEC 07): posición del
-    // primer toque, a la espera del segundo; el temporizador abre la
-    // ventana de ~300 ms (interno, no reactivo)
-    const pendingTap = ref(null);
-    let doubleTapTimer = null;
-
-    // Limpia el toque pendiente y su ventana (idempotente)
-    const clearPendingTap = () => {
-      clearTimeout(doubleTapTimer);
-      doubleTapTimer = null;
-      pendingTap.value = null;
-    };
+    // Doble toque en la pantalla de tiradas (SPEC 07): lo resuelve
+    // `spreadTaps` (SPEC 47); aquí solo queda el limpiador idempotente.
+    const clearPendingTap = () => spreadTaps.cancel();
 
     // Posición actualmente seleccionada (al frente). Un toque simple la
     // activa; al tocar de nuevo la desactiva. El doble toque, tras su
@@ -862,40 +623,30 @@ const app = createApp({
       placementHistory.push(position);
     };
 
-    // Registra un toque válido: sobre la misma posición que el
-    // pendiente, el segundo dentro de la ventana dispara la acción;
-    // sobre otra posición (o si no había pendiente), abre la ventana
+    // Detector de toques de la tirada (SPEC 07/47): un toque simple alterna
+    // la selección tras la ventana; el doble coloca o voltea al instante.
+    // `wasSelected` se captura al registrar para decidir el simple, y tocar
+    // otra posición desactiva la selección anterior de inmediato.
+    const spreadTaps = createTapDetector({
+      timers,
+      key: 'spread-tap',
+      onSingle: (position, context) => {
+        selectedPosition.value = context?.wasSelected ? null : position;
+      },
+      onDouble: (position) => {
+        applyDoubleTap(position);
+        selectedPosition.value = position;
+      },
+      onOther: () => {
+        selectedPosition.value = null;
+      },
+    });
+
+    // Registra un toque válido: el detector decide simple o doble.
     const registerTap = (slot) => {
       const position = spread.value.positions[Number(slot.dataset.index)];
       if (!position) return;
-      if (pendingTap.value === position) {
-        // Doble toque: ejecuta la acción y deja la posición al frente
-        // para que quede visible aunque tenga otra carta encima
-        clearPendingTap();
-        applyDoubleTap(position);
-        selectedPosition.value = position;
-        return;
-      }
-      // Al tocar una posición distinta a la pendiente, la selección
-      // anterior queda desactivada al instante; el nuevo toque abre la
-      // ventana de ~300 ms. Si no llega un segundo toque sobre la
-      // misma posición, es un toque simple que alterna el frente de
-      // la posición tocada (la activa si no lo estaba, la desactiva si
-      // ya lo estaba)
-      const wasSelected = selectedPosition.value === position;
-      if (pendingTap.value && pendingTap.value !== position) {
-        selectedPosition.value = null;
-      }
-      pendingTap.value = position;
-      clearTimeout(doubleTapTimer);
-      doubleTapTimer = setTimeout(() => {
-        const wasSamePendingTap = pendingTap.value === position;
-        pendingTap.value = null;
-        doubleTapTimer = null;
-        if (wasSamePendingTap) {
-          selectedPosition.value = wasSelected ? null : position;
-        }
-      }, 300);
+      spreadTaps.register(position, { wasSelected: selectedPosition.value === position });
     };
 
     // Resuelve qué posición recibe el toque cuando dos huecos se
@@ -948,109 +699,22 @@ const app = createApp({
       return candidates[0].slot;
     };
 
-    const onPointerDown = (event) => {
-      // Los botones de esquina se quedan con sus punteros y sus clics:
-      // ni captura ni gesto (← Mazo, 📋 Copiar y ⚙ Admin, SPEC 08/15/27)
-      if (event.target.closest('.back-button, .copy-button, .spreads-actions')) return;
-      // Captura del puntero: la pantalla sigue recibiendo sus move/up
-      // aunque salga de ella (el táctil ya la tiene implícita, el
-      // ratón no)
-      event.currentTarget.setPointerCapture(event.pointerId);
-      // Punto de pulsación y hueco pulsado (o null sobre el tapete):
-      // la base del toque y su doble toque (SPEC 07)
-      viewPointers.set(event.pointerId, {
-        x: event.clientX,
-        y: event.clientY,
-        startX: event.clientX,
-        startY: event.clientY,
-        slot: findSlotAt(event.clientX, event.clientY),
-        isCanceled: false,
-      });
-      // Rotación de dos dedos sobre la carta seleccionada (SPEC 40).
-      spreadRotationTracker.begin(event.pointerId, event.clientX, event.clientY);
-      if (viewPointers.size === 2) {
-        const [firstPointer, secondPointer] = [...viewPointers.values()];
-        pinch = {
-          distance: Math.hypot(firstPointer.x - secondPointer.x, firstPointer.y - secondPointer.y),
-          zoom: zoom.value,
-        };
-        // Un segundo puntero invalida el toque de todos: un dedo
-        // dentro de un pellizco no es un toque
-        for (const pointer of viewPointers.values()) pointer.isCanceled = true;
-        clearPendingTap();
-      } else if (viewPointers.size > 2) {
-        pinch = null; // un tercer puntero cancela el pellizco
-      }
-    };
-
-    const onPointerMove = (event) => {
-      if (!viewPointers.has(event.pointerId)) return;
-      const previousPointer = viewPointers.get(event.pointerId);
-      const dx = event.clientX - previousPointer.x;
-      const dy = event.clientY - previousPointer.y;
-      previousPointer.x = event.clientX;
-      previousPointer.y = event.clientY;
-      // Giro vs pellizco: mientras el tracker está armado, el zoom y el
-      // pan esperan; si gana el pellizco, `onYield` rebasa su base.
-      spreadRotationTracker.move(event.pointerId, event.clientX, event.clientY);
-      if (spreadRotationTracker.isActive()) return;
-      // Superar la tolerancia de toque (~10 px) convierte el gesto en
-      // arrastre (pan): el puntero deja de contar como toque y el
-      // pendiente se invalida (SPEC 07)
-      if (!previousPointer.isCanceled &&
-          Math.hypot(event.clientX - previousPointer.startX, event.clientY - previousPointer.startY) > 10) {
-        previousPointer.isCanceled = true;
-        clearPendingTap();
-      }
-      // Pellizco de dos punteros: zoom anclado al punto medio
-      if (pinch && viewPointers.size === 2) {
-        const [firstPointer, secondPointer] = [...viewPointers.values()];
-        const distance = Math.hypot(firstPointer.x - secondPointer.x, firstPointer.y - secondPointer.y);
-        const midpoint = { x: (firstPointer.x + secondPointer.x) / 2, y: (firstPointer.y + secondPointer.y) / 2 };
-        zoomTo(pinch.zoom * (distance / pinch.distance), midpoint);
-        return;
-      }
-      // Arrastre de un puntero (ratón o dedo): scroll/pan de la
-      // vista, limitado a los límites del contenido
-      if (viewPointers.size === 1) {
-        setPan({
-          x: pan.value.x + dx,
-          y: pan.value.y + dy,
-        });
-      }
-    };
-
-    const onPointerUp = (event) => {
-      // Fin del giro antes de tocar los toques: un giro no es un tap.
-      spreadRotationTracker.end(event.pointerId);
-      const pointerInfo = viewPointers.get(event.pointerId);
-      viewPointers.delete(event.pointerId);
-      if (viewPointers.size < 2) pinch = null;
-      // Toque válido: soltada sobre un hueco (no sobre el tapete ni
-      // el botón de volver), sin superar la tolerancia y sin haber
-      // habido más punteros (pellizco); el pointercancel no es una
-      // soltada normal
-      if (event.type === 'pointerup' && pointerInfo && !pointerInfo.isCanceled &&
-          viewPointers.size === 0) {
-        if (pointerInfo.slot) registerTap(pointerInfo.slot);
-        else toggleOverlays();
-      }
-    };
-
-    // Al entrar en la pantalla de tiradas se ajusta la vista si hay un
-    // ajuste pendiente (SPEC 08: tirada aplicada o default que no es la
-    // de tres cartas): zoom al mínimo que encaja la tirada completa y
-    // centrada. Sin ajuste pendiente se re-fija el clamp por si la
-    // ventana se redimensionó mientras estuvo oculta (sus límites
-    // cambiaron): la vista recuerda zoom y scroll salvo que hayan
-    // quedado fuera de los límites nuevos
+    // Higiene de pantalla (SPEC 07/32/40/47): un solo watcher cancela lo
+    // efímero que no debe cruzar de pantalla (toques, giros y vista previa),
+    // saca el foco de la pantalla que se oculta y prepara la nueva (ajuste de
+    // la tirada y foco del título de la ayuda). `flush: 'post'` garantiza que
+    // el DOM de la pantalla nueva ya existe cuando se limpia el foco.
     watch(activeScreen, (screen) => {
-      // Al cambiar de pantalla se limpia cualquier toque pendiente
-      // (SPEC 07): un toque que cruza de pantalla no forma doble toque
+      // Un toque que cruza de pantalla no forma doble toque.
       clearPendingTap();
-      // El foco no se queda en un boton de una pantalla que se oculta:
-      // si no, Enter/Espacio se cederian a un boton invisible y los
-      // atajos dejarian de responder (SPEC 32).
+      clearPendingDeckTap();
+      // El giro de dos dedos no se commitea fuera de su pantalla.
+      deckRotationTracker.reset();
+      spreadRotationTracker.reset();
+      clearOrientationPreview();
+      // El foco no se queda en un botón de una pantalla que se oculta: si no,
+      // Enter/Espacio se cederían a un botón invisible y los atajos dejarían
+      // de responder (SPEC 32).
       const focused = document.activeElement;
       if (focused && focused !== document.body) {
         if ((screen !== 'spreads' && focused.closest?.('.spreads-screen')) ||
@@ -1071,30 +735,36 @@ const app = createApp({
       if (activeScreen.value === 'spreads') scheduleFitView();
     }, { flush: 'post' });
 
-    // Salida de la cima al completar un gesto: la carta no regresa
-    // con el puntero, sigue su camino hacia afuera de la pantalla por
-    // la izquierda (va al fondo del mazo) o por arriba (se coloca en la
-    // posición activa de la tirada). Derecha no usa salida: la carta del
-    // fondo entra desde la izquierda (SPEC 26).
-    const isExiting = ref(false);
-    // px, fuera de pantalla: x negativa (izquierda), y negativa (arriba)
-    const exitOffset = ref({ x: 0, y: 0 });
-    // Entrada de la carta del fondo en el gesto derecha: la nueva cima
-    // aparece desde la izquierda y se posa sobre la anterior
-    const isIncoming = ref(false);
-    const incomingOffset = ref({ x: 0, y: 0 });
-    let exitFallbackTimer = null;
-    let incomingFallbackTimer = null;
-    // Giro del mazo (SPEC 26): rotateY de página con el intercambio de
-    // datos en el canto. Efímero y bloqueante mientras dura.
-    const isTurningDeck = ref(false);
-    const turnAngle = ref(0);
-    const stackNoTransition = ref(false);
-    let turnToken = 0;
-    // Carta de la cima que sale de pantalla: mientras sale, la cara de
-    // la saliente renderiza esta carta (la que se estaba viendo) y no
-    // la nueva cima (SPEC 12: el estado usa cartas completas)
-    const outgoingCard = ref(null);
+    // Sesión de animación del mazo (SPEC 26/47): salida, entrada y giro.
+    // Las dependencias son getters perezosos porque `direction` o `cardWidth`
+    // se declaran más abajo; la sesión solo las lee al pintar o al ejecutar
+    // un gesto.
+    const deckAnimation = createDeckAnimation({
+      get deck() { return deck; },
+      get topCard() { return topCard; },
+      get nextCard() { return nextCard; },
+      get lastPlacedCard() { return lastPlacedCard; },
+      get isDragging() { return isDragging; },
+      get isShuffling() { return isShuffling; },
+      get pointerX() { return pointerX; },
+      get pointerY() { return pointerY; },
+      get direction() { return direction; },
+      get cardWidth() { return cardWidth; },
+      get cardHeight() { return cardHeight; },
+      get gestureCommand() { return gestureCommand; },
+      get turnDeckOver() { return turnDeckOver; },
+      timers,
+      cardRef,
+      viewportWidth: () => window.innerWidth,
+    });
+
+    const {
+      noTransition, isExiting, isIncoming, isTurningDeck, stackNoTransition,
+      outgoingCard, viewportHeight, flipAngle, slideX, slideY, underCard,
+      previewingIncoming, incomingPreviewX, incomingClipped, previewingReturn,
+      incomingReturnY, stackTransform, startExit, startIncoming,
+      turn: turnDeck, onTransitionEnd, reset: resetAnimation,
+    } = deckAnimation;
 
     // Carta cuya descripción inferior debe mostrarse, o null (SPEC 17).
     // En tiradas exige carta boca arriba; en el mazo usa el faceUp de la
@@ -1185,11 +855,6 @@ const app = createApp({
       next: positionDescriptions.next,
     }));
 
-    // Carta que asoma debajo de la cima visible: durante la salida es la
-    // nueva cima (la visible es la saliente deslizándose); en reposo y
-    // durante el arrastre, la siguiente del mazo
-    const underCard = computed(() => (isExiting.value ? topCard.value : nextCard.value));
-
     // URLs montadas (SPEC 43): paridad exacta con lo que la plantilla
     // pinta, incluido lo montado pero oculto —la siguiente del mazo, las
     // vistas previas de SPEC 26 y la tirada, que sigue montada con
@@ -1233,10 +898,6 @@ const app = createApp({
     };
     window.addEventListener('online', retryFailedImages);
 
-    // Desactiva la transición un instante para recolocar la cima en el
-    // centro sin que se la vea regresar (ya está fuera de pantalla)
-    const noTransition = ref(false);
-
     // Ruta de reinicio explícita del administrador (SPEC 15) y del
     // arranque de tiradas (SPEC 08/13): fija el mazo activo, repone el
     // mazo desde su definición, deja la tirada vacía, reinicia puntero,
@@ -1244,56 +905,27 @@ const app = createApp({
     // ajuste de la vista al volver a tiradas. No aplica la guardia de
     // partida del arranque: el administrador la usa solo tras una acción
     // válida (confirmada si hay cartas).
-    const restartGame = (deckId, spreadId) => {
+    // Reinicio de la lectura (SPEC 26/47): cancela temporizadores y toques,
+    // vacía giros, barajado y animaciones, y repone mazo y tirada. Las
+    // animaciones y el barajado se limpian con el `reset()` de su sesión.
+    const resetReading = (deckId, definition) => {
       currentDeckId.value = deckId;
-      const definition = getSpreadDefinition(spreadId);
-      clearPendingTap();
-      clearPendingDeckTap();
-      deckRotationTracker.reset(); // sin giros ni vistas previas de la partida anterior
-      spreadRotationTracker.reset();
-      clearOrientationPreview();
-      orientationPulse.value = null;
-      queuedIntent = null; // la partida anterior no deja comandos pendientes
-      deckTapPointer = null;
-      viewPointers.clear();
-      pinch = null;
-      clearTimeout(armTimer);
-      stopShuffleTick();
-      keyboardShuffleHeld = false;
-      clearShuffleLeave();
-      shufflePhase.value = 'idle';
-      selectedPosition.value = null; // la nueva tirada tiene nuevas
-      // posiciones: la selección anterior queda sin efecto
-      placementHistory.length = 0; // el historial pertenece a la tirada anterior
+      timers.stopAll();
+      clearPendingTap(); clearPendingDeckTap();
+      deckRotationTracker.reset(); spreadRotationTracker.reset();
+      clearOrientationPreview(); orientationPulse.value = null;
+      resetShuffle(); resetAnimation();
+      queuedIntent = null;
+      deckTapPointer = null; resetView();
+      selectedPosition.value = null;
+      placementHistory.length = 0;
+      pointerX.value = 0; pointerY.value = 0; dragSource.value = null; isDragging.value = false;
       deck.value = buildDeck(currentDeck.value);
-      pointerX.value = 0;
-      pointerY.value = 0;
-      dragSource.value = null;
-      isDragging.value = false;
       spread.value = copySpread(definition);
-      shouldFitView.value = true; // la vista se ajusta a la tirada nueva
-      // La cima sale de pantalla solo si había una animación en curso;
-      // se recoloca sin transición antes de mostrar la tirada nueva
-      noTransition.value = true;
-      clearTimeout(exitFallbackTimer);
-      clearTimeout(incomingFallbackTimer);
-      exitFallbackTimer = null;
-      incomingFallbackTimer = null;
-      isExiting.value = false;
-      isIncoming.value = false;
-      incomingOffset.value = { x: 0, y: 0 };
-      incomingFromLeft.value = false;
-      turnToken++;
-      isTurningDeck.value = false;
-      turnAngle.value = 0;
-      stackNoTransition.value = false;
-      exitOffset.value = { x: 0, y: 0 };
-      outgoingCard.value = null;
-      nextTick(() => {
-        if (cardRef.value) void cardRef.value.offsetHeight;
-        noTransition.value = false;
-      });
     };
+
+    const restartGame = (deckId, spreadId) =>
+      resetReading(deckId, getSpreadDefinition(spreadId));
 
     // Cambio de tirada conservando el mazo activo (arranque y uso
     // interno); el administrador usa restartGame con mazo y tirada.
@@ -1519,92 +1151,45 @@ const app = createApp({
     // Id pedido por ?deck=<id> (gancho de desarrollo, SPEC 12): null si
     // falta o si no cumple el patrón (con aviso). El arranque decide la
     // preferencia persistida o el default; la URL no se persiste.
-    const getRequestedDeckId = () => {
-      const requestedId = new URLSearchParams(window.location.search).get('deck');
-      if (!requestedId) return null;
-      if (!DECK_ID_PATTERN.test(requestedId)) {
-        console.warn(`?deck="${requestedId}" no es un id válido; se ignora.`);
+    // Id pedido por la URL (ganchos de desarrollo, SPEC 12/13): null si falta
+    // o no cumple el patrón (con aviso). El arranque decide la preferencia
+    // persistida o el default; la URL no se persiste.
+    const getRequestedId = (param, pattern) => {
+      const value = new URLSearchParams(window.location.search).get(param);
+      if (!value) return null;
+      if (!pattern.test(value)) {
+        console.warn(`?${param}="${value}" no es un id válido; se ignora.`);
         return null;
       }
-      return requestedId;
+      return value;
     };
 
-    // Id pedido por ?spread=<id> (gancho de desarrollo, SPEC 13): null si
-    // falta o si no cumple el patrón (con aviso). El arranque decide la
-    // preferencia persistida o el default; la URL no se persiste.
-    const getRequestedSpreadId = () => {
-      const requestedId = new URLSearchParams(window.location.search).get('spread');
-      if (!requestedId) return null;
-      if (!SPREAD_ID_PATTERN.test(requestedId)) {
-        console.warn(`?spread="${requestedId}" no es un id válido; se ignora.`);
-        return null;
-      }
-      return requestedId;
-    };
-
-    // Cadena de ids sin huecos ni duplicados, en orden de preferencia.
-    const uniqueIds = (ids) => [...new Set(ids.filter((id) => typeof id === 'string' && id))];
-
-    // Activa un mazo registrado o lo carga y registra. Devuelve true si
-    // quedó activo y false si la guardia de partida lo impidió; un error
-    // de carga se propaga para probar el siguiente id.
-    const activateOrLoadDeck = async (id) => {
-      const registeredDeck = availableDecks.value.find((candidateDeck) => candidateDeck.id === id);
-      if (registeredDeck) return activateDeck(registeredDeck);
-      const loadedDeck = await loadDeck(id);
-      return activateDeck(loadedDeck);
-    };
-
-    // Igual que el mazo, para una tirada registrada o externa.
-    const activateOrLoadSpread = async (id) => {
-      const registeredSpread = availableSpreads.value.find((candidateSpread) => candidateSpread.id === id);
-      if (registeredSpread) return activateSpread(registeredSpread);
-      const loadedSpread = await loadSpread(id);
-      return activateSpread(loadedSpread);
-    };
-
-    // Arranque del mazo (SPEC 12/15/18): prueba, en orden, el id de la
-    // URL, el mazo activo persistido, el default y el onboarding. Un id
-    // registrado se activa sin fetch; uno externo se carga, se valida y
-    // se registra. Si la guardia impide activar (la partida ya se
-    // manipuló), se detiene la cadena; si la carga falla, se prueba el
-    // siguiente id.
+    // Arranque del mazo (SPEC 12/15/18): el id de la URL, el activo
+    // persistido, el default y el onboarding. La cadena y el registro los
+    // resuelve el cargador; aquí solo se eligen los candidatos.
     const bootDeck = async () => {
-      const deckIds = uniqueIds([
-        getRequestedDeckId(),
+      await deckResources.boot([
+        getRequestedId('deck', DECK_ID_PATTERN),
         initialSettings.activeDeckId,
         DEFAULT_DECK_ID,
         ONBOARDING_DECK_ID,
-      ]);
-      for (const id of deckIds) {
-        try {
-          if (await activateOrLoadDeck(id)) return;
-          return;
-        } catch (err) {
-          console.warn(`No se pudo cargar el mazo "${id}"; se prueba el siguiente.`, err);
-        }
-      }
-      console.warn(`No se pudo activar ningún mazo de respaldo; se mantiene "${currentDeckId.value}".`);
+      ], activateDeck, {
+        onExhausted: () => console.warn(
+          `No se pudo activar ningún mazo de respaldo; se mantiene "${currentDeckId.value}".`),
+      });
     };
 
-    // Arranque de la tirada (SPEC 13/15/18/20): misma cadena que el mazo,
-    // con la tirada por defecto y el onboarding como respaldos.
+    // Arranque de la tirada (SPEC 13/15/18/20): misma cadena que el mazo.
     const bootSpread = async () => {
-      const spreadIds = uniqueIds([
-        getRequestedSpreadId(),
+      await spreadResources.boot([
+        getRequestedId('spread', SPREAD_ID_PATTERN),
         initialSettings.activeSpreadId,
         DEFAULT_SPREAD_ID,
         ONBOARDING_SPREAD_ID,
-      ]);
-      for (const id of spreadIds) {
-        try {
-          if (await activateOrLoadSpread(id)) return;
-          return;
-        } catch (err) {
-          console.warn(`No se pudo cargar la tirada "${id}"; se prueba la siguiente.`, err);
-        }
-      }
-      console.warn(`No se pudo activar ninguna tirada de respaldo; se mantiene "${spread.value.id}".`);
+      ], activateSpread, {
+        onExhausted: () => console.warn(
+          `No se pudo activar ninguna tirada de respaldo; se mantiene "${spread.value.id}".`),
+      });
     };
 
     // El administrador lista los mazos registrados. Si el activo no es el
@@ -1613,35 +1198,16 @@ const app = createApp({
     const preloadDefaultDeck = async () => {
       if (window.location.protocol === 'file:') return;
       if (currentDeckId.value === DEFAULT_DECK_ID) return;
-      if (availableDecks.value.some((candidateDeck) => candidateDeck.id === DEFAULT_DECK_ID)) return;
-      try {
-        await loadDeck(DEFAULT_DECK_ID);
-      } catch (err) {
-        console.warn(`No se pudo registrar el mazo por defecto "${DEFAULT_DECK_ID}".`, err);
-      }
+      await deckResources.preload([DEFAULT_DECK_ID]);
     };
 
-    // Registra los recursos externos conocidos para que el administrador
-    // los ofrezca como opciones, sin activarlos. No hay descubrimiento:
-    // las listas son explícitas y solo se cargan por HTTP.
+    // Registra los recursos externos conocidos para que el administrador los
+    // ofrezca como opciones, sin activarlos. No hay descubrimiento: las listas
+    // son explícitas y solo se cargan por HTTP.
     const preloadAdminResources = async () => {
       if (window.location.protocol === 'file:') return;
-      for (const id of PRELOAD_DECK_IDS) {
-        if (availableDecks.value.some((candidateDeck) => candidateDeck.id === id)) continue;
-        try {
-          await loadDeck(id);
-        } catch (err) {
-          console.warn(`No se pudo registrar el mazo "${id}" para el administrador.`, err);
-        }
-      }
-      for (const id of PRELOAD_SPREAD_IDS) {
-        if (availableSpreads.value.some((candidateSpread) => candidateSpread.id === id)) continue;
-        try {
-          await loadSpread(id);
-        } catch (err) {
-          console.warn(`No se pudo registrar la tirada "${id}" para el administrador.`, err);
-        }
-      }
+      await deckResources.preload(PRELOAD_DECK_IDS);
+      await spreadResources.preload(PRELOAD_SPREAD_IDS);
     };
 
     // Arranque secuenciado (SPEC 15): primero el mazo, después la tirada.
@@ -1654,133 +1220,6 @@ const app = createApp({
       await preloadDefaultDeck();
       await preloadAdminResources();
     });
-
-    // Grados de rotación Y de la carta. 0 = dorso; 180 = cara. La
-    // orientación es la de la propia carta (SPEC 26): la cima en reposo y
-    // la saliente mientras sale. El gesto abajo ya no interpola aquí.
-    const flipAngle = computed(() => {
-      // La saliente conserva la orientación que tenía al iniciar la salida
-      if (isExiting.value) return outgoingCard.value?.faceUp ? 180 : 0;
-      return topCard.value?.faceUp ? 180 : 0;
-    });
-
-    // Deslizamiento de la carta: izquierda acompaña al puntero y sale;
-    // derecha no mueve la cima (la carta del fondo entra después desde la
-    // izquierda); arriba acompaña en Y; abajo mueve el stack entero.
-    const slideX = computed(() => {
-      if (isIncoming.value) return incomingOffset.value.x;
-      if (isExiting.value) return exitOffset.value.x;
-      const gesture = direction.value;
-      return (gesture && gesture.kind === 'cardinal' && gesture.side === 'left')
-        ? pointerX.value : 0;
-    });
-    const slideY = computed(() => {
-      if (isIncoming.value) return incomingOffset.value.y;
-      if (isExiting.value) return exitOffset.value.y;
-      const gesture = direction.value;
-      return (gesture && gesture.kind === 'cardinal' && gesture.side === 'top')
-        ? pointerY.value : 0;
-    });
-
-    // Vista previa de la carta del fondo (SPEC 26): mientras se arrastra a
-    // la derecha, la entrante asoma desde detrás del canto izquierdo y
-    // sigue al puntero 1:1, igual que la cima hace en el gesto izquierda.
-    // Es solo presentación: el mazo no se toca hasta soltar.
-    const INCOMING_GAP = 8; // px para que quede oculta también su sombra
-    const rightGesture = computed(() => {
-      const gesture = direction.value;
-      return !!(gesture && gesture.kind === 'cardinal' && gesture.side === 'right');
-    });
-    // Con una sola carta, traer el fondo no cambia nada: sin vista previa
-    const previewingIncoming = computed(() =>
-      isDragging.value && rightGesture.value && deck.value.length > 1);
-    // Posición oculta: la carta queda entera fuera de la ventana recortada
-    const incomingPreviewHiddenX = computed(() =>
-      -((cardWidth.value || window.innerWidth) + INCOMING_GAP));
-    // 0 = centrada; negativa = asomando desde la izquierda
-    const incomingPreviewX = computed(() => {
-      if (!previewingIncoming.value) return incomingPreviewHiddenX.value;
-      return Math.min(0, pointerX.value - cardWidth.value - INCOMING_GAP);
-    });
-    // Durante la entrada desde la izquierda la cima se recorta en la pila
-    // para que el relevo con la vista previa no muestre la parte oculta
-    const incomingFromLeft = ref(false);
-    const incomingClipped = computed(() => isIncoming.value && incomingFromLeft.value);
-
-    // Vista previa de la carta devuelta (SPEC 26): espejo del gesto
-    // derecha. La carta llega de la tirada, así que baja desde el borde
-    // superior de la pantalla (sin recorte de pila) mientras el mazo
-    // desciende para recibirla. Es solo presentación: el mazo y la tirada
-    // no se tocan hasta soltar.
-    const RETURN_GAP = 40; // px para que quede oculta también su sombra
-    const viewportHeight = ref(window.innerHeight);
-    const downGesture = computed(() => {
-      const gesture = direction.value;
-      return !!(gesture && gesture.kind === 'cardinal' && gesture.side === 'bottom');
-    });
-    // Sin cartas colocadas no hay nada que devolver: sin vista previa
-    const previewingReturn = computed(() =>
-      isDragging.value && downGesture.value && !!lastPlacedCard.value);
-    // La pila queda centrada en la pantalla: separación entre el borde
-    // superior de la ventana y el de la pila.
-    const stackTopY = computed(() =>
-      Math.max(0, (viewportHeight.value - (cardHeight.value || 0)) / 2));
-    const incomingReturnHiddenY = computed(() =>
-      -((cardHeight.value || viewportHeight.value) + stackTopY.value + RETURN_GAP));
-    // 0 = centrada; negativa = bajando desde arriba
-    const incomingReturnY = computed(() => {
-      if (!previewingReturn.value) return incomingReturnHiddenY.value;
-      return Math.min(0, pointerY.value - cardHeight.value - stackTopY.value - RETURN_GAP);
-    });
-
-    // Cierre de la salida y de la entrada. Además del transitionend, un
-    // temporizador de respaldo evita que la app quede bloqueada si el
-    // navegador no dispara la transición (pestaña en segundo plano, etc.).
-    const finishExit = () => {
-      clearTimeout(exitFallbackTimer);
-      exitFallbackTimer = null;
-      if (!isExiting.value) return;
-      noTransition.value = true;
-      isExiting.value = false; // deslizamiento vuelve a 0: recolocada al centro
-      nextTick(() => {
-        // Fuerza el recálculo de estilos con la transición desactivada
-        // para que el regreso al centro no se anime, y luego reactívala
-        if (cardRef.value) void cardRef.value.offsetHeight;
-        noTransition.value = false;
-      });
-    };
-    const startExit = (offset) => {
-      clearTimeout(exitFallbackTimer);
-      isExiting.value = true;
-      exitOffset.value = offset;
-      exitFallbackTimer = setTimeout(finishExit, 650);
-    };
-    const finishIncoming = () => {
-      clearTimeout(incomingFallbackTimer);
-      incomingFallbackTimer = null;
-      if (!isIncoming.value) return;
-      isIncoming.value = false;
-      incomingOffset.value = { x: 0, y: 0 };
-      incomingFromLeft.value = false;
-    };
-    const startIncoming = (offset, { fromLeft = false } = {}) => {
-      clearTimeout(incomingFallbackTimer);
-      isIncoming.value = true;
-      incomingFromLeft.value = fromLeft;
-      noTransition.value = true;
-      incomingOffset.value = offset;
-      nextTick(() => {
-        if (cardRef.value) void cardRef.value.offsetHeight;
-        // Dejar pintar la posición fuera de pantalla antes de activar la
-        // transición: si se cambia en el mismo frame, la carta aparece en
-        // el centro sin animarse.
-        setTimeout(() => {
-          noTransition.value = false;
-          incomingOffset.value = { x: 0, y: 0 };
-        }, 20);
-      });
-      incomingFallbackTimer = setTimeout(finishIncoming, 700);
-    };
 
     // Acciones de carta del mazo (SPEC 31): el gesto resuelve la direccion
     // y estas funciones ejecutan la accion, de modo que el teclado pueda
@@ -1865,70 +1304,6 @@ const app = createApp({
     };
 
     // Barajado (SPEC 39): fases compartidas por el puntero y la tecla B.
-    // Carga de 2 s (crecimiento y separación, sin giro); al cumplirse,
-    // permutación real y tick de 1 s mientras el gesto siga activo. La
-    // salida de 300 ms la dispara quien lo detiene. Ambos caminos
-    // comparten `shuffleNow`, así que respetan las cartas boca arriba.
-    // Los timers los cancelan `restartGame`, `resize` y `blur` para no
-    // cerrar una partida nueva.
-    const beginShuffleGesture = () => {
-      clearTimeout(armTimer);
-      armTimer = null;
-      clearShuffleLeave();
-      stopShuffleTick();
-      shufflePhase.value = 'charging'; // el anillo aparece y crece
-      armTimer = setTimeout(() => {
-        armTimer = null;
-        // Un toque largo deja de ser un toque: que no alterne los
-        // overlays al soltar (SPEC 39)
-        if (deckTapPointer) deckTapPointer.isCanceled = true;
-        clearPendingDeckTap();
-        // El barajado real ocurre en este mismo tick, antes de que el
-        // navegador pinte el primer giro (SPEC 39)
-        shuffleNow();
-        shufflePhase.value = 'shuffling';
-        startShuffleTick();
-      }, SHUFFLE_CHARGE_MS);
-    };
-
-    // Cierre del gesto: sin arrastre no habrá `end`; con arrastre,
-    // `shuffling` se conserva hasta que `end` lea `direction` (SPEC 39,
-    // orden crítico).
-    const stopShuffleGesture = () => {
-      clearTimeout(armTimer);
-      armTimer = null;
-      stopShuffleTick();
-      if (isDragging.value) return;
-      if (shufflePhase.value === 'shuffling') exitShuffling();
-      else shufflePhase.value = 'idle';
-    };
-
-    // La tecla B emula al puntero mientras se mantiene pulsada. La bandera
-    // evita que un keyup suelto corte un barajado iniciado con el puntero.
-    const startKeyboardShuffle = () => {
-      if (deck.value.length === 0) return;
-      keyboardShuffleHeld = true;
-      beginShuffleGesture();
-    };
-    const stopKeyboardShuffle = () => {
-      keyboardShuffleHeld = false;
-      stopShuffleGesture();
-    };
-
-    // Cuando la cima termina de salir de pantalla, se recoloca en el
-    // centro sin transición (es invisible: está fuera de pantalla) para
-    // quedar al servicio de la nueva cima. Cuando termina de entrar la
-    // carta del fondo o la devuelta, se limpia el estado de entrada.
-    const onTransitionEnd = (event) => {
-      if (event.propertyName !== 'transform') return;
-      if (isIncoming.value) {
-        finishIncoming();
-        return;
-      }
-      if (!isExiting.value) return;
-      finishExit();
-    };
-
     // Tamaño real de la carta y umbrales de los gestos: horizontal
     // 25% del ancho, vertical 25% del alto
     const cardWidth = ref(0);
@@ -2036,18 +1411,17 @@ const app = createApp({
     const FLASH_MS = 180;
     const flashCorner = ref(null);
     const flashSide = ref(null);
-    let flashTimer = null;
     const activeCorner = computed(() => litCorner.value ?? flashCorner.value);
     const activeSide = computed(() => litSide.value ?? flashSide.value);
     const flashZone = (zone, tone) => {
       if (!zone) return;
-      clearTimeout(flashTimer);
+      timers.stop('flash-zone');
       flashCorner.value = zone.kind === 'corner' ? { zone: zone.zone, tone } : null;
       flashSide.value = zone.kind === 'side' ? { zone: zone.zone, tone } : null;
-      flashTimer = setTimeout(() => {
+      timers.after('flash-zone', FLASH_MS, () => {
         flashCorner.value = null;
         flashSide.value = null;
-      }, FLASH_MS);
+      });
     };
 
     // Clase de una zona iluminada (SPEC 35): `lit` y el tono del comando.
@@ -2063,11 +1437,9 @@ const app = createApp({
     // tiene zonas (SPEC 34): en la tirada, `E` enciende «⚙ Admin» antes de
     // que el administrador termine de entrar.
     const buttonFlash = ref(null);
-    let buttonTimer = null;
     const flashButton = (id) => {
       buttonFlash.value = id;
-      clearTimeout(buttonTimer);
-      buttonTimer = setTimeout(() => { buttonFlash.value = null; }, FLASH_MS);
+      timers.after('flash-button', FLASH_MS, () => { buttonFlash.value = null; });
     };
     // Clases del botón «?» (SPEC 35/41/42): al destellar toma el tono del
     // comando que lo enciende; el color no se escribe en la plantilla.
@@ -2082,76 +1454,17 @@ const app = createApp({
       else if (activeScreen.value === 'spreads' && COMMAND_CATALOG[id]?.button) flashButton(id);
     };
 
-    // Transform del stack (SPEC 26/34): la esquina del comando de volteo
-    // desplaza el mazo con el puntero sin voltear ni descubrir la
-    // siguiente; durante el giro rota en Y alrededor del canto.
-    const stackTransform = computed(() => {
-      if (isTurningDeck.value) return `rotateY(${turnAngle.value}deg)`;
-      const gesture = direction.value;
-      if (gesture && gestureCommand(gesture) === 'turnDeck') {
-        return `translate(${pointerX.value * 0.25}px, ${pointerY.value * 0.25}px)`;
-      }
-      if (gesture && gesture.kind === 'cardinal' && gesture.side === 'bottom') {
-        return `translate(0, ${pointerY.value * 0.25}px)`;
-      }
-      return 'translate(0, 0)';
-    });
-
-    // Giro del mazo (SPEC 26): gira hasta el canto, intercambia los datos
-    // en ese punto y vuelve desde el canto opuesto. Las cartas no quedan
-    // de cabeza porque el giro es alrededor del eje vertical.
-    const turnDeck = () => {
-      if (isTurningDeck.value || isExiting.value || isIncoming.value || isShuffling.value) return;
-      const token = ++turnToken;
-      isTurningDeck.value = true;
-      stackNoTransition.value = false;
-      turnAngle.value = 90;
-      setTimeout(() => {
-        if (token !== turnToken) return;
-        // El intercambio (orden y caras) ocurre en el canto, de perfil:
-        // la cima también se recoloca sin transición (isTurningDeck la
-        // desactiva) para que no quede un segundo volteo visible cuando
-        // la pila vuelve de frente. `.next-card` no tiene transición.
-        turnDeckOver();
-        stackNoTransition.value = true;
-        turnAngle.value = -90;
-        setTimeout(() => {
-          if (token !== turnToken) return;
-          stackNoTransition.value = false;
-          turnAngle.value = 0;
-          setTimeout(() => {
-            if (token !== turnToken) return;
-            isTurningDeck.value = false;
-            turnAngle.value = 0;
-          }, 200);
-        }, 20);
-      }, 200);
-    };
-
-    // Visibilidad de la franja (SPEC 25): arranca oculta y se revela con
-    // el tap del puntero; la preferencia y el modo enfoque siguen mandando.
-    const showSpreadStripVisible = computed(() =>
-      showSpreadStrip.value &&
-      !overlaysHidden.value &&
-      spreadStripRevealed.value
-    );
-
     // Doble toque en la pantalla del mazo (SPEC 14): dos toques breves
     // sobre el mismo objetivo. El primero queda pendiente ~300 ms y el
     // segundo dispara la acción; un toque simple no hace nada. Estado
     // auxiliar, no persistente.
-    const pendingDeckTap = ref(null); // 'pointer' | 'card' | 'strip' | null
-    let deckTapTimer = null;
     // Toque en curso (interno, no reactivo): punto de partida y si dejó
     // de ser un toque por arrastre o multitáctil
     let deckTapPointer = null; // { id, x, y, isCanceled }
 
-    // Limpia el toque pendiente y su ventana (idempotente)
-    const clearPendingDeckTap = () => {
-      clearTimeout(deckTapTimer);
-      deckTapTimer = null;
-      pendingDeckTap.value = null;
-    };
+    // Limpia el toque pendiente y su ventana (idempotente). El detector se
+    // construye más abajo, cuando existe `applyDeckDoubleTap`.
+    const clearPendingDeckTap = () => deckTaps.cancel();
 
     // Objetivo del toque por coordenadas: la franja (prioridad, está sobre
     // la carta) o la cima, incluido el puntero que la cubre
@@ -2179,45 +1492,33 @@ const app = createApp({
       flipTopCard();
     };
 
-    // Registra un toque válido: sobre el mismo objetivo que el pendiente
-    // dispara la acción; sobre otro (o sin pendiente) abre la ventana
+    // Detector de toques del mazo (SPEC 14/47): un simple en el puntero
+    // alterna los overlays (SPEC 23/30) y un simple en la cima o en la
+    // franja no hace nada; el doble en el puntero voltea la cima y en la
+    // franja abre la tirada.
+    const deckTaps = createTapDetector({
+      timers,
+      key: 'deck-tap',
+      onSingle: (target) => {
+        if (target === 'pointer') toggleOverlays();
+      },
+      onDouble: (target) => {
+        applyDeckDoubleTap(target === 'pointer' ? 'card' : target);
+      },
+    });
+
+    // Registra un toque válido: el detector decide simple o doble. Un toque
+    // en el puntero no se arma mientras el mazo anima.
     const registerDeckTap = (target) => {
       if (!target) {
         clearPendingDeckTap();
         return;
       }
-      // Toque simple en el puntero: alterna los overlays con el mismo
-      // comando que el fondo de la tirada (SPEC 23/30). Se espera la
-      // ventana de doble toque para no romper el volteo de la carta: un
-      // doble toque sobre el puntero sigue volteando; un toque simple
-      // alterna tras ~300 ms.
-      if (target === 'pointer') {
-        if (isExiting.value || isIncoming.value || isTurningDeck.value || isShuffling.value) return;
-        if (pendingDeckTap.value === 'pointer') {
-          clearPendingDeckTap();
-          applyDeckDoubleTap('card');
-          return;
-        }
-        pendingDeckTap.value = 'pointer';
-        clearTimeout(deckTapTimer);
-        deckTapTimer = setTimeout(() => {
-          pendingDeckTap.value = null;
-          deckTapTimer = null;
-          toggleOverlays();
-        }, 300);
+      if (target === 'pointer' &&
+          (isExiting.value || isIncoming.value || isTurningDeck.value || isShuffling.value)) {
         return;
       }
-      if (pendingDeckTap.value === target) {
-        clearPendingDeckTap();
-        applyDeckDoubleTap(target);
-        return;
-      }
-      pendingDeckTap.value = target;
-      clearTimeout(deckTapTimer);
-      deckTapTimer = setTimeout(() => {
-        pendingDeckTap.value = null;
-        deckTapTimer = null;
-      }, 300);
+      deckTaps.register(target);
     };
 
     const onDeckPointerDown = (event) => {
@@ -2229,8 +1530,7 @@ const app = createApp({
       deckRotationTracker.begin(event.pointerId, event.clientX, event.clientY);
       if (deckRotationTracker.pointerCount() > 1) {
         // Dos dedos cancelan la carga del barajado: el gesto es un giro.
-        clearTimeout(armTimer);
-        armTimer = null;
+        timers.stop('shuffle-charge');
         if (shufflePhase.value === 'charging') shufflePhase.value = 'idle';
       }
       // Un segundo puntero invalida el toque en curso (multitáctil)
@@ -2273,15 +1573,6 @@ const app = createApp({
       deckTapPointer = null;
       clearPendingDeckTap();
     };
-
-    // Cambiar de pantalla descarta el doble toque a medias y cualquier
-    // giro en curso (SPEC 40): sin commit fuera de su pantalla.
-    watch(activeScreen, () => {
-      clearPendingDeckTap();
-      deckRotationTracker.reset();
-      spreadRotationTracker.reset();
-      clearOrientationPreview();
-    });
 
     // --- Entrada de teclado (SPEC 31) ---
 
@@ -2512,8 +1803,7 @@ const app = createApp({
         pointerX.value = 0;
         pointerY.value = 0;
         clearPendingDeckTap();
-        clearTimeout(armTimer);
-        armTimer = null;
+        timers.stop('shuffle-charge');
         if (shufflePhase.value === 'charging') shufflePhase.value = 'idle';
       },
       onPreview: (delta) => {
@@ -2555,7 +1845,7 @@ const app = createApp({
       onLock: (position) => {
         spreadRotationBase = orientationAngleOf(position.card);
         spreadRotationTarget = position;
-        pinch = null; // bajo un giro bloqueado el zoom no sigue
+        cancelPinch(); // bajo un giro bloqueado el zoom no sigue
         clearPendingTap();
       },
       onPreview: (delta) => {
@@ -2565,15 +1855,8 @@ const app = createApp({
           angle: spreadRotationBase + delta,
         });
       },
-      onYield: () => {
-        // El pellizco retoma desde la distancia actual, sin saltar.
-        const [first, second] = [...viewPointers.values()];
-        if (!first || !second) return;
-        pinch = {
-          distance: Math.max(1, Math.hypot(second.x - first.x, second.y - first.y)),
-          zoom: zoom.value,
-        };
-      },
+      // El pellizco retoma desde la distancia actual, sin saltar.
+      onYield: () => rebasePinch(),
       onFinish: ({ committed, delta, target }) => {
         // Si la selección cambió a mitad del gesto, no se invierte otra carta.
         const isSameTarget = !!target && selectedPosition.value === target;
@@ -2683,7 +1966,7 @@ const app = createApp({
     const onKeyUp = (event) => {
       if (event.repeat || event.code !== 'KeyB') return;
       if (queuedIntent && queuedIntent.id === 'shuffleDeck') queuedIntent = null;
-      if (keyboardShuffleHeld) stopKeyboardShuffle();
+      if (isKeyboardShuffleHeld()) stopKeyboardShuffle();
     };
 
     onMounted(() => {
@@ -2704,12 +1987,7 @@ const app = createApp({
         setPan(pan.value);
         // Un gesto de barajado en curso no sobrevive a un cambio de
         // tamaño: se limpian timers y se vuelve a reposo (SPEC 39)
-        clearTimeout(armTimer);
-        armTimer = null;
-        stopShuffleTick();
-        keyboardShuffleHeld = false;
-        clearShuffleLeave();
-        shufflePhase.value = 'idle';
+        resetShuffle();
       };
       window.addEventListener('resize', onResize);
       window.addEventListener('keydown', onKeyDown);
@@ -2719,12 +1997,7 @@ const app = createApp({
       // activo, se detiene el tick y se cierra el estado. El barajado ya
       // aplicado se conserva: no hay reversión.
       const onWindowBlur = () => {
-        clearTimeout(armTimer);
-        armTimer = null;
-        stopShuffleTick();
-        keyboardShuffleHeld = false;
-        if (shufflePhase.value === 'shuffling') exitShuffling();
-        else shufflePhase.value = 'idle';
+        stopShuffleGesture(true);
         // Un arrastre interrumpido no debe dejar el puntero desplazado
         isDragging.value = false;
         dragSource.value = null;
@@ -2770,7 +2043,7 @@ const app = createApp({
           if (deckRotationTracker.pointerCount() > 1) return;
           // El puntero toma el control: un keyup de B pendiente ya no debe
           // cerrar este gesto.
-          keyboardShuffleHeld = false;
+          clearKeyboardShuffleHold();
           beginShuffleGesture();
         })
         .on('up cancel', () => {
@@ -2808,9 +2081,7 @@ const app = createApp({
             // arranca solo (SPEC 39).
             if (shufflePhase.value === 'charging' &&
                 (Math.abs(pointerX.value) > 10 || Math.abs(pointerY.value) > 10)) {
-              clearTimeout(armTimer);
-              armTimer = null;
-              shufflePhase.value = 'idle'; // el anillo se apaga y encoge
+              cancelShuffleCharge(); // el anillo se apaga y encoge
             }
           },
           end(event) {
@@ -2830,9 +2101,7 @@ const app = createApp({
             // en `shuffling` y en cada tick de 1 s; soltar solo cierra el
             // gesto, no vuelve a barajar. El `up`/`cancel` de interact ya
             // detuvo el tick; se repite aquí (idempotente).
-            clearTimeout(armTimer);
-            armTimer = null;
-            stopShuffleTick();
+            haltShuffle();
 
             // Dirección resuelta al soltar, ANTES de apagar el modo
             // barajado: mientras barajando, direction es null y no se
