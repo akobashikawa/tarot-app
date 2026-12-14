@@ -20,6 +20,7 @@ import { createTimers } from './core/timers.js';
 import { createTapDetector } from './core/tap-detector.js';
 import { createDeckAnimation } from './ui/deck-animation.js';
 import { createShuffleSession } from './ui/shuffle-session.js';
+import { createOverlaysSession } from './ui/overlays-session.js';
 import { COMMAND_CATALOG, createCommandTables } from './core/command-catalog.js';
 import { createDescriptionCycler } from './ui/description-cycler.js';
 import { DescriptionPanel } from './ui/description-panel.js';
@@ -276,47 +277,24 @@ const app = createApp({
       reset: resetShuffle,
     } = shuffleSession;
 
-    // Modo enfoque (SPEC 23): oculta de golpe la franja de tirada y las
-    // descripciones sin tocar las preferencias. Efímero, no se persiste.
-    const overlaysHidden = ref(false);
-    const overlayStatus = ref('');
+    // Sesión de overlays (SPEC 23/25/30/47): enfoque, pestillo de revelado y
+    // aviso de estado.
+    const overlaysSession = createOverlaysSession({
+      get activeScreen() { return activeScreen; },
+      showSpreadStrip,
+    });
 
-    // Pestillo de revelado (SPEC 25/30): arranca en false para que la
-    // franja y, en el mazo, la descripción de la cima empiecen ocultas.
-    // Solo pasa a true, nunca vuelve a false durante la sesión: el ocultar
-    // lo lleva overlaysHidden. Efímero: no se persiste y se reinicia al
-    // recargar.
-    const spreadStripRevealed = ref(false);
+    const {
+      overlaysHidden,
+      overlayStatus,
+      spreadStripRevealed,
+      overlaysAreHidden,
+      spreadStripVisible: showSpreadStripVisible,
+      toggle: toggleOverlays,
+      show: showOverlays,
+      hide: hideOverlays,
+    } = overlaysSession;
 
-    // Alternancia global de overlays (SPEC 23/25/30): si no hay nada
-    // visible (modo enfoque activo o franja aún sin revelar en el mazo),
-    // muestra lo que sea posible; si hay algo visible, lo oculta. En el
-    // mazo, mostrar activa también el revelado de la franja y la
-    // descripción. Es el único comando de overlays: lo llaman el tap del
-    // puntero y el tap en el fondo de la tirada.
-    const overlaysAreHidden = computed(() =>
-      overlaysHidden.value ||
-      (activeScreen.value === 'deck' && !spreadStripRevealed.value)
-    );
-    const toggleOverlays = () => {
-      if (overlaysAreHidden.value) {
-        overlaysHidden.value = false;
-        if (activeScreen.value === 'deck') spreadStripRevealed.value = true;
-        overlayStatus.value = 'Franjas visibles';
-      } else {
-        overlaysHidden.value = true;
-        overlayStatus.value = 'Franjas ocultas';
-      }
-    };
-    // S muestra (SPEC 33): idempotente; si ya estan visibles, no hace nada.
-    // El tap del puntero y el fondo de la tirada siguen llamando al toggle.
-    const showOverlays = () => {
-      if (overlaysAreHidden.value) toggleOverlays();
-    };
-    // Esc oculta (SPEC 33): idempotente; si ya estan ocultos, no hace nada.
-    const hideOverlays = () => {
-      if (!overlaysAreHidden.value) toggleOverlays();
-    };
     // Tirada activa (SPEC 08/15/20): el arranque la reemplaza por la
     // persistida o por el respaldo; antes de arrancar se parte de la
     // tirada por defecto del producto.
@@ -1145,34 +1123,28 @@ const app = createApp({
     // ajuste de la vista al volver a tiradas. No aplica la guardia de
     // partida del arranque: el administrador la usa solo tras una acción
     // válida (confirmada si hay cartas).
-    const restartGame = (deckId, spreadId) => {
+    // Reinicio de la lectura (SPEC 26/47): cancela temporizadores y toques,
+    // vacía giros, barajado y animaciones, y repone mazo y tirada. Las
+    // animaciones y el barajado se limpian con el `reset()` de su sesión.
+    const resetReading = (deckId, definition) => {
       currentDeckId.value = deckId;
-      const definition = getSpreadDefinition(spreadId);
-      clearPendingTap();
-      clearPendingDeckTap();
-      deckRotationTracker.reset(); // sin giros ni vistas previas de la partida anterior
-      spreadRotationTracker.reset();
-      clearOrientationPreview();
-      orientationPulse.value = null;
-      queuedIntent = null; // la partida anterior no deja comandos pendientes
-      deckTapPointer = null;
-      viewPointers.clear();
-      pinch = null;
-      resetShuffle();
-      selectedPosition.value = null; // la nueva tirada tiene nuevas
-      // posiciones: la selección anterior queda sin efecto
-      placementHistory.length = 0; // el historial pertenece a la tirada anterior
+      timers.stopAll();
+      clearPendingTap(); clearPendingDeckTap();
+      deckRotationTracker.reset(); spreadRotationTracker.reset();
+      clearOrientationPreview(); orientationPulse.value = null;
+      resetShuffle(); resetAnimation();
+      queuedIntent = null;
+      deckTapPointer = null; viewPointers.clear(); pinch = null;
+      selectedPosition.value = null;
+      placementHistory.length = 0;
+      pointerX.value = 0; pointerY.value = 0; dragSource.value = null; isDragging.value = false;
       deck.value = buildDeck(currentDeck.value);
-      pointerX.value = 0;
-      pointerY.value = 0;
-      dragSource.value = null;
-      isDragging.value = false;
       spread.value = copySpread(definition);
-      shouldFitView.value = true; // la vista se ajusta a la tirada nueva
-      // La cima sale de pantalla solo si había una animación en curso; el
-      // reset la recoloca sin transición antes de mostrar la tirada nueva.
-      resetAnimation();
+      shouldFitView.value = true;
     };
+
+    const restartGame = (deckId, spreadId) =>
+      resetReading(deckId, getSpreadDefinition(spreadId));
 
     // Cambio de tirada conservando el mazo activo (arranque y uso
     // interno); el administrador usa restartGame con mazo y tirada.
@@ -1766,14 +1738,6 @@ const app = createApp({
       if (activeScreen.value === 'deck') flashZone(KEY_FEEDBACK[id], toneOf(id));
       else if (activeScreen.value === 'spreads' && COMMAND_CATALOG[id]?.button) flashButton(id);
     };
-
-    // Visibilidad de la franja (SPEC 25): arranca oculta y se revela con
-    // el tap del puntero; la preferencia y el modo enfoque siguen mandando.
-    const showSpreadStripVisible = computed(() =>
-      showSpreadStrip.value &&
-      !overlaysHidden.value &&
-      spreadStripRevealed.value
-    );
 
     // Doble toque en la pantalla del mazo (SPEC 14): dos toques breves
     // sobre el mismo objetivo. El primero queda pendiente ~300 ms y el
