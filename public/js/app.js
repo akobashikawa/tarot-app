@@ -18,6 +18,7 @@ import {
 import { formatReadingMarkdown } from './core/reading.js';
 import { createTimers } from './core/timers.js';
 import { createTapDetector } from './core/tap-detector.js';
+import { createDeckAnimation } from './ui/deck-animation.js';
 import { COMMAND_CATALOG, createCommandTables } from './core/command-catalog.js';
 import { createDescriptionCycler } from './ui/description-cycler.js';
 import { DescriptionPanel } from './ui/description-panel.js';
@@ -1042,28 +1043,36 @@ const app = createApp({
       if (activeScreen.value === 'spreads') scheduleFitView();
     }, { flush: 'post' });
 
-    // Salida de la cima al completar un gesto: la carta no regresa
-    // con el puntero, sigue su camino hacia afuera de la pantalla por
-    // la izquierda (va al fondo del mazo) o por arriba (se coloca en la
-    // posición activa de la tirada). Derecha no usa salida: la carta del
-    // fondo entra desde la izquierda (SPEC 26).
-    const isExiting = ref(false);
-    // px, fuera de pantalla: x negativa (izquierda), y negativa (arriba)
-    const exitOffset = ref({ x: 0, y: 0 });
-    // Entrada de la carta del fondo en el gesto derecha: la nueva cima
-    // aparece desde la izquierda y se posa sobre la anterior
-    const isIncoming = ref(false);
-    const incomingOffset = ref({ x: 0, y: 0 });
-    // Giro del mazo (SPEC 26): rotateY de página con el intercambio de
-    // datos en el canto. Efímero y bloqueante mientras dura.
-    const isTurningDeck = ref(false);
-    const turnAngle = ref(0);
-    const stackNoTransition = ref(false);
-    let turnToken = 0;
-    // Carta de la cima que sale de pantalla: mientras sale, la cara de
-    // la saliente renderiza esta carta (la que se estaba viendo) y no
-    // la nueva cima (SPEC 12: el estado usa cartas completas)
-    const outgoingCard = ref(null);
+    // Sesión de animación del mazo (SPEC 26/47): salida, entrada y giro.
+    // Las dependencias son getters perezosos porque `direction` o `cardWidth`
+    // se declaran más abajo; la sesión solo las lee al pintar o al ejecutar
+    // un gesto.
+    const deckAnimation = createDeckAnimation({
+      get deck() { return deck; },
+      get topCard() { return topCard; },
+      get nextCard() { return nextCard; },
+      get lastPlacedCard() { return lastPlacedCard; },
+      get isDragging() { return isDragging; },
+      get isShuffling() { return isShuffling; },
+      get pointerX() { return pointerX; },
+      get pointerY() { return pointerY; },
+      get direction() { return direction; },
+      get cardWidth() { return cardWidth; },
+      get cardHeight() { return cardHeight; },
+      get gestureCommand() { return gestureCommand; },
+      get turnDeckOver() { return turnDeckOver; },
+      timers,
+      cardRef,
+      viewportWidth: () => window.innerWidth,
+    });
+
+    const {
+      noTransition, isExiting, isIncoming, isTurningDeck, stackNoTransition,
+      outgoingCard, viewportHeight, flipAngle, slideX, slideY, underCard,
+      previewingIncoming, incomingPreviewX, incomingClipped, previewingReturn,
+      incomingReturnY, stackTransform, startExit, startIncoming,
+      turn: turnDeck, onTransitionEnd, reset: resetAnimation,
+    } = deckAnimation;
 
     // Carta cuya descripción inferior debe mostrarse, o null (SPEC 17).
     // En tiradas exige carta boca arriba; en el mazo usa el faceUp de la
@@ -1154,11 +1163,6 @@ const app = createApp({
       next: positionDescriptions.next,
     }));
 
-    // Carta que asoma debajo de la cima visible: durante la salida es la
-    // nueva cima (la visible es la saliente deslizándose); en reposo y
-    // durante el arrastre, la siguiente del mazo
-    const underCard = computed(() => (isExiting.value ? topCard.value : nextCard.value));
-
     // URLs montadas (SPEC 43): paridad exacta con lo que la plantilla
     // pinta, incluido lo montado pero oculto —la siguiente del mazo, las
     // vistas previas de SPEC 26 y la tirada, que sigue montada con
@@ -1202,10 +1206,6 @@ const app = createApp({
     };
     window.addEventListener('online', retryFailedImages);
 
-    // Desactiva la transición un instante para recolocar la cima en el
-    // centro sin que se la vea regresar (ya está fuera de pantalla)
-    const noTransition = ref(false);
-
     // Ruta de reinicio explícita del administrador (SPEC 15) y del
     // arranque de tiradas (SPEC 08/13): fija el mazo activo, repone el
     // mazo desde su definición, deja la tirada vacía, reinicia puntero,
@@ -1241,28 +1241,9 @@ const app = createApp({
       isDragging.value = false;
       spread.value = copySpread(definition);
       shouldFitView.value = true; // la vista se ajusta a la tirada nueva
-      // La cima sale de pantalla solo si había una animación en curso;
-      // se recoloca sin transición antes de mostrar la tirada nueva
-      noTransition.value = true;
-      timers.stop('exit-fallback');
-      timers.stop('incoming-fallback');
-      isExiting.value = false;
-      isIncoming.value = false;
-      incomingOffset.value = { x: 0, y: 0 };
-      incomingFromLeft.value = false;
-      timers.stop('turn-edge');
-      timers.stop('turn-swap');
-      timers.stop('turn-end');
-      turnToken++;
-      isTurningDeck.value = false;
-      turnAngle.value = 0;
-      stackNoTransition.value = false;
-      exitOffset.value = { x: 0, y: 0 };
-      outgoingCard.value = null;
-      nextTick(() => {
-        if (cardRef.value) void cardRef.value.offsetHeight;
-        noTransition.value = false;
-      });
+      // La cima sale de pantalla solo si había una animación en curso; el
+      // reset la recoloca sin transición antes de mostrar la tirada nueva.
+      resetAnimation();
     };
 
     // Cambio de tirada conservando el mazo activo (arranque y uso
@@ -1625,131 +1606,6 @@ const app = createApp({
       await preloadAdminResources();
     });
 
-    // Grados de rotación Y de la carta. 0 = dorso; 180 = cara. La
-    // orientación es la de la propia carta (SPEC 26): la cima en reposo y
-    // la saliente mientras sale. El gesto abajo ya no interpola aquí.
-    const flipAngle = computed(() => {
-      // La saliente conserva la orientación que tenía al iniciar la salida
-      if (isExiting.value) return outgoingCard.value?.faceUp ? 180 : 0;
-      return topCard.value?.faceUp ? 180 : 0;
-    });
-
-    // Deslizamiento de la carta: izquierda acompaña al puntero y sale;
-    // derecha no mueve la cima (la carta del fondo entra después desde la
-    // izquierda); arriba acompaña en Y; abajo mueve el stack entero.
-    const slideX = computed(() => {
-      if (isIncoming.value) return incomingOffset.value.x;
-      if (isExiting.value) return exitOffset.value.x;
-      const gesture = direction.value;
-      return (gesture && gesture.kind === 'cardinal' && gesture.side === 'left')
-        ? pointerX.value : 0;
-    });
-    const slideY = computed(() => {
-      if (isIncoming.value) return incomingOffset.value.y;
-      if (isExiting.value) return exitOffset.value.y;
-      const gesture = direction.value;
-      return (gesture && gesture.kind === 'cardinal' && gesture.side === 'top')
-        ? pointerY.value : 0;
-    });
-
-    // Vista previa de la carta del fondo (SPEC 26): mientras se arrastra a
-    // la derecha, la entrante asoma desde detrás del canto izquierdo y
-    // sigue al puntero 1:1, igual que la cima hace en el gesto izquierda.
-    // Es solo presentación: el mazo no se toca hasta soltar.
-    const INCOMING_GAP = 8; // px para que quede oculta también su sombra
-    const rightGesture = computed(() => {
-      const gesture = direction.value;
-      return !!(gesture && gesture.kind === 'cardinal' && gesture.side === 'right');
-    });
-    // Con una sola carta, traer el fondo no cambia nada: sin vista previa
-    const previewingIncoming = computed(() =>
-      isDragging.value && rightGesture.value && deck.value.length > 1);
-    // Posición oculta: la carta queda entera fuera de la ventana recortada
-    const incomingPreviewHiddenX = computed(() =>
-      -((cardWidth.value || window.innerWidth) + INCOMING_GAP));
-    // 0 = centrada; negativa = asomando desde la izquierda
-    const incomingPreviewX = computed(() => {
-      if (!previewingIncoming.value) return incomingPreviewHiddenX.value;
-      return Math.min(0, pointerX.value - cardWidth.value - INCOMING_GAP);
-    });
-    // Durante la entrada desde la izquierda la cima se recorta en la pila
-    // para que el relevo con la vista previa no muestre la parte oculta
-    const incomingFromLeft = ref(false);
-    const incomingClipped = computed(() => isIncoming.value && incomingFromLeft.value);
-
-    // Vista previa de la carta devuelta (SPEC 26): espejo del gesto
-    // derecha. La carta llega de la tirada, así que baja desde el borde
-    // superior de la pantalla (sin recorte de pila) mientras el mazo
-    // desciende para recibirla. Es solo presentación: el mazo y la tirada
-    // no se tocan hasta soltar.
-    const RETURN_GAP = 40; // px para que quede oculta también su sombra
-    const viewportHeight = ref(window.innerHeight);
-    const downGesture = computed(() => {
-      const gesture = direction.value;
-      return !!(gesture && gesture.kind === 'cardinal' && gesture.side === 'bottom');
-    });
-    // Sin cartas colocadas no hay nada que devolver: sin vista previa
-    const previewingReturn = computed(() =>
-      isDragging.value && downGesture.value && !!lastPlacedCard.value);
-    // La pila queda centrada en la pantalla: separación entre el borde
-    // superior de la ventana y el de la pila.
-    const stackTopY = computed(() =>
-      Math.max(0, (viewportHeight.value - (cardHeight.value || 0)) / 2));
-    const incomingReturnHiddenY = computed(() =>
-      -((cardHeight.value || viewportHeight.value) + stackTopY.value + RETURN_GAP));
-    // 0 = centrada; negativa = bajando desde arriba
-    const incomingReturnY = computed(() => {
-      if (!previewingReturn.value) return incomingReturnHiddenY.value;
-      return Math.min(0, pointerY.value - cardHeight.value - stackTopY.value - RETURN_GAP);
-    });
-
-    // Cierre de la salida y de la entrada. Además del transitionend, un
-    // temporizador de respaldo evita que la app quede bloqueada si el
-    // navegador no dispara la transición (pestaña en segundo plano, etc.).
-    const finishExit = () => {
-      timers.stop('exit-fallback');
-      if (!isExiting.value) return;
-      noTransition.value = true;
-      isExiting.value = false; // deslizamiento vuelve a 0: recolocada al centro
-      nextTick(() => {
-        // Fuerza el recálculo de estilos con la transición desactivada
-        // para que el regreso al centro no se anime, y luego reactívala
-        if (cardRef.value) void cardRef.value.offsetHeight;
-        noTransition.value = false;
-      });
-    };
-    const startExit = (offset) => {
-      timers.stop('exit-fallback');
-      isExiting.value = true;
-      exitOffset.value = offset;
-      timers.after('exit-fallback', 650, finishExit);
-    };
-    const finishIncoming = () => {
-      timers.stop('incoming-fallback');
-      if (!isIncoming.value) return;
-      isIncoming.value = false;
-      incomingOffset.value = { x: 0, y: 0 };
-      incomingFromLeft.value = false;
-    };
-    const startIncoming = (offset, { fromLeft = false } = {}) => {
-      timers.stop('incoming-fallback');
-      isIncoming.value = true;
-      incomingFromLeft.value = fromLeft;
-      noTransition.value = true;
-      incomingOffset.value = offset;
-      nextTick(() => {
-        if (cardRef.value) void cardRef.value.offsetHeight;
-        // Dejar pintar la posición fuera de pantalla antes de activar la
-        // transición: si se cambia en el mismo frame, la carta aparece en
-        // el centro sin animarse.
-        timers.after('incoming-settle', 20, () => {
-          noTransition.value = false;
-          incomingOffset.value = { x: 0, y: 0 };
-        });
-      });
-      timers.after('incoming-fallback', 700, finishIncoming);
-    };
-
     // Acciones de carta del mazo (SPEC 31): el gesto resuelve la direccion
     // y estas funciones ejecutan la accion, de modo que el teclado pueda
     // reutilizarlas. Solo comprueban sus propias precondiciones; los
@@ -1878,20 +1734,6 @@ const app = createApp({
     const stopKeyboardShuffle = () => {
       keyboardShuffleHeld = false;
       stopShuffleGesture();
-    };
-
-    // Cuando la cima termina de salir de pantalla, se recoloca en el
-    // centro sin transición (es invisible: está fuera de pantalla) para
-    // quedar al servicio de la nueva cima. Cuando termina de entrar la
-    // carta del fondo o la devuelta, se limpia el estado de entrada.
-    const onTransitionEnd = (event) => {
-      if (event.propertyName !== 'transform') return;
-      if (isIncoming.value) {
-        finishIncoming();
-        return;
-      }
-      if (!isExiting.value) return;
-      finishExit();
     };
 
     // Tamaño real de la carta y umbrales de los gestos: horizontal
@@ -2042,52 +1884,6 @@ const app = createApp({
     const flashFeedback = (id) => {
       if (activeScreen.value === 'deck') flashZone(KEY_FEEDBACK[id], toneOf(id));
       else if (activeScreen.value === 'spreads' && COMMAND_CATALOG[id]?.button) flashButton(id);
-    };
-
-    // Transform del stack (SPEC 26/34): la esquina del comando de volteo
-    // desplaza el mazo con el puntero sin voltear ni descubrir la
-    // siguiente; durante el giro rota en Y alrededor del canto.
-    const stackTransform = computed(() => {
-      if (isTurningDeck.value) return `rotateY(${turnAngle.value}deg)`;
-      const gesture = direction.value;
-      if (gesture && gestureCommand(gesture) === 'turnDeck') {
-        return `translate(${pointerX.value * 0.25}px, ${pointerY.value * 0.25}px)`;
-      }
-      if (gesture && gesture.kind === 'cardinal' && gesture.side === 'bottom') {
-        return `translate(0, ${pointerY.value * 0.25}px)`;
-      }
-      return 'translate(0, 0)';
-    });
-
-    // Giro del mazo (SPEC 26): gira hasta el canto, intercambia los datos
-    // en ese punto y vuelve desde el canto opuesto. Las cartas no quedan
-    // de cabeza porque el giro es alrededor del eje vertical.
-    const turnDeck = () => {
-      if (isTurningDeck.value || isExiting.value || isIncoming.value || isShuffling.value) return;
-      const token = ++turnToken;
-      isTurningDeck.value = true;
-      stackNoTransition.value = false;
-      turnAngle.value = 90;
-      timers.after('turn-edge', 200, () => {
-        if (token !== turnToken) return;
-        // El intercambio (orden y caras) ocurre en el canto, de perfil:
-        // la cima también se recoloca sin transición (isTurningDeck la
-        // desactiva) para que no quede un segundo volteo visible cuando
-        // la pila vuelve de frente. `.next-card` no tiene transición.
-        turnDeckOver();
-        stackNoTransition.value = true;
-        turnAngle.value = -90;
-        timers.after('turn-swap', 20, () => {
-          if (token !== turnToken) return;
-          stackNoTransition.value = false;
-          turnAngle.value = 0;
-          timers.after('turn-end', 200, () => {
-            if (token !== turnToken) return;
-            isTurningDeck.value = false;
-            turnAngle.value = 0;
-          });
-        });
-      });
     };
 
     // Visibilidad de la franja (SPEC 25): arranca oculta y se revela con
