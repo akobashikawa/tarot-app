@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  COMMAND_CATALOG, COMMAND_TONES, createCommandTables,
+  COMMAND_CATALOG, TONE_NAMES, createCommandTables,
 } from '../public/js/core/command-catalog.js';
 
 // Copia del diagrama físico y del orden de zonas de app.js. El catálogo los
@@ -43,7 +43,7 @@ test('las etiquetas no se repiten', () => {
 test('los tonos son conocidos o quedan sin tono', () => {
   for (const [id, meta] of Object.entries(COMMAND_CATALOG)) {
     if (meta.tone === undefined) continue;
-    assert.ok(COMMAND_TONES.includes(meta.tone), id);
+    assert.ok(TONE_NAMES.includes(meta.tone), id);
   }
 });
 

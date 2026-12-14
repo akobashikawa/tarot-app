@@ -9,7 +9,7 @@
 // fuente del diagrama físico y este catálogo solo aporta la zona de cada
 // comando.
 
-export const COMMAND_TONES = ['spreads', 'deck', 'danger', 'help'];
+export const TONE_NAMES = ['spreads', 'deck', 'danger', 'help'];
 
 export const COMMAND_CATALOG = {
   openSpreadsScreen: {
