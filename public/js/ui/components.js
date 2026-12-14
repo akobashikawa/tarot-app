@@ -1,44 +1,61 @@
-// Componentes de arte de carta (SPEC 43): montan la imagen solo cuando su
-// URL está lista. Las plantillas viven en las islas `x-template` de
-// index.html.
+// Componentes de arte de carta (SPEC 43/48): calientan su URL al construirse y
+// montan la imagen solo cuando está lista. Las plantillas viven en las islas
+// `x-template` de index.html.
 
-import { readyImageUrl, markImageFailed } from './art-cache.js';
+import { sharedArtCache } from './art-cache.js';
 
-const { computed } = Vue;
+const { computed, watch } = Vue;
 
-// Componentes de arte de carta (SPEC 43): el `<img>` solo existe cuando su
-// URL está en `readyImageUrls` y lleva `key` por URL, así que un elemento
-// nunca cambia de `src` en vida ni muestra el bitmap de otra carta. El
-// bloque de texto se pinta siempre: es la cara de los mazos sin arte, el
-// respaldo de un archivo ausente y el marcador de carga.
+// El `<img>` solo existe cuando su URL está en la caché y lleva `key` por
+// URL, así que un elemento nunca cambia de `src` en vida ni muestra el bitmap
+// de otra carta. El bloque de texto se pinta siempre: es la cara de los mazos
+// sin arte, el respaldo de un archivo ausente y el marcador de carga.
 export const CardArt = {
   name: 'CardArt',
   props: {
     card: { type: Object, default: null },
     url: { type: String, default: null },
+    priority: { type: Number, default: 1 }, // 0: cima y dorso; 1: el resto
   },
   setup(props) {
+    const art = sharedArtCache();
+    // Se calienta en `setup`, antes del montaje y en el mismo flush de render
+    // que pintaría el componente: el `<img>` no monta hasta que está listo.
+    watch(
+      () => [props.url, props.priority],
+      ([url, priority]) => {
+        if (url) art.warm(url, { priority });
+      },
+      { immediate: true },
+    );
     return {
-      imageUrl: computed(() => readyImageUrl(props.url)),
-      markImageFailed,
+      imageUrl: computed(() => art.readyUrl(props.url)),
+      markImageFailed: art.fail,
     };
   },
   template: '#card-art-template',
 };
 
-// Dorso: una sola URL compartida por todas las cartas del mazo.
+// Dorso: una sola URL compartida por todas las cartas del mazo; siempre la
+// primera de la cola.
 export const CardBackArt = {
   name: 'CardBackArt',
   props: {
     url: { type: String, default: null },
   },
   setup(props) {
+    const art = sharedArtCache();
+    watch(
+      () => props.url,
+      (url) => {
+        if (url) art.warm(url, { priority: 0 });
+      },
+      { immediate: true },
+    );
     return {
-      imageUrl: computed(() => readyImageUrl(props.url)),
-      markImageFailed,
+      imageUrl: computed(() => art.readyUrl(props.url)),
+      markImageFailed: art.fail,
     };
   },
   template: '#card-back-art-template',
 };
-
-// ===== Contrato y carga de mazos (SPEC 12) =====

@@ -107,9 +107,7 @@ export const createArtCache = ({
   return { warm, isReady, readyUrl, fail, retryFailed, reset, stats };
 };
 
-// Instancia compartida por la app (la fábrica sigue siendo inyectable para las
-// pruebas). Los componentes de arte consumen estos atajos.
+// Instancia compartida por la app y los componentes (la fábrica sigue siendo
+// inyectable para las pruebas).
 let sharedCache = null;
 export const sharedArtCache = () => (sharedCache ??= createArtCache());
-export const readyImageUrl = (url) => sharedArtCache().readyUrl(url);
-export const markImageFailed = (url) => sharedArtCache().fail(url);

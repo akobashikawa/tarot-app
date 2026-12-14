@@ -59,7 +59,8 @@
         <div class="face" :style="previewFaceStyle('deck')">
           <card-art
             :card="isExiting ? outgoingCard : topCard"
-            :url="getCardImageUrl(isExiting ? outgoingCard : topCard)"></card-art>
+            :url="getCardImageUrl(isExiting ? outgoingCard : topCard)"
+            :priority="0"></card-art>
         </div>
       </div>
 
