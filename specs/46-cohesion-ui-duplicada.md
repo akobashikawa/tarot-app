@@ -1,6 +1,6 @@
 # SPEC 46 — Cohesión de la UI duplicada
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 22, SPEC 28, SPEC 29, SPEC 31, SPEC 34, SPEC 35, SPEC 41, SPEC 45
 > **Fecha:** 2026-12-13
 > **Objetivo:** eliminar la duplicación horizontal de la UI —carta/posición,
