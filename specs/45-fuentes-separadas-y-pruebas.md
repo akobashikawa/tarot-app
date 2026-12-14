@@ -1,6 +1,6 @@
 # SPEC 45 — Fuentes separadas y arnés de pruebas
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 10, SPEC 43 (compatible con SPEC 44)
 > **Fecha:** 2026-12-13
 > **Objetivo:** sacar CSS y JS de `public/index.html` a archivos con una
@@ -304,10 +304,16 @@ comentarios que documentan el reparto.
    (cómo se ejecuta) y `KNOWLEDGE.md`. Añadir a `AGENTS.md` el comando de
    pruebas y la regla «`core/` no conoce Vue ni el DOM».
 
+> **Nota de implementación:** el `<script type="module">` y la retirada del
+> `<script>` inline se adelantaron al paso 3, porque importar `core/` exige el
+> punto de entrada de módulo; el paso 6 se limitó a comprobarlo. El CSS salió
+> en el paso 5 y los commits se agruparon por afinidad (vendor, fuentes, CSS y
+> documentación).
+
 ## Criterios de aceptación
 
 - `npm test` termina en verde en menos de 2 s, sin red.
-- `node --test` descubre los 8 archivos y suma 57 asserts.
+- `node --test` descubre los 8 archivos y suma al menos 57 asserts (hoy 63).
 - `wc -l public/index.html` ≤ 900 (hoy 6.601).
 - No queda ningún `<style>` ni bloque `<script>` con lógica en `index.html`;
   solo `vendor/`, las islas y el módulo de entrada.
