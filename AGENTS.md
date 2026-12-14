@@ -11,7 +11,7 @@
 - `public/styles/` splits by screen/feature and loads in cascade order: `tokens.css` (the only source of `--z-*`, `--tone-*` and `--surface-*`, also linked by `guia.html`), `base`, `deck`, `descriptions`, `strip`, `feedback`, `spreads`, `screens` (shared `.app-screen` geometry for help/admin), `help`, `admin`.
 - Vue 3 (global build, Composition API) + Interact.js handle reactivity and drag gestures; both are vendored.
 - `README.md` is the product spec (in Spanish), not just docs: it defines the target mechanics — floating/swappable windows, the draggable "puntero" with corner gestures, deck/spread screens, and the admin.
-- The app implements SPEC 01 through SPEC 18, SPEC 20 through SPEC 43 and SPEC 45:
+- The app implements SPEC 01 through SPEC 18 and SPEC 20 through SPEC 48:
   - SPEC 01–04: centered 8:13 card and draggable "puntero" with cardinal/corner gestures.
   - SPEC 05–07: long-press shuffle, full-screen spreads view with map-style zoom/pan, and double-tap placement/flip.
   - SPEC 08: admin with spread list, read-only JSON and spread activation.
