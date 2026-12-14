@@ -919,20 +919,22 @@ const app = createApp({
       }
     };
 
-    // Al entrar en la pantalla de tiradas se ajusta la vista si hay un
-    // ajuste pendiente (SPEC 08: tirada aplicada o default que no es la
-    // de tres cartas): zoom al mínimo que encaja la tirada completa y
-    // centrada. Sin ajuste pendiente se re-fija el clamp por si la
-    // ventana se redimensionó mientras estuvo oculta (sus límites
-    // cambiaron): la vista recuerda zoom y scroll salvo que hayan
-    // quedado fuera de los límites nuevos
+    // Higiene de pantalla (SPEC 07/32/40/47): un solo watcher cancela lo
+    // efímero que no debe cruzar de pantalla (toques, giros y vista previa),
+    // saca el foco de la pantalla que se oculta y prepara la nueva (ajuste de
+    // la tirada y foco del título de la ayuda). `flush: 'post'` garantiza que
+    // el DOM de la pantalla nueva ya existe cuando se limpia el foco.
     watch(activeScreen, (screen) => {
-      // Al cambiar de pantalla se limpia cualquier toque pendiente
-      // (SPEC 07): un toque que cruza de pantalla no forma doble toque
+      // Un toque que cruza de pantalla no forma doble toque.
       clearPendingTap();
-      // El foco no se queda en un boton de una pantalla que se oculta:
-      // si no, Enter/Espacio se cederian a un boton invisible y los
-      // atajos dejarian de responder (SPEC 32).
+      clearPendingDeckTap();
+      // El giro de dos dedos no se commitea fuera de su pantalla.
+      deckRotationTracker.reset();
+      spreadRotationTracker.reset();
+      clearOrientationPreview();
+      // El foco no se queda en un botón de una pantalla que se oculta: si no,
+      // Enter/Espacio se cederían a un botón invisible y los atajos dejarían
+      // de responder (SPEC 32).
       const focused = document.activeElement;
       if (focused && focused !== document.body) {
         if ((screen !== 'spreads' && focused.closest?.('.spreads-screen')) ||
@@ -1858,15 +1860,6 @@ const app = createApp({
       deckTapPointer = null;
       clearPendingDeckTap();
     };
-
-    // Cambiar de pantalla descarta el doble toque a medias y cualquier
-    // giro en curso (SPEC 40): sin commit fuera de su pantalla.
-    watch(activeScreen, () => {
-      clearPendingDeckTap();
-      deckRotationTracker.reset();
-      spreadRotationTracker.reset();
-      clearOrientationPreview();
-    });
 
     // --- Entrada de teclado (SPEC 31) ---
 
