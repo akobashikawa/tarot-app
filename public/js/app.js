@@ -17,6 +17,7 @@ import {
 } from './core/orientation.js';
 import { formatReadingMarkdown } from './core/reading.js';
 import { createTimers } from './core/timers.js';
+import { createTapDetector } from './core/tap-detector.js';
 import { COMMAND_CATALOG, createCommandTables } from './core/command-catalog.js';
 import { createDescriptionCycler } from './ui/description-cycler.js';
 import { DescriptionPanel } from './ui/description-panel.js';
@@ -787,16 +788,9 @@ const app = createApp({
     const viewPointers = new Map(); // pointerId → { x, y, startX, startY, slot, isCanceled }
     let pinch = null; // { distancia, zoom } al empezar el pellizco
 
-    // Doble toque en la pantalla de tiradas (SPEC 07): posición del
-    // primer toque, a la espera del segundo; el temporizador abre la
-    // ventana de ~300 ms (interno, no reactivo)
-    const pendingTap = ref(null);
-
-    // Limpia el toque pendiente y su ventana (idempotente)
-    const clearPendingTap = () => {
-      timers.stop('spread-tap');
-      pendingTap.value = null;
-    };
+    // Doble toque en la pantalla de tiradas (SPEC 07): lo resuelve
+    // `spreadTaps` (SPEC 47); aquí solo queda el limpiador idempotente.
+    const clearPendingTap = () => spreadTaps.cancel();
 
     // Posición actualmente seleccionada (al frente). Un toque simple la
     // activa; al tocar de nuevo la desactiva. El doble toque, tras su
@@ -849,38 +843,30 @@ const app = createApp({
       placementHistory.push(position);
     };
 
-    // Registra un toque válido: sobre la misma posición que el
-    // pendiente, el segundo dentro de la ventana dispara la acción;
-    // sobre otra posición (o si no había pendiente), abre la ventana
+    // Detector de toques de la tirada (SPEC 07/47): un toque simple alterna
+    // la selección tras la ventana; el doble coloca o voltea al instante.
+    // `wasSelected` se captura al registrar para decidir el simple, y tocar
+    // otra posición desactiva la selección anterior de inmediato.
+    const spreadTaps = createTapDetector({
+      timers,
+      key: 'spread-tap',
+      onSingle: (position, context) => {
+        selectedPosition.value = context?.wasSelected ? null : position;
+      },
+      onDouble: (position) => {
+        applyDoubleTap(position);
+        selectedPosition.value = position;
+      },
+      onOther: () => {
+        selectedPosition.value = null;
+      },
+    });
+
+    // Registra un toque válido: el detector decide simple o doble.
     const registerTap = (slot) => {
       const position = spread.value.positions[Number(slot.dataset.index)];
       if (!position) return;
-      if (pendingTap.value === position) {
-        // Doble toque: ejecuta la acción y deja la posición al frente
-        // para que quede visible aunque tenga otra carta encima
-        clearPendingTap();
-        applyDoubleTap(position);
-        selectedPosition.value = position;
-        return;
-      }
-      // Al tocar una posición distinta a la pendiente, la selección
-      // anterior queda desactivada al instante; el nuevo toque abre la
-      // ventana de ~300 ms. Si no llega un segundo toque sobre la
-      // misma posición, es un toque simple que alterna el frente de
-      // la posición tocada (la activa si no lo estaba, la desactiva si
-      // ya lo estaba)
-      const wasSelected = selectedPosition.value === position;
-      if (pendingTap.value && pendingTap.value !== position) {
-        selectedPosition.value = null;
-      }
-      pendingTap.value = position;
-      timers.after('spread-tap', 300, () => {
-        const wasSamePendingTap = pendingTap.value === position;
-        pendingTap.value = null;
-        if (wasSamePendingTap) {
-          selectedPosition.value = wasSelected ? null : position;
-        }
-      });
+      spreadTaps.register(position, { wasSelected: selectedPosition.value === position });
     };
 
     // Resuelve qué posición recibe el toque cuando dos huecos se
@@ -2116,16 +2102,13 @@ const app = createApp({
     // sobre el mismo objetivo. El primero queda pendiente ~300 ms y el
     // segundo dispara la acción; un toque simple no hace nada. Estado
     // auxiliar, no persistente.
-    const pendingDeckTap = ref(null); // 'pointer' | 'card' | 'strip' | null
     // Toque en curso (interno, no reactivo): punto de partida y si dejó
     // de ser un toque por arrastre o multitáctil
     let deckTapPointer = null; // { id, x, y, isCanceled }
 
-    // Limpia el toque pendiente y su ventana (idempotente)
-    const clearPendingDeckTap = () => {
-      timers.stop('deck-tap');
-      pendingDeckTap.value = null;
-    };
+    // Limpia el toque pendiente y su ventana (idempotente). El detector se
+    // construye más abajo, cuando existe `applyDeckDoubleTap`.
+    const clearPendingDeckTap = () => deckTaps.cancel();
 
     // Objetivo del toque por coordenadas: la franja (prioridad, está sobre
     // la carta) o la cima, incluido el puntero que la cubre
@@ -2153,41 +2136,33 @@ const app = createApp({
       flipTopCard();
     };
 
-    // Registra un toque válido: sobre el mismo objetivo que el pendiente
-    // dispara la acción; sobre otro (o sin pendiente) abre la ventana
+    // Detector de toques del mazo (SPEC 14/47): un simple en el puntero
+    // alterna los overlays (SPEC 23/30) y un simple en la cima o en la
+    // franja no hace nada; el doble en el puntero voltea la cima y en la
+    // franja abre la tirada.
+    const deckTaps = createTapDetector({
+      timers,
+      key: 'deck-tap',
+      onSingle: (target) => {
+        if (target === 'pointer') toggleOverlays();
+      },
+      onDouble: (target) => {
+        applyDeckDoubleTap(target === 'pointer' ? 'card' : target);
+      },
+    });
+
+    // Registra un toque válido: el detector decide simple o doble. Un toque
+    // en el puntero no se arma mientras el mazo anima.
     const registerDeckTap = (target) => {
       if (!target) {
         clearPendingDeckTap();
         return;
       }
-      // Toque simple en el puntero: alterna los overlays con el mismo
-      // comando que el fondo de la tirada (SPEC 23/30). Se espera la
-      // ventana de doble toque para no romper el volteo de la carta: un
-      // doble toque sobre el puntero sigue volteando; un toque simple
-      // alterna tras ~300 ms.
-      if (target === 'pointer') {
-        if (isExiting.value || isIncoming.value || isTurningDeck.value || isShuffling.value) return;
-        if (pendingDeckTap.value === 'pointer') {
-          clearPendingDeckTap();
-          applyDeckDoubleTap('card');
-          return;
-        }
-        pendingDeckTap.value = 'pointer';
-        timers.after('deck-tap', 300, () => {
-          pendingDeckTap.value = null;
-          toggleOverlays();
-        });
+      if (target === 'pointer' &&
+          (isExiting.value || isIncoming.value || isTurningDeck.value || isShuffling.value)) {
         return;
       }
-      if (pendingDeckTap.value === target) {
-        clearPendingDeckTap();
-        applyDeckDoubleTap(target);
-        return;
-      }
-      pendingDeckTap.value = target;
-      timers.after('deck-tap', 300, () => {
-        pendingDeckTap.value = null;
-      });
+      deckTaps.register(target);
     };
 
     const onDeckPointerDown = (event) => {
