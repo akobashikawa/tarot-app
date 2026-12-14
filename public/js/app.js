@@ -16,6 +16,7 @@ import {
   createRotationTracker, isCrossedPosition, ROTATE_SNAP_MS, ROTATE_RETURN_MS,
 } from './core/orientation.js';
 import { formatReadingMarkdown } from './core/reading.js';
+import { COMMAND_CATALOG, createCommandTables } from './core/command-catalog.js';
 
 import { warmImage, failedImageUrls } from './ui/art-cache.js';
 import { CardArt, CardBackArt } from './ui/components.js';
@@ -2104,22 +2105,16 @@ const app = createApp({
       return { zone: gesture.corner, tone: zoneTone(gesture) };
     });
 
-    // Mapa de zonas (SPEC 34): única fuente de verdad de lo que hace cada
-    // esquina y cada lado. El teclado y el gesto se derivan de aquí.
-    const ZONE_COMMANDS = {
-      'top-left':     'openSpreadsScreen',
-      'top-right':    'toggleHelp',
-      'bottom-right': 'turnDeck',
-      'bottom-left':  'resetDeckAndSpread',
-      top:            'placeTopCard',
-      left:           'advanceDeck',
-      right:          'bringBottomToTop',
-      bottom:         'recallLastPlacedCard',
-    };
+    // Orden físico de las zonas (SPEC 24/34): el mismo del diagrama de la
+    // ayuda. Qué comando vive en cada zona se declara en el catálogo.
+    const ZONE_ORDER = [
+      'top-left', 'top-right', 'bottom-right', 'bottom-left',
+      'top', 'left', 'right', 'bottom',
+    ];
 
     // Tecla = posición física: la rejilla QWERTY (Q W E / A S D / Z X C)
     // es la rejilla de zonas de la pantalla. KeyS no es zona: muestra
-    // franjas y descripciones.
+    // franjas y descripciones. Sigue siendo la única fuente de la rejilla.
     const KEY_GRID = {
       KeyQ: { kind: 'corner', zone: 'top-left' },
       KeyW: { kind: 'side',   zone: 'top' },
@@ -2131,12 +2126,14 @@ const app = createApp({
       KeyC: { kind: 'corner', zone: 'bottom-right' },
     };
 
-    // Teclas de zona derivadas: el mapa de la pantalla del mazo y el
-    // reflejo visual (comando -> zona) no se declaran por separado.
-    const DECK_KEYMAP = Object.fromEntries(
-      Object.entries(KEY_GRID).map(([code, z]) => [code, ZONE_COMMANDS[z.zone]]));
-    const KEY_FEEDBACK = Object.fromEntries(
-      Object.entries(KEY_GRID).map(([code, z]) => [ZONE_COMMANDS[z.zone], z]));
+    // Tablas derivadas (SPEC 46): comando por zona, teclas del mazo (rejilla
+    // + extras del catálogo) y reflejo visual (comando -> zona).
+    const {
+      zoneCommands: ZONE_COMMANDS,
+      keymapDeck: DECK_KEYMAP,
+      keymapSpreads: SPREADS_KEYMAP,
+      keyFeedback: KEY_FEEDBACK,
+    } = createCommandTables({ keyGrid: KEY_GRID, zoneOrder: ZONE_ORDER });
 
     // Zona resuelta de un gesto (esquina o lado) y su comando
     const gestureZone = (g) => !g ? null : g.kind === 'corner' ? g.corner : g.side;
@@ -2146,21 +2143,8 @@ const app = createApp({
     };
 
     // Tono del feedback por comando (SPEC 35): el color sigue al comando,
-    // no a la zona. Así el gesto y la tecla del mismo comando coinciden y
-    // un remapeo futuro no deja colores mintiendo.
-    const COMMAND_TONES = {
-      openSpreadsScreen:    'spreads',   // ir a la tirada
-      placeTopCard:         'spreads',   // enviar a la tirada
-      recallLastPlacedCard: 'spreads',   // traer de la tirada
-      advanceDeck:          'deck',      // orden del mazo
-      bringBottomToTop:     'deck',
-      turnDeck:             'deck',      // voltear el mazo
-      invertTopCard:        'deck',      // orientación de la carta
-      invertSelectedCard:   'deck',
-      resetDeckAndSpread:   'danger',    // destructivo
-      toggleHelp:           'help',      // ayuda: gesto, E, ? y F1
-    };
-    const toneOf = (commandId) => COMMAND_TONES[commandId] ?? null;
+    // no a la zona. Así el gesto y la tecla del mismo comando coinciden.
+    const toneOf = (commandId) => COMMAND_CATALOG[commandId]?.tone ?? null;
     const zoneTone = (gesture) => toneOf(gestureCommand(gesture));
 
     // Reflejo del atajo de teclado (SPEC 31/34): ilumina durante ~180 ms
@@ -2169,9 +2153,6 @@ const app = createApp({
     // se enciende el botón. Es efímero y solo visual (la capa es
     // aria-hidden). Si hay un gesto en curso, manda el gesto.
     const FLASH_MS = 180;
-    const COMMAND_BUTTONS = {
-      toggleHelp: 'help-button', // único comando con botón en la tirada
-    };
     const flashCorner = ref(null);
     const flashSide = ref(null);
     let flashTimer = null;
@@ -2217,7 +2198,7 @@ const app = createApp({
     });
     const flashFeedback = (id) => {
       if (activeScreen.value === 'deck') flashZone(KEY_FEEDBACK[id], toneOf(id));
-      else if (activeScreen.value === 'spreads' && COMMAND_BUTTONS[id]) flashButton(id);
+      else if (activeScreen.value === 'spreads' && COMMAND_CATALOG[id]?.button) flashButton(id);
     };
 
     // Transform del stack (SPEC 26/34): la esquina del comando de volteo
@@ -2461,37 +2442,11 @@ const app = createApp({
 
     // Mapa declarativo por pantalla. Se indexa por event.code (posicion
     // fisica de la tecla): la mnemónica es el teclado QWERTY de las
-    // esquinas y los lados de la pantalla. Las teclas de zona se derivan
-    // de ZONE_COMMANDS + KEY_GRID (SPEC 34); el resto se declara aqui.
+    // esquinas y los lados de la pantalla. Las teclas de zona se derivan de
+    // KEY_GRID + ZONE_COMMANDS y las extra del catálogo (SPEC 46).
     const KEYMAPS = {
-      deck: {
-        ...DECK_KEYMAP,                 // Q W E A D Z X C: zonas de la tabla
-        KeyS: 'showOverlays',           // mostrar franjas y descripciones
-        KeyB: 'shuffleDeck',            // barajar
-        KeyR: 'invertTopCard',          // invertir la cima
-        Enter: 'flipTopCard',           // voltear la cima
-        NumpadEnter: 'flipTopCard',
-        Space: 'flipTopCard',
-        ArrowUp: 'placeTopCard',
-        ArrowLeft: 'advanceDeck',
-        ArrowRight: 'bringBottomToTop',
-        ArrowDown: 'recallLastPlacedCard',
-      },
-      spreads: {
-        KeyS: 'showOverlays',           // mostrar descripciones
-        KeyQ: 'openDeckScreen',
-        KeyE: 'toggleHelp',             // ayuda (esquina superior derecha)
-        KeyR: 'invertSelectedCard',     // invertir la carta seleccionada
-        KeyN: 'moveSelectionNext',
-        KeyP: 'moveSelectionPrevious',
-        ArrowRight: 'moveSelectionNext',
-        ArrowUp: 'moveSelectionNext',
-        ArrowLeft: 'moveSelectionPrevious',
-        ArrowDown: 'moveSelectionPrevious',
-        Enter: 'confirmSelection',
-        NumpadEnter: 'confirmSelection',
-        Space: 'confirmSelection',
-      },
+      deck: DECK_KEYMAP,
+      spreads: SPREADS_KEYMAP,
       admin: {},
       help: {},
     };
@@ -2520,27 +2475,7 @@ const app = createApp({
       Numpad6: 5, Numpad7: 6, Numpad8: 7, Numpad9: 8, Numpad0: 9,
     };
 
-    // Texto legible de cada comando para la pantalla de ayuda.
-    const COMMAND_LABELS = {
-      openSpreadsScreen: 'Ir a la tirada',
-      placeTopCard: 'Colocar la cima en la posición activa',
-      flipTopCard: 'Voltear la cima',
-      invertTopCard: 'Invertir la cima',
-      invertSelectedCard: 'Invertir la carta seleccionada',
-      resetDeckAndSpread: 'Restablecer mazo y tirada',
-      advanceDeck: 'Pasar la cima al fondo',
-      showOverlays: 'Mostrar franjas y descripciones',
-      bringBottomToTop: 'Traer la carta del fondo',
-      turnDeck: 'Voltear el mazo',
-      recallLastPlacedCard: 'Devolver la última carta colocada',
-      toggleHelp: 'Abrir o cerrar la ayuda',
-      shuffleDeck: 'Barajar',
-      openDeckScreen: 'Volver al mazo',
-      moveSelectionNext: 'Siguiente posición',
-      moveSelectionPrevious: 'Posición anterior',
-      confirmSelection: 'Colocar o voltear la posición',
-      copyReading: 'Copiar la lectura',
-    };
+    // Las etiquetas legibles viven en COMMAND_CATALOG (SPEC 46).
 
     // Etiqueta legible de cada zona de ZONE_COMMANDS (SPEC 41): la tabla
     // de gestos se deriva del mismo mapa que el feedback y el teclado.
@@ -2592,8 +2527,8 @@ const app = createApp({
       }
       return [...byCommand].map(([id, keys]) => ({
         keys: [...new Set(keys)].join(' / '),
-        action: COMMAND_LABELS[id] ?? id,
-        tone: COMMAND_TONES[id] ?? null,
+        action: COMMAND_CATALOG[id]?.label ?? id,
+        tone: COMMAND_CATALOG[id]?.tone ?? null,
       }));
     };
 
@@ -2610,36 +2545,37 @@ const app = createApp({
       groupHelpRows(ZONE_COMMANDS, (zone) => ZONE_LABELS[zone] ?? zone));
 
     // Comandos: mismo punto de entrada para el teclado y para cualquier
-    // boton futuro. `guarded` exige que el mazo no este animando;
-    // `queueable` guarda el ultimo intento para ejecutarlo al quedar libre.
-    const commands = {
-      placeTopCard:         { run: placeTopCard,          guarded: true,  queueable: true  },
-      advanceDeck:          { run: advanceDeckAnimated,   guarded: true,  queueable: true  },
-      bringBottomToTop:     { run: bringBottomAnimated,   guarded: true,  queueable: true  },
-      recallLastPlacedCard: { run: recallLastPlaced,      guarded: true,  queueable: true  },
-      turnDeck:             { run: turnDeck,              guarded: false, queueable: false },
-      flipTopCard:          { run: flipTopCard,           guarded: true,  queueable: false },
-      invertTopCard:        { run: () => toggleCardOrientation(topCard.value, { scope: 'deck' }),
-                              guarded: true,  queueable: false },
-      invertSelectedCard:   { run: () => toggleCardOrientation(selectedPosition.value?.card, {
-                                scope: 'position',
-                                position: selectedPosition.value,
-                              }),
-                              guarded: false, queueable: false },
-      shuffleDeck:          { run: startKeyboardShuffle, guarded: true,  queueable: true  },
-      resetDeckAndSpread:   { run: resetGame,             guarded: true,  queueable: false },
-      openSpreadsScreen:    { run: () => pushScreen('spreads'), guarded: true,  queueable: false },
-      openDeckScreen:       { run: () => replaceScreen('deck'), guarded: false, queueable: false },
-      toggleHelp:           { run: () => (activeScreen.value === 'help' ? closeHelp() : openHelp()),
-                              guarded: false, queueable: false },
-      showOverlays:         { run: showOverlays,          guarded: false, queueable: false },
-      copyReading:          { run: copyReadingMarkdown,   guarded: false, queueable: false },
-      // Tirada
-      selectPosition:        { run: selectPosition,          guarded: false, queueable: false },
-      moveSelectionNext:     { run: () => moveSelection(1),  guarded: false, queueable: false },
-      moveSelectionPrevious: { run: () => moveSelection(-1), guarded: false, queueable: false },
-      confirmSelection:      { run: confirmSelection,        guarded: false, queueable: false },
+    // boton futuro. La política (`guarded`/`queueable`) vive en el catálogo;
+    // aquí solo se vincula la función que ejecuta cada uno.
+    const handlers = {
+      placeTopCard,
+      advanceDeck: advanceDeckAnimated,
+      bringBottomToTop: bringBottomAnimated,
+      recallLastPlacedCard: recallLastPlaced,
+      turnDeck,
+      flipTopCard,
+      invertTopCard: () => toggleCardOrientation(topCard.value, { scope: 'deck' }),
+      invertSelectedCard: () => toggleCardOrientation(selectedPosition.value?.card, {
+        scope: 'position',
+        position: selectedPosition.value,
+      }),
+      shuffleDeck: startKeyboardShuffle,
+      resetDeckAndSpread: resetGame,
+      openSpreadsScreen: () => pushScreen('spreads'),
+      openDeckScreen: () => replaceScreen('deck'),
+      toggleHelp: () => (activeScreen.value === 'help' ? closeHelp() : openHelp()),
+      showOverlays,
+      copyReading: copyReadingMarkdown,
+      selectPosition,
+      moveSelectionNext: () => moveSelection(1),
+      moveSelectionPrevious: () => moveSelection(-1),
+      confirmSelection,
     };
+
+    const commands = Object.fromEntries(Object.entries(COMMAND_CATALOG).map(([id, meta]) => [
+      id,
+      { run: handlers[id], guarded: !!meta.guarded, queueable: !!meta.queueable },
+    ]));
 
     // El mazo esta en una animacion bloqueante: salida, entrada, giro o
     // barajado. Centraliza el guard que antes estaba repetido.
