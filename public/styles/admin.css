@@ -2,27 +2,7 @@
 
 /* ===== Administrador general (SPEC 08/15) ===== */
 
-/* Pantalla completa del administrador, encima de la pantalla de
-   tiradas (que queda montada y oculta debajo). La pantalla entera
-   hace scroll; lista y JSON se reparten en dos columnas en pantallas
-   anchas y se apilan en móvil */
-.admin-screen {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-admin); /* sobre la pantalla de tiradas */
-  background: var(--surface-admin); /* opaca: tapa la pantalla de tiradas (SPEC 37) */
-  color: rgba(255, 255, 255, 0.85);
-  overflow-y: auto;
-  overflow-x: hidden;
-  touch-action: pan-y; /* la pantalla del administrador hace scroll con el dedo */
-  user-select: none;
-}
-
-.admin-content {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 80px 24px 32px; /* deja libre el botón de volver */
-}
+/* Geometría común, capa y superficie en screens.css. */
 
 /* Pestañas del administrador general (SPEC 15): fila con la ayuda a la
    derecha (SPEC 41); la pestaña activa se subraya en el color de acento */

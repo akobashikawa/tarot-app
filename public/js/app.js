@@ -26,7 +26,7 @@ import { COMMAND_CATALOG, createCommandTables } from './core/command-catalog.js'
 import { createDescriptionCycler } from './ui/description-cycler.js';
 import { DescriptionPanel } from './ui/description-panel.js';
 
-import { warmImage, failedImageUrls } from './ui/art-cache.js';
+import { sharedArtCache } from './ui/art-cache.js';
 import { CardArt, CardBackArt } from './ui/components.js';
 import { createDeckLoader, createSpreadLoader, copySpread } from './ui/resources.js';
 
@@ -76,6 +76,9 @@ const app = createApp({
     // Temporizadores con clave (SPEC 47): un solo dueño para poder vaciarlos
     // al reiniciar y en las pruebas.
     const timers = createTimers();
+    // Caché de arte compartida (SPEC 43/48): la instancia vive en art-cache.js
+    // y aquí se consume; las pruebas construyen la suya con la fábrica.
+    const artCache = sharedArtCache();
 
     // Recursos (SPEC 09/12/13/47): una lista y un cargador por clase de
     // recurso; `getSpreadDefinition` conserva el respaldo a la primera.
@@ -855,46 +858,10 @@ const app = createApp({
       next: positionDescriptions.next,
     }));
 
-    // URLs montadas (SPEC 43): paridad exacta con lo que la plantilla
-    // pinta, incluido lo montado pero oculto —la siguiente del mazo, las
-    // vistas previas de SPEC 26 y la tirada, que sigue montada con
-    // `v-show`— porque es lo que el usuario puede ver en el siguiente
-    // gesto. El orden es la prioridad de la cola: el dorso se pinta
-    // primero y la cima se voltea antes que el resto.
-    const collectMountedImageUrls = () => {
-      const urls = [];
-      const shownTopCard = isExiting.value ? outgoingCard.value : topCard.value;
-      [deckBackImage.value,
-        getCardImageUrl(shownTopCard),
-        getCardImageUrl(underCard.value),
-        getCardImageUrl(bottomCard.value),
-        getCardImageUrl(lastPlacedCard.value)].forEach((url) => {
-        if (url) urls.push(url);
-      });
-      // Las caras boca abajo de la tirada muestran el dorso, ya incluido
-      // arriba; solo las boca arriba añaden su propio arte.
-      spread.value.positions.forEach((position) => {
-        if (!position.card?.faceUp) return;
-        const url = getCardImageUrl(position.card);
-        if (url) urls.push(url);
-      });
-      return [...new Set(urls)];
-    };
-
-    // Se recalcula antes de pintar: el calentado arranca en el mismo
-    // commit en que cambia el estado. `warmImage` descarta lo ya listo, lo
-    // ya pedido y lo fallido, así que repetir URLs no duplica peticiones.
-    watch(collectMountedImageUrls, (urls) => urls.forEach(warmImage), {
-      immediate: true,
-      flush: 'pre',
-    });
-
-    // Recuperar la red no condena una carta hasta recargar (SPEC 43): se
-    // vacían los fallos y se recalienta lo montado, que es lo que el
-    // usuario puede estar viendo.
+    // Recuperar la red no condena una carta hasta recargar (SPEC 43): la
+    // caché vacía los fallos y re-encola las URL fallidas con su prioridad.
     const retryFailedImages = () => {
-      failedImageUrls.clear();
-      collectMountedImageUrls().forEach(warmImage);
+      artCache.retryFailed();
     };
     window.addEventListener('online', retryFailedImages);
 

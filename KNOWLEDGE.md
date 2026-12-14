@@ -5,7 +5,7 @@
 > specs. Se actualiza al cerrar cada spec o al descubrir una trampa nueva.
 >
 > Última revisión: 2026-12-13 · Rama de referencia: `spec-45-fuentes-separadas-y-pruebas`
-> Specs implementados en el código: 01–05, 07 y 09–43, más 45, 46 y 47. Las specs 06 y
+> Specs implementados en el código: 01–05, 07 y 09–43, más 45, 46, 47 y 48. Las specs 06 y
 > 08 también están implementadas, aunque su cabecera sigue diciendo «Aprobado»;
 > la 44 sigue en Borrador.
 
@@ -576,21 +576,30 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 - La cara siempre contiene el bloque `symbol` + `name` debajo de la imagen: es
   la cara base de los mazos sin arte, el respaldo de un archivo ausente y el
   marcador de carga. `hideFailedImage` ya no existe.
-- Estado de imágenes por URL (SPEC 43), en memoria y sin persistencia:
-  `readyImageUrls` (descargada y decodificada), `failedImageUrls` (error en la
-  sesión) y `pendingImageUrls` (no reactivo: el render no lo lee).
-- El `<img>` lo montan los componentes `CardArt` y `CardBackArt` (`js/ui/components.js`), solo
-  si su URL está en `readyImageUrls` y con `key` por URL: un elemento nunca
-  cambia de `src` ni pinta el arte de otra carta.
-- `collectMountedImageUrls` define la paridad de calentado: dorso, cima o
-  carta saliente, siguiente, fondo, última devuelta y caras boca arriba de la
-  tirada (montada con `v-show`). Un `watch` las encola en `warmImage`, con 4
-  descargas simultáneas y el dorso y la cima primero; no hay prefetch.
-- Un 404 o un corte de red queda en `failedImageUrls`, sin icono roto ni
-  reintento por render; el evento `online` lo vacía y recalienta lo montado.
+- Caché de arte (SPEC 43/48): `createArtCache` (`js/ui/art-cache.js`) es una
+  fábrica inyectable (`createImage`, `limit`) con estado por URL dentro de la
+  instancia (`ready`/`failed` reactivos, `pending` no reactivo) y dos colas
+  (prioridad 0: dorso y cima; 1: el resto). La app y los componentes comparten
+  `sharedArtCache()`.
+- El `<img>` lo montan `CardArt` y `CardBackArt` (`js/ui/components.js`) solo
+  si su URL está lista y con `key` por URL: un elemento nunca cambia de `src`
+  ni pinta el arte de otra carta.
+- Cada componente calienta su URL en `setup`, antes del montaje: `CardArt`
+  acepta `priority` (la cima pasa 0; el resto 1) y `CardBackArt` es siempre 0.
+  No hay lista espejo (`collectMountedImageUrls` desapareció): añadir una capa
+  solo exige montar el componente. Máximo 4 descargas simultáneas; sin
+  prefetch especulativo.
+- Un 404 o un corte de red queda en `failed`, sin icono roto ni reintento por
+  render; el evento `online` llama a `retryFailed()`, que re-encola las
+  fallidas con su prioridad.
 - `.card-image` no lleva animación: el elemento se remonta en cada cambio de
   carta, así que un fundido por montaje destella en cada paso. El arte aparece
   ya decodificado, con corte directo.
+- Pantallas y tokens (SPEC 48): ayuda y administrador comparten `.app-screen`
+  en `screens.css`; `guia.html` enlaza `styles/tokens.css` en lugar de copiar
+  `--surface-base`/`--tone-*`; `tests/styles.test.js` fija los contratos
+  (fuente única, capas por token, tonos completos, guía sin copia, hojas
+  enlazadas en orden de cascada).
 - Tokens visuales:
   - superficies (SPEC 37): `--surface-base` `#1a1a24`, `--surface-deck` plano,
     `--surface-spreads` radial `#2c0053 → base` y `--surface-admin` radial
@@ -689,9 +698,8 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
     escriben con cierre explícito. En las islas `x-template` el compilador de
     Vue sí admite el autocerrado de elementos vacíos como `img`.
 29. **La imagen solo se pide porque está montada.** El calentado es la única
-    vía de descarga: si una URL no la enumera `collectMountedImageUrls`, no se
-    pide. Añadir una carta nueva a la plantilla exige añadirla también ahí, o
-    se quedará en el marcador de texto.
+    vía de descarga: cada `CardArt`/`CardBackArt` calienta su URL en `setup`.
+    Si una capa nueva no usa esos componentes, su imagen nunca se pide.
 
 ## 13. Deuda conocida y horizonte
 
@@ -779,3 +787,4 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-13 | SPEC 45: fuentes separadas (shell HTML, `styles/`, `js/core`/`js/ui`/`js/app.js`), Vue e Interact vendorizados, arranque por HTTP y suite `node --test` (63 tests al cerrar). |
 | 2026-12-13 | SPEC 46: catálogo único de comandos, esquema de ajustes, ciclo y panel únicos de descripción, predicado único de cartas y superficie del `setup` recortada a lo que usa la plantilla. |
 | 2026-12-14 | SPEC 47: estado efímero con dueño (`createTimers`, `createTapDetector`, sesiones con `reset()`, `resetReading`), una sola higiene de pantalla y cargador único de recursos. |
+| 2026-12-14 | SPEC 48: caché de arte inyectable, calentado desde los componentes (sin espejo), `.app-screen` y reglas CSS sin duplicados, tokens compartidos con la guía y contratos de CSS en pruebas. |

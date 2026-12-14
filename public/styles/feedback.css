@@ -82,19 +82,10 @@
   transition: opacity 0.2s ease, scale 0.2s ease;
 }
 
-/* Carga (0–2 s): aparece, crece hasta el tamaño final y separa los dos
-   anillos. Sin giro. `ease-in` acelera el crecimiento, como el disco
-   de SPEC 05. */
-.shuffle-vfx.charging {
-  opacity: 1;
-  scale: 1;
-  transition: opacity 0.15s ease, scale 2s ease-in;
-  will-change: transform;
-}
-
-/* Barajado: el tamaño y la separación ya son los finales; el giro
-   llega en el paso 5. Se mantiene la transición de 2 s para que el
-   cambio desde `charging` no corte el crecimiento a medias. */
+/* Carga y barajado (SPEC 39): aparecen, crecen hasta el tamaño final y
+   separan los anillos con la misma transición de 2 s; así el cambio de
+   `charging` a `shuffling` no corta el crecimiento a medias. */
+.shuffle-vfx.charging,
 .shuffle-vfx.shuffling {
   opacity: 1;
   scale: 1;
@@ -124,11 +115,7 @@
   transition: translate 0.2s ease;
 }
 
-.shuffle-vfx.charging .shuffle-ring {
-  transition: translate 2s ease-in;
-  will-change: transform;
-}
-
+.shuffle-vfx.charging .shuffle-ring,
 .shuffle-vfx.shuffling .shuffle-ring {
   transition: translate 2s ease-in;
   will-change: transform;

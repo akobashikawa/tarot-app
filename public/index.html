@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="styles/strip.css">
   <link rel="stylesheet" href="styles/feedback.css">
   <link rel="stylesheet" href="styles/spreads.css">
+  <link rel="stylesheet" href="styles/screens.css">
   <link rel="stylesheet" href="styles/help.css">
   <link rel="stylesheet" href="styles/admin.css">
 </head>
@@ -59,7 +60,8 @@
         <div class="face" :style="previewFaceStyle('deck')">
           <card-art
             :card="isExiting ? outgoingCard : topCard"
-            :url="getCardImageUrl(isExiting ? outgoingCard : topCard)"></card-art>
+            :url="getCardImageUrl(isExiting ? outgoingCard : topCard)"
+            :priority="0"></card-art>
         </div>
       </div>
 
@@ -323,7 +325,7 @@
          como el resto de pantallas -->
     <transition name="fade">
       <div
-        class="admin-screen"
+        class="admin-screen app-screen"
         v-show="activeScreen === 'admin'">
         <button class="back-button" @click="closeScreen">{{ backLabel }}</button>
         <div class="admin-content">
@@ -538,7 +540,7 @@
          spec. -->
     <transition name="fade">
       <div
-        class="help-screen"
+        class="help-screen app-screen"
         v-show="activeScreen === 'help'">
         <button class="back-button" @click="closeHelp">{{ backLabel }}</button>
         <div class="help-actions">

@@ -62,13 +62,9 @@
   background: rgba(255, 255, 255, 0.06);
 }
 
-/* Hueco de la posición activa: resaltado (recibe la próxima carta) */
-.slot.active {
-  border-color: rgba(255, 255, 255, 0.85);
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
-}
-
+/* Hueco de la posición activa: resaltado (recibe la próxima carta). La
+   girada pinta el mismo brillo sobre su contorno acostado. */
+.slot.active,
 /* Número de orden de la posición, centrado como fondo del hueco
    (la carta colocada lo cubrirá al llenarse) */
 .slot .number {
@@ -216,16 +212,7 @@
    refuerzan la selección. Vacío y boca abajo conservan el estilo de
    SPEC 32. La regla excluye las giradas, que dibujan su anillo en
    ::before. */
-.spreads-screen .slot.selected.card-face-up:not(.crossed) {
-  border-color: rgba(20, 16, 24, 0.95);
-  box-shadow:
-    0 0 0 2px rgba(20, 16, 24, 0.95),
-    0 0 0 5px rgba(255, 225, 150, 0.95),
-    0 0 30px rgba(255, 225, 150, 0.55);
-}
-
-/* La misma selección reforzada para la posición girada, sobre su contorno
-   acostado (SPEC 32/38). */
+.spreads-screen .slot.selected.card-face-up:not(.crossed),
 .spreads-screen .slot.crossed.selected.card-face-up::before {
   border-color: rgba(20, 16, 24, 0.95);
   box-shadow:

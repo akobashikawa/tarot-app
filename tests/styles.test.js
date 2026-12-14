@@ -1,0 +1,94 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { COMMAND_CATALOG } from '../public/js/core/command-catalog.js';
+
+const stylesDir = fileURLToPath(new URL('../public/styles', import.meta.url));
+const readFile = (path) => readFileSync(path, 'utf8');
+const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+const cssFiles = readdirSync(stylesDir).filter((name) => name.endsWith('.css')).sort();
+const byFile = Object.fromEntries(cssFiles.map((name) => [name, readFile(join(stylesDir, name))]));
+const tokens = stripComments(byFile['tokens.css']);
+const guide = readFile(fileURLToPath(new URL('../public/guia.html', import.meta.url)));
+const indexHtml = readFile(fileURLToPath(new URL('../public/index.html', import.meta.url)));
+
+const rulesOf = (css) => [...stripComments(css).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({
+  selectors: match[1].split(',').map((sel) => sel.trim()),
+  body: match[2],
+}));
+
+const Z_LAYERS = [
+  '.description-layer',
+  '.gesture-feedback-layer',
+  '.debug-bar',
+  '.spread-strip',
+  '.spreads-screen',
+  '.admin-screen',
+  '.help-screen',
+];
+
+test('solo tokens.css declara propiedades --z-*', () => {
+  for (const [name, css] of Object.entries(byFile)) {
+    if (name === 'tokens.css') continue;
+    assert.equal(/--z-[a-z-]+\s*:/.test(stripComments(css)), false, name);
+  }
+  assert.match(tokens, /--z-help\s*:/);
+});
+
+test('solo tokens.css declara propiedades --surface-*', () => {
+  for (const [name, css] of Object.entries(byFile)) {
+    if (name === 'tokens.css') continue;
+    assert.equal(/--surface-[a-z-]+\s*:/.test(stripComments(css)), false, name);
+  }
+  assert.match(tokens, /--surface-base\s*:/);
+});
+
+test('las siete capas globales usan la escala --z-*', () => {
+  for (const selector of Z_LAYERS) {
+    const rule = rulesOf(Object.values(byFile).join('\n'))
+      .find((candidate) => candidate.selectors.includes(selector));
+    assert.ok(rule, selector);
+    assert.match(rule.body, /z-index:\s*var\(--z-[a-z-]+\)/, selector);
+  }
+});
+
+test('cada tono del catálogo tiene sus tokens y su clase', () => {
+  const tones = [...new Set(Object.values(COMMAND_CATALOG).map((meta) => meta.tone).filter(Boolean))];
+  assert.ok(tones.length >= 4);
+  for (const tone of tones) {
+    assert.match(tokens, new RegExp(`--tone-${tone}-bg\\s*:`), tone);
+    assert.match(tokens, new RegExp(`--tone-${tone}-glow\\s*:`), tone);
+    const rule = rulesOf(tokens).find((candidate) => candidate.selectors.includes(`.tone-${tone}`));
+    assert.ok(rule, `.tone-${tone}`);
+    assert.match(rule.body, new RegExp(`--tone-bg:\\s*var\\(--tone-${tone}-bg\\)`), tone);
+    assert.match(rule.body, new RegExp(`--tone-glow:\\s*var\\(--tone-${tone}-glow\\)`), tone);
+  }
+});
+
+test('la guía enlaza los tokens y no los copia', () => {
+  assert.match(guide, /<link[^>]+href="styles\/tokens\.css"/);
+  assert.equal(/--tone-[a-z-]+\s*:/.test(guide), false);
+  assert.equal(/--surface-[a-z-]+\s*:/.test(guide), false);
+  assert.equal(/\.tone-[a-z]+\s*\{/.test(guide), false);
+});
+
+test('los degradados de superficie terminan en --surface-base', () => {
+  const gradients = [...tokens.matchAll(/radial-gradient\([^;]*\)/g)].map((match) => match[0]);
+  assert.ok(gradients.length >= 3);
+  for (const gradient of gradients) {
+    assert.match(gradient, /var\(--surface-base\)/, gradient);
+  }
+  assert.match(guide, /radial-gradient\([^;]*var\(--surface-base\)/);
+});
+
+test('index.html enlaza todas las hojas en orden de cascada', () => {
+  const linked = [...indexHtml.matchAll(/href="styles\/([a-z-]+\.css)"/g)].map((match) => match[1]);
+  assert.deepEqual(linked, [
+    'tokens.css', 'base.css', 'deck.css', 'descriptions.css', 'strip.css',
+    'feedback.css', 'spreads.css', 'screens.css', 'help.css', 'admin.css',
+  ]);
+  assert.deepEqual([...linked].sort(), cssFiles);
+});

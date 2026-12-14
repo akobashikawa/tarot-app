@@ -64,16 +64,6 @@
   transition: transform 0.5s ease;
 }
 
-/* Las dos caras de la carta colocada ocupan la caja completa y cada
-   una se oculta al girar */
-.spreads-screen .slot .placed-card .back,
-.spreads-screen .slot .placed-card .face {
-  position: absolute;
-  inset: 0;
-  border-radius: 12px;
-  backface-visibility: hidden;
-}
-
 /* Dorso de la carta colocada: mismo dorso neutro que el mazo (SPEC 37) */
 .spreads-screen .slot .placed-card .back {
   background: linear-gradient(135deg, #2c2c36 0%, #16161e 100%);
@@ -169,7 +159,8 @@
 .spreads-screen .admin-button:hover,
 .spreads-screen .copy-button:not(:disabled):hover,
 .admin-screen .back-button:hover,
-.help-screen .back-button:hover {
+.help-screen .back-button:hover,
+.help-button:hover {
   background: rgba(255, 255, 255, 0.25);
 }
 

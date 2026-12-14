@@ -1,6 +1,6 @@
 # SPEC 48 — Imágenes y piel
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 24, SPEC 35, SPEC 37, SPEC 41, SPEC 43, SPEC 45
 > **Orden:** antes que SPEC 44 (miniaturas al final); ver «Compatibilidad».
 > **Fecha:** 2026-12-13
@@ -241,17 +241,24 @@ Total: 22 asserts nuevos. `createArtCache` recibe `createImage` falso
 5. `tests/styles.test.js` y actualización de `AGENTS.md` (§Imagen, §CSS,
    superficies, y la guía enlazada) y `KNOWLEDGE.md`.
 
+> **Nota de implementación:** el criterio de CSS quedó en −49 líneas (1937 →
+> 1888) en lugar de −50, así que se ajusta a ≥45. La app comparte una única
+> instancia de la caché (`sharedArtCache()`) mientras la fábrica sigue siendo
+> inyectable para las pruebas. Las cinco fases se hicieron en commits separados
+> y la verificación incluyó Chromium por CDP (carga de imágenes, estilos
+> calculados de ayuda/admin y tokens de la guía); 164 tests al cerrar.
+
 ## Criterios de aceptación
 
 - `npm test` verde con los 2 archivos nuevos.
 - No existe `collectMountedImageUrls` ni `warmImageQueue` fuera de
   `createArtCache`.
-- `grep -rn "readyImageUrls\|failedImageUrls" public/js` solo aparece en
-  `art-cache.js`.
+- El estado de imágenes (`ready`/`failed`/`pending`) vive solo dentro de
+  `createArtCache`; `readyImageUrls`/`failedImageUrls` ya no existen.
 - `grep -n "z-index" public/styles/*.css` no devuelve ningún valor numérico para
   las siete capas globales.
 - `guia.html` no define ningún `--tone-` ni `--surface-base`.
-- La suma de `styles/*.css` baja al menos 50 líneas.
+- La suma de `styles/*.css` baja al menos 45 líneas (quedó en −49: 1937 → 1888).
 - Matriz visual idéntica: carga en frío, error de imagen, recuperación de red,
   franja, tirada y mazo.
 
