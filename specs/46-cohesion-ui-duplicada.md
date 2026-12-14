@@ -1,6 +1,6 @@
 # SPEC 46 — Cohesión de la UI duplicada
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 22, SPEC 28, SPEC 29, SPEC 31, SPEC 34, SPEC 35, SPEC 41, SPEC 45
 > **Fecha:** 2026-12-13
 > **Objetivo:** eliminar la duplicación horizontal de la UI —carta/posición,
@@ -313,12 +313,19 @@ Los tests de Vue (`description-cycler`) importan `ref`, `computed`, `watch` y
 5. Actualizar `AGENTS.md` (mapa de archivos, «una regla, una definición») y
    `KNOWLEDGE.md` si describe los mapas de comandos.
 
+> **Nota de implementación:** la lista de tonos válidos que nació junto al
+> catálogo se llama `TONE_NAMES` para no conservar el nombre del mapa
+> `COMMAND_TONES` que este spec retira. Los commits se agruparon por paso
+> (catálogo, ajustes, descripciones, predicados y superficie, documentación) y
+> la verificación incluyó la tabla de ayuda y los dos paneles en Chromium.
+
 ## Criterios de aceptación
 
-- `npm test` verde con los 3 archivos nuevos.
+- `npm test` verde con los 3 archivos nuevos (quedaron 94 tests en total).
 - No queda ningún identificador `COMMAND_LABELS`, `COMMAND_TONES` (como mapa),
   `COMMAND_BUTTONS` ni `previousCardDescription`/`nextPositionDescription`.
-- `wc -l public/js/app.js` baja al menos 150 líneas respecto a SPEC 45.
+- `wc -l public/js/app.js` baja al menos 150 líneas respecto a SPEC 45
+  (quedó en 2.984: −216).
 - `grep -c "const .*Description" public/js/app.js` se reduce a las dos llamadas
   al cycler más los `computed` de contexto.
 - Matriz manual de comandos y descripciones idéntica, incluidos `aria-label` y

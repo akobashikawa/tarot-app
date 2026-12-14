@@ -473,33 +473,15 @@
           <div class="admin-panel settings-panel" role="tabpanel" v-show="adminTab === 'settings'">
             <section class="admin-section">
               <h2>Visibilidad</h2>
-              <label class="admin-toggle">
+              <label
+                v-for="toggle in settingsToggles"
+                :key="toggle.key"
+                class="admin-toggle">
                 <input
                   type="checkbox"
-                  :checked="showDebugBar"
-                  @change="setShowDebugBar($event.target.checked)" />
-                <span>Franja de debug</span>
-              </label>
-              <label class="admin-toggle">
-                <input
-                  type="checkbox"
-                  :checked="showSpreadStrip"
-                  @change="setShowSpreadStrip($event.target.checked)" />
-                <span>Franja de tirada</span>
-              </label>
-              <label class="admin-toggle">
-                <input
-                  type="checkbox"
-                  :checked="showCardDescription"
-                  @change="setShowCardDescription($event.target.checked)" />
-                <span>Descripción de la carta</span>
-              </label>
-              <label class="admin-toggle">
-                <input
-                  type="checkbox"
-                  :checked="showPositionDescription"
-                  @change="setShowPositionDescription($event.target.checked)" />
-                <span>Descripción de la posición</span>
+                  :checked="toggle.checked"
+                  @change="setSetting(toggle.key, $event.target.checked)" />
+                <span>{{ toggle.label }}</span>
               </label>
             </section>
             <section class="admin-section">
@@ -508,7 +490,7 @@
                 <input
                   type="checkbox"
                   :checked="reversedCards"
-                  @change="setReversedCards($event.target.checked)" />
+                  @change="setSetting('reversedCards', $event.target.checked)" />
                 <span>Barajar puede invertir</span>
               </label>
               <p class="admin-hint">
@@ -657,71 +639,37 @@
     <!-- Anuncio accesible del modo enfoque (SPEC 23) -->
     <p class="sr-only" role="status" aria-live="polite">{{ overlayStatus }}</p>
 
-    <!-- Capa de descripciones contextuales (SPEC 17): fuera de la pantalla
+    <!-- Capa de descripciones contextuales (SPEC 17/46): fuera de la pantalla
          de tiradas para no interferir con sus gestos de zoom y pan. La zona
          inferior muestra la carta visible; la superior, la posición
-         seleccionada. -->
+         seleccionada. Ambas usan el mismo componente. -->
     <div class="description-layer">
-      <aside
-        v-if="positionDescriptionText && !overlaysHidden"
-        class="position-description"
-        role="status"
-        aria-live="polite">
-        <div class="description-head">
-          <div v-if="positionDescriptionCanCycle" class="description-nav description-nav-prev">
-            <button
-              type="button"
-              class="description-arrow"
-              :aria-label="`Descripción anterior de la posición: ${positionDescriptionPreviousLabel}`"
-              @click="previousPositionDescription">‹</button>
-            <span class="description-variant-label">{{ positionDescriptionPreviousLabel }}</span>
-          </div>
-          <div class="description-title">{{ positionDescriptionTitle }}</div>
-          <div v-if="positionDescriptionCanCycle" class="description-nav description-nav-next">
-            <span class="description-variant-label">{{ positionDescriptionNextLabel }}</span>
-            <button
-              type="button"
-              class="description-arrow"
-              :aria-label="`Descripción siguiente de la posición: ${positionDescriptionNextLabel}`"
-              @click="nextPositionDescription">›</button>
-          </div>
-        </div>
-        <!-- Etiqueta de la variante actual (SPEC 28), visible también con una
-             sola lectura -->
-        <div class="description-current-label">{{ positionDescriptionCurrentLabel }}</div>
-        <p class="description-text">{{ positionDescriptionText }}</p>
-      </aside>
+      <description-panel
+        v-if="positionDescriptionView.text && !overlaysHidden"
+        subject="la posición"
+        variant-class="position-description"
+        :title="positionDescriptionView.title"
+        :text="positionDescriptionView.text"
+        :current-label="positionDescriptionView.currentLabel"
+        :can-cycle="positionDescriptionView.canCycle"
+        :previous-label="positionDescriptionView.previousLabel"
+        :next-label="positionDescriptionView.nextLabel"
+        @previous="positionDescriptionView.previous"
+        @next="positionDescriptionView.next"></description-panel>
 
-      <aside
-        v-if="cardDescriptionText && !overlaysHidden"
-        class="card-description"
-        :class="{ 'above-debug': activeScreen === 'deck' && showDebugBar }"
-        role="status"
-        aria-live="polite">
-        <div class="description-head">
-          <div v-if="cardDescriptionCanCycle" class="description-nav description-nav-prev">
-            <button
-              type="button"
-              class="description-arrow"
-              :aria-label="`Descripción anterior de la carta: ${cardDescriptionPreviousLabel}`"
-              @click="previousCardDescription">‹</button>
-            <span class="description-variant-label">{{ cardDescriptionPreviousLabel }}</span>
-          </div>
-          <div class="description-title">{{ cardDescriptionCard.name }}</div>
-          <div v-if="cardDescriptionCanCycle" class="description-nav description-nav-next">
-            <span class="description-variant-label">{{ cardDescriptionNextLabel }}</span>
-            <button
-              type="button"
-              class="description-arrow"
-              :aria-label="`Descripción siguiente de la carta: ${cardDescriptionNextLabel}`"
-              @click="nextCardDescription">›</button>
-          </div>
-        </div>
-        <!-- Etiqueta de la variante actual (SPEC 28), visible también con una
-             sola lectura -->
-        <div class="description-current-label">{{ cardDescriptionCurrentLabel }}</div>
-        <p class="description-text">{{ cardDescriptionText }}</p>
-      </aside>
+      <description-panel
+        v-if="cardDescriptionView.text && !overlaysHidden"
+        subject="la carta"
+        variant-class="card-description"
+        :above-debug="activeScreen === 'deck' && showDebugBar"
+        :title="cardDescriptionView.title"
+        :text="cardDescriptionView.text"
+        :current-label="cardDescriptionView.currentLabel"
+        :can-cycle="cardDescriptionView.canCycle"
+        :previous-label="cardDescriptionView.previousLabel"
+        :next-label="cardDescriptionView.nextLabel"
+        @previous="cardDescriptionView.previous"
+        @next="cardDescriptionView.next"></description-panel>
     </div>
   </div>
 
@@ -797,6 +745,38 @@
       class="card-image"
       alt=""
       @error="markImageFailed(url)" />
+  </script>
+
+  <!-- Panel de descripción contextual (SPEC 17/46): una sola plantilla para la
+       carta y la posición. El asunto solo cambia el aria-label; la clase de
+       variante conserva los ganchos de CSS de cada zona. -->
+  <script type="text/x-template" id="description-panel-template">
+    <aside
+      :class="[variantClass, { 'above-debug': aboveDebug }]"
+      role="status"
+      aria-live="polite">
+      <div class="description-head">
+        <div v-if="canCycle" class="description-nav description-nav-prev">
+          <button
+            type="button"
+            class="description-arrow"
+            :aria-label="`Descripción anterior de ${subject}: ${previousLabel}`"
+            @click="$emit('previous')">‹</button>
+          <span class="description-variant-label">{{ previousLabel }}</span>
+        </div>
+        <div class="description-title">{{ title }}</div>
+        <div v-if="canCycle" class="description-nav description-nav-next">
+          <span class="description-variant-label">{{ nextLabel }}</span>
+          <button
+            type="button"
+            class="description-arrow"
+            :aria-label="`Descripción siguiente de ${subject}: ${nextLabel}`"
+            @click="$emit('next')">›</button>
+        </div>
+      </div>
+      <div class="description-current-label">{{ currentLabel }}</div>
+      <p class="description-text">{{ text }}</p>
+    </aside>
   </script>
 
   <script type="module" src="js/app.js"></script>

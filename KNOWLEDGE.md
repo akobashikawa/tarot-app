@@ -5,7 +5,7 @@
 > specs. Se actualiza al cerrar cada spec o al descubrir una trampa nueva.
 >
 > Última revisión: 2026-12-13 · Rama de referencia: `spec-45-fuentes-separadas-y-pruebas`
-> Specs implementados en el código: 01–05, 07 y 09–43, más 45. Las specs 06 y
+> Specs implementados en el código: 01–05, 07 y 09–43, más 45 y 46. Las specs 06 y
 > 08 también están implementadas, aunque su cabecera sigue diciendo «Aprobado»;
 > la 44 sigue en Borrador.
 
@@ -434,8 +434,9 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   - Mazos y tiradas se listan, se previsualizan como JSON de la definición,
     se activan y se cargan por id. No hay tirada por defecto configurable:
     la única acción de tirada es «Usar esta tirada».
-  - «Ajustes» alterna con `v-if` la franja de debug, la franja de tirada y
-    las dos zonas de descripción, y permite restaurar los valores por defecto
+  - «Ajustes» alterna con un `v-for` sobre `settingsToggles` la franja de
+    debug, la franja de tirada y las dos zonas de descripción (los campos y sus
+    tipos viven en `SETTINGS_FIELDS`), y permite restaurar los valores por defecto
     (franja de debug oculta, franja de tirada disponible y descripciones
     visibles). Ya no contiene la tabla de atajos: el botón «Ver guía y
     atajos» abre la pantalla de ayuda (SPEC 41).
@@ -452,6 +453,9 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
     `{ key, label, text }` y descarta vacíos. Carta: `description`,
     `description-inverted`, `description-extra`. Posición: `description`,
     `description-alt`. El JSON no se normaliza.
+  - `createDescriptionCycler` (`js/ui/`) encapsula el ciclo y
+    `<description-panel>` la plantilla; ambos paneles comparten código y solo
+    cambian el asunto del `aria-label` y la clase de zona.
   - La cabecera centra el título y, si hay más de una variante, muestra una
     flecha `‹` y otra `›` con la etiqueta de la variante anterior y siguiente.
     El índice se reinicia al cambiar de carta, de orientación o de posición y
@@ -477,17 +481,19 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 
 ## 10. Teclado
 
-- **Mapa (`KEYMAPS`, SPEC 31/32/34).** Tabla declarativa por pantalla indexada
+- **Mapa (`KEYMAPS`, SPEC 31/32/34/46).** Tabla declarativa por pantalla indexada
   por `event.code` (posición física, QWERTY): mazo `Q/W/E/A/S/D/Z/X/C`,
   flechas, `Enter`/`Espacio` (voltear) y `B`; tirada `S`, `Q`, `E`, `N`/`P`,
   flechas, `Enter`/`NumpadEnter`/`Espacio` y números `1`–`9`/`0`. El
   administrador y la ayuda no tienen atajos propios; `?`/`F1` y `Esc` se
-  resuelven antes de `KEYMAPS`. Las ocho teclas de zona no se
-  declaran a mano: `KEY_GRID` (tecla→zona) y `ZONE_COMMANDS` (zona→comando)
-  generan `DECK_KEYMAP` y `KEY_FEEDBACK`; el gesto y la tecla comparten comando.
+  resuelven antes de `KEYMAPS`. Las teclas de zona no se declaran por comando:
+  `KEY_GRID` (tecla→zona) y la zona que declara `COMMAND_CATALOG` generan
+  `ZONE_COMMANDS`, `DECK_KEYMAP` y `KEY_FEEDBACK`; las teclas extra y las de la
+  tirada viven en el mismo catálogo (`keys`).
 - **Despacho.** `dispatch(id, payload, { flash })` es el punto único; los
   gestos de la pantalla del mazo también pasan por él con `flash: false`.
-  `commands` declara `guarded` (exige `!isDeckBusy`) y `queueable`. Si el mazo
+  `COMMAND_CATALOG` declara `guarded` (exige `!isDeckBusy`) y `queueable`;
+  `commands` solo vincula `run`. Si el mazo
   anima, el último comando encolable se guarda en `queuedIntent` y se ejecuta
   en el `watch` de `isDeckBusy`; los destructivos se descartan. `restartGame`
   vacía la ranura.
@@ -513,9 +519,9 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   `litCorner`/`litSide` en `activeCorner`/`activeSide`; la capa sigue siendo la
   de SPEC 24. `flashFeedback` decide el destino por pantalla: zonas solo en el
   mazo y, en la tirada, el botón del comando si existe (`E` y `?` encienden
-  `.help-button`, con `COMMAND_BUTTONS` y `FLASH_MS`). `lastCommand` se añade a
+  `.help-button`, declarado con `button` en el catálogo, y `FLASH_MS`). `lastCommand` se añade a
   `debugLine` y ahora también registra los gestos.
-- **Tonos (SPEC 35/42).** `COMMAND_TONES` asigna un grupo a cada comando
+- **Tonos (SPEC 35/42/46).** `COMMAND_CATALOG.tone` asigna un grupo a cada comando
   (`spreads`, `deck`, `danger`, `help`) y `zoneTone` lo deriva del comando, no
   de la zona, así el gesto y la tecla del mismo comando coinciden. `litCorner`/
   `litSide` y el destello llevan `{ zone, tone }`; `zoneClass` emite `lit` y
@@ -753,3 +759,5 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-07 | SPEC 38: la posición seleccionada con carta boca arriba lleva `card-face-up` y un anillo reforzado (separador oscuro, anillo de 3 px y halo de 30 px); vacío y boca abajo no cambian. |
 | 2026-12-10 | SPEC 41: pantalla de ayuda propia (`'help'`, `--z-help`, superficie verde) con pila de pantallas; `?`/`F1` alternan la ayuda, `Esc` cierra por capas y la tabla de atajos sale de «Ajustes»; gestos derivados de `ZONE_COMMANDS`, botones «?», guía estática `public/guia.html` en pestaña nueva; sin persistencia nueva. |
 | 2026-12-10 | SPEC 42: la ayuda ocupa la esquina superior derecha (`toggleHelp` para gesto, `E`, `?` y `F1`), el administrador pasa a botones y el tono `help` sustituye al `admin`; la ayuda gana Admin, Reiniciar (vuelve al mazo), diagrama QWERTY decorativo y glosario `<dl>`; reset inferior izquierdo intacto. |
+| 2026-12-13 | SPEC 45: fuentes separadas (shell HTML, `styles/`, `js/core`/`js/ui`/`js/app.js`), Vue e Interact vendorizados, arranque por HTTP y suite `node --test` (63 tests al cerrar). |
+| 2026-12-13 | SPEC 46: catálogo único de comandos, esquema de ajustes, ciclo y panel únicos de descripción, predicado único de cartas y superficie del `setup` recortada a lo que usa la plantilla. |

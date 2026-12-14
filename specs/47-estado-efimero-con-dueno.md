@@ -3,6 +3,7 @@
 > **Estado:** Borrador
 > **Depende de:** SPEC 26, SPEC 31, SPEC 39, SPEC 40, SPEC 45, SPEC 46
 > **Fecha:** 2026-12-13
+> **Revisión:** 2026-12-14 · referencias actualizadas tras SPEC 45 y 46.
 > **Objetivo:** que cada trozo de estado efímero —animaciones, barajado, vista,
 > toques, temporizadores— viva dentro de una fábrica que sabe limpiarse, en
 > lugar de repartirse en `ref`s sueltas y `let` que hay que recordar reiniciar a
@@ -15,7 +16,7 @@
 
 ## Por qué existe este spec
 
-`restartGame` (hoy 4757–4809) es una lista de 53 líneas que apaga todo lo que
+`restartGame` (hoy unas 50 líneas en `app.js`) es una lista que apaga todo lo que
 puede estar encendido:
 
 ```js
@@ -37,7 +38,7 @@ Tres síntomas:
    reinicia. `createRotationTracker` ya demuestra el patrón correcto —estado
    privado, `reset()` público—, pero se aplicó una sola vez.
 2. **La limpieza está dispersa.** Hay **dos** `watch(activeScreen)` que hacen
-   «al cambiar de pantalla, limpia X» (4512 para toques y foco, 5816 para giros
+   «al cambiar de pantalla, limpia X» (uno para toques y foco, otro para giros
    y vistas previas). La higiene de pantalla depende de recordar los dos.
 3. **Máquinas paralelas.** Mazo y tirada tienen cada uno su detector de doble
    toque, con su `ref`, su `let`, sus 300 ms escritos dos veces y 15 llamadas
@@ -86,7 +87,7 @@ export const createTimers = ({ schedule = setTimeout, cancel = clearTimeout } = 
 };
 ```
 
-Reemplaza los 16 `let *Timer` y los 15 `setTimeout` sueltos. Claves con nombre
+Reemplaza los 11 `let *Timer` y los 15 `setTimeout` sueltos. Claves con nombre
 (`'exit-fallback'`, `'shuffle-tick'`, `'copy-status'`, `'flash'`, `'deck-tap'`,
 `'fit-view'`…). `size()` existe para las pruebas: al reiniciar, cero pendientes.
 
@@ -236,7 +237,7 @@ watch(activeScreen, (screen) => {
 }, { flush: 'post' });
 ```
 
-Se conserva el `flush: 'post'` del watcher de 4512 (el de 5816 no lo tenía) y el
+Se conserva el `flush: 'post'` del watcher de toques y foco (el otro no lo tenía) y el
 orden relativo: primero se cancela, después se reprograma el ajuste. La
 diferencia de `flush` es la única decisión de comportamiento: `post` garantiza
 que el DOM de la pantalla nueva ya existe cuando se limpia el foco.
@@ -307,7 +308,10 @@ ganchos de URL con el mismo formato de aviso.
 | `tests/reset.test.js` | tras colocar, voltear, invertir y barajar, `resetReading()` deja todas las sesiones en su instantánea inicial y cero temporizadores pendientes; `overlaysHidden` **no** cambia |
 
 Los tests de las sesiones usan `ref`/`computed` de `vue` y, cuando hay tiempo,
-un reloj falso (`createFakeClock` en `tests/helpers/`): nunca duermen.
+un reloj falso (`createFakeClock` en `tests/helpers/`): nunca duermen. Los
+módulos de `ui/` resuelven la reactividad de `globalThis.Vue` (como
+`description-cycler`), así que el test asigna `globalThis.Vue = Vue` antes de
+construir la sesión.
 
 ## Plan de implementación
 
@@ -318,7 +322,7 @@ Por fases, cada una con suite verde, matriz manual y PR propio:
    doble toque de SPEC 14/25/07.
 3. `createDeckAnimation` + `createShuffleSession` + `resetReading()`; después,
    `createOverlaysSession`. El cuerpo de `restartGame` desaparece.
-4. Un solo `watch(activeScreen)`; se retira el de 4512.
+4. Un solo `watch(activeScreen)`; se retira el de toques y foco.
 5. `createSpreadView` (la vista de la tirada), con la matriz de zoom/pan.
 6. `createResourceLoader` y la cadena de arranque; `getRequestedId`.
 7. Actualizar `AGENTS.md` (sección de reinicio y de estado efímero) y
@@ -332,7 +336,7 @@ Si el paso 5 se complica, el 6 puede ir antes: no dependen entre sí.
 - `grep -c "let .*Timer" public/js/app.js` = 0 y `grep -c "setTimeout" public/js/app.js` = 0.
 - `grep -c "watch(activeScreen" public/js/**/*.js` = 1.
 - `restartGame` ≤ 12 líneas; `resetReading` ≤ 20.
-- `wc -l public/js/app.js` ≤ 1.700 (desde ~3.100 antes de SPEC 46).
+- `wc -l public/js/app.js` ≤ 1.700 (desde 2.984 tras SPEC 46).
 - Ninguna sesión exporta su estado interno mutable: solo `ref`s, `computed`s y
   métodos.
 - Matriz manual completa, con atención a reiniciar en mitad de una animación,
