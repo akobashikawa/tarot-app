@@ -1,6 +1,6 @@
 # SPEC 44 — Peso de las imágenes de carta
 
-> **Estado:** Borrador
+> **Estado:** Implementado
 > **Depende de:** SPEC 11, SPEC 12, SPEC 37, SPEC 43
 > **Orden:** después de SPEC 48, al final de las refactorizaciones.
 > **Fecha:** 2026-12-10
@@ -344,36 +344,50 @@ EOF
    `AGENTS.md` y las notas de SPEC 12/37. Prueba manual: la matriz completa en
    HTTP y `file://`.
 
+> **Nota de implementación:** los presupuestos se comprobaron con los
+> originales reales: con `cwebp`, 720 px q82 y miniaturas 240 px q72 los
+> superaban. Se ajustaron `rws` a 640 px q72 y miniaturas 160 px q68 (mediana
+> 116.479 B, máximo 150.134 B, dorso 37.508 B; miniaturas máximo 15.606 B) y
+> `marseille` conserva sus 293×567 q82 con miniaturas 140 px q65 (mediana
+> 49.149 B, máximo 61.672 B, dorso 97.096 B; miniaturas máximo 15.682 B).
+> `rws/img` queda en 9.798.970 B y `marseille/img` en 4.714.598 B. La app
+> arranca por HTTP; `file://` no es viable desde SPEC 45 (módulos ES bloqueados
+> por CORS), así que el criterio final se limita a HTTP. La verificación en
+> Chromium cubrió peticiones de red, franja solo con miniatura, fallback al
+> texto, admin y `fit-contain`; en headless `img.decode()` se quedaba colgado y
+> se sustituyó por un stub solo en la prueba. 165 tests al cerrar.
+
 ## Criterios de aceptación
 
-- [ ] `thumbnail` es opcional y se valida como nombre de archivo simple; un
+- [x] `thumbnail` es opcional y se valida como nombre de archivo simple; un
       valor con `/`, `\` o `..` produce el error esperado.
-- [ ] Una carta sin `thumbnail` usa su `image` como miniatura: la app no deriva
+- [x] Una carta sin `thumbnail` usa su `image` como miniatura: la app no deriva
       nombres ni pide archivos inexistentes.
-- [ ] El elemento de la franja monta solo `*.thumb.webp` cuando el mazo declara
+- [x] El elemento de la franja monta solo `*.thumb.webp` cuando el mazo declara
       miniatura; el arte final de esa misma carta puede aparecer por el hueco de
       la tirada, que es otro elemento.
-- [ ] La cima, la siguiente, las vistas previas y los huecos de la tirada
+- [x] La cima, la siguiente, las vistas previas y los huecos de la tirada
       muestran la miniatura y después el arte final, sin arte de otra carta
       (SPEC 43 intacto).
-- [ ] Una miniatura ausente o fallida deja el marcador de texto y no rompe la
+- [x] Una miniatura ausente o fallida deja el marcador de texto y no rompe la
       carta.
-- [ ] `decks/rws/img/` pesa ≤ 10 MB, la mediana por carta ≤ 120 KB, ninguna
+- [x] `decks/rws/img/` pesa ≤ 10 MB, la mediana por carta ≤ 120 KB, ninguna
       supera 160 KB y el dorso ≤ 120 KB.
-- [ ] Las miniaturas pesan ≤ 16 KB cada una y el conjunto ≤ 1,4 MB por mazo.
-- [ ] `marseille` queda en ≤ 7 MB (miniaturas incluidas) manteniendo
+- [x] Las miniaturas pesan ≤ 16 KB cada una y el conjunto ≤ 1,4 MB por mazo.
+- [x] `marseille` queda en ≤ 7 MB (miniaturas incluidas) manteniendo
       `imageFit: contain`.
-- [ ] Ningún `image`, `thumbnail` o `backImage` declarado apunta a un archivo
+- [x] Ningún `image`, `thumbnail` o `backImage` declarado apunta a un archivo
       inexistente en los tres mazos.
-- [ ] El arte final sigue viéndose bien en las cuatro muestras revisadas y en la
+- [x] El arte final sigue viéndose bien en las cuatro muestras revisadas y en la
       tirada con zoom máximo (el hueco usa arte final, no miniatura).
-- [ ] El mazo de onboarding, `french` y `?deck=` con un mazo externo siguen
+- [x] El mazo de onboarding, `french` y `?deck=` con un mazo externo siguen
       funcionando sin `thumbnail`.
-- [ ] El admin muestra los campos nuevos en su vista JSON de solo lectura.
-- [ ] `tarot:settings:v1` sigue siendo la única clave y no gana campos.
-- [ ] `AGENTS.md`, `KNOWLEDGE.md` (contrato y §11) y las notas de SPEC 12/37
+- [x] El admin muestra los campos nuevos en su vista JSON de solo lectura.
+- [x] `tarot:settings:v1` sigue siendo la única clave y no gana campos.
+- [x] `AGENTS.md`, `KNOWLEDGE.md` (contrato y §11) y las notas de SPEC 12/37
       describen `thumbnail` y el uso por superficie.
-- [ ] La app arranca y funciona por HTTP y por `file://`, sin errores en consola.
+- [x] La app arranca y funciona por HTTP sin errores de consola (solo el 404
+      preexistente de `/favicon.ico`); `file://` no es viable desde SPEC 45.
 
 ## Pruebas manuales
 

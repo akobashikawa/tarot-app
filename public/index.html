@@ -37,7 +37,7 @@
           <card-back-art :url="deckBackImage"></card-back-art>
         </div>
         <div v-if="underCard" class="face">
-          <card-art :card="underCard" :url="getCardImageUrl(underCard)"></card-art>
+          <card-art :card="underCard" :url="getCardImageUrl(underCard)" :thumb-url="getCardThumbnailUrl(underCard)"></card-art>
         </div>
       </div>
 
@@ -61,6 +61,7 @@
           <card-art
             :card="isExiting ? outgoingCard : topCard"
             :url="getCardImageUrl(isExiting ? outgoingCard : topCard)"
+            :thumb-url="getCardThumbnailUrl(isExiting ? outgoingCard : topCard)"
             :priority="0"></card-art>
         </div>
       </div>
@@ -79,7 +80,7 @@
             <card-back-art :url="deckBackImage"></card-back-art>
           </div>
           <div v-if="bottomCard" class="face">
-            <card-art :card="bottomCard" :url="getCardImageUrl(bottomCard)"></card-art>
+            <card-art :card="bottomCard" :url="getCardImageUrl(bottomCard)" :thumb-url="getCardThumbnailUrl(bottomCard)"></card-art>
           </div>
         </div>
       </div>
@@ -97,7 +98,7 @@
           <card-back-art :url="deckBackImage"></card-back-art>
         </div>
         <div v-if="lastPlacedCard" class="face">
-          <card-art :card="lastPlacedCard" :url="getCardImageUrl(lastPlacedCard)"></card-art>
+          <card-art :card="lastPlacedCard" :url="getCardImageUrl(lastPlacedCard)" :thumb-url="getCardThumbnailUrl(lastPlacedCard)"></card-art>
         </div>
       </div>
 
@@ -173,7 +174,9 @@
               <card-art
                 v-if="position.card.faceUp"
                 :card="position.card"
-                :url="getCardImageUrl(position.card)"></card-art>
+                :url="getCardImageUrl(position.card)"
+                :thumb-url="getCardThumbnailUrl(position.card)"
+                thumbnail-only></card-art>
               <card-back-art v-else :url="deckBackImage"></card-back-art>
             </div>
             <!-- Etiqueta de la posición: encima si la carta va girada -->
@@ -297,7 +300,7 @@
                   <card-back-art :url="deckBackImage"></card-back-art>
                 </div>
                 <div class="face" :style="previewFaceStyle('position', position)">
-                  <card-art :card="position.card" :url="getCardImageUrl(position.card)"></card-art>
+                  <card-art :card="position.card" :url="getCardImageUrl(position.card)" :thumb-url="getCardThumbnailUrl(position.card)"></card-art>
                 </div>
               </div>
               <!-- Pulso de inversión (SPEC 40): dentro del contenedor girado
@@ -729,6 +732,13 @@
       <span v-if="card && card.symbol" class="card-symbol">{{ card.symbol }}</span>
       <span v-if="card" class="card-name">{{ card.name }}</span>
     </div>
+    <img
+      v-if="thumbnailUrl"
+      :key="thumbnailUrl"
+      :src="thumbnailUrl"
+      class="card-thumb"
+      alt=""
+      @error="markImageFailed(thumbUrl)" />
     <img
       v-if="imageUrl"
       :key="imageUrl"

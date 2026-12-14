@@ -67,6 +67,9 @@ export const validateDeck = (deck, expectedId = null) => {
     if (card.image !== undefined && !isSimpleFileName(card.image)) {
       errors.push(`${label}.image debe ser un nombre de archivo simple`);
     }
+    if (card.thumbnail !== undefined && !isSimpleFileName(card.thumbnail)) {
+      errors.push(`${label}.thumbnail debe ser un nombre de archivo simple`);
+    }
     if (card.symbol !== undefined && !isNonEmptyString(card.symbol)) {
       errors.push(`${label}.symbol debe ser un string no vacío`);
     }

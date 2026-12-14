@@ -4,10 +4,9 @@
 > aprendido leyendo e implementando el proyecto, no solo lo que dicen las
 > specs. Se actualiza al cerrar cada spec o al descubrir una trampa nueva.
 >
-> Última revisión: 2026-12-13 · Rama de referencia: `spec-45-fuentes-separadas-y-pruebas`
-> Specs implementados en el código: 01–05, 07 y 09–43, más 45, 46, 47 y 48. Las specs 06 y
-> 08 también están implementadas, aunque su cabecera sigue diciendo «Aprobado»;
-> la 44 sigue en Borrador.
+> Última revisión: 2026-12-14 · Rama de referencia: `spec-44-peso-imagenes-carta`
+> Specs implementados en el código: 01–05, 07 y 09–48. Las specs 06 y 08
+> también están implementadas, aunque su cabecera sigue diciendo «Aprobado».
 
 ## 1. Reglas del proyecto
 
@@ -44,8 +43,10 @@
 | `public/vendor/` | Vue e Interact fijados; la app no depende de CDN. |
 | `tests/` | `node --test`: contratos y funciones puras, más la versión vendorizada. |
 | `public/guia.html` | Guía estática enlazada desde la ayuda: HTML y CSS autocontenidos, sin atajos duplicados. |
-| `public/decks/rws/deck.json` | Mazo Rider-Waite-Smith: 78 cartas + `back-03.png`. |
-| `public/decks/rws/img/` | 78 imágenes (`major_00…21`, `cups`, `pents`, `swords`, `wands` 01–14) y el dorso. |
+| `public/decks/rws/deck.json` | Mazo Rider-Waite-Smith: 78 cartas + `back-03.webp`; declara `image` y `thumbnail`. |
+| `public/decks/rws/img/` | 78 artes finales WebP (`major_00…21`, `cups`, `pents`, `swords`, `wands` 01–14), sus `*.thumb.webp` y el dorso. |
+| `public/decks/marseille/deck.json` | Tarot de Marsella (`imageFit: contain`): 78 cartas + `cardback.webp`; declara `image` y `thumbnail`. |
+| `public/decks/marseille/img/` | 78 artes finales WebP, sus `*.thumb.webp` y el dorso. |
 | `public/decks/french/deck.json` | Baraja francesa: 52 cartas sin imágenes, con símbolos Unicode. |
 | `public/spreads/` | Tiradas de producto: `celtic-cross.json` y variantes de tres cartas. |
 | `specs/` | Specs del producto, en español. |
@@ -132,7 +133,8 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 | `description` | no | string; lectura al derecho. |
 | `description-inverted` | no | string; lectura invertida. |
 | `description-extra` | no | string; datos adicionales (elemento, astro, etc.). |
-| `image` | no | nombre de archivo simple. |
+| `image` | no | nombre de archivo simple; arte final de la carta. |
+| `thumbnail` | no | nombre de archivo simple; miniatura para superficies pequeñas. Si falta, se usa `image` como marcador. |
 | `symbol` | no | string no vacío; pensado para caras sin imagen. |
 
 ### Tirada (`validateSpread` / `parseSpread`)
@@ -572,29 +574,67 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 - `deckBackImage = decks/[currentDeck.id]/img/[backImage]` si existe.
 - `getCardImageUrl(card) = decks/[currentDeck.id]/img/[card.image]` si la
   carta declara `image`; si no, `null`.
-- No se derivan nombres de archivo ni se busca por nombre de carta.
-- La cara siempre contiene el bloque `symbol` + `name` debajo de la imagen: es
-  la cara base de los mazos sin arte, el respaldo de un archivo ausente y el
+- `getCardThumbnailUrl(card) = decks/[currentDeck.id]/img/[card.thumbnail]` si la
+  carta declara `thumbnail`; si no, `getCardImageUrl(card)` (SPEC 44). No se
+  deriva `*.thumb.webp` a partir de `image` ni se busca por nombre de carta.
+- La cara siempre contiene el bloque `symbol` + `name` debajo de las imágenes:
+  es la cara base de los mazos sin arte, el respaldo de un archivo ausente y el
   marcador de carga. `hideFailedImage` ya no existe.
 - Caché de arte (SPEC 43/48): `createArtCache` (`js/ui/art-cache.js`) es una
   fábrica inyectable (`createImage`, `limit`) con estado por URL dentro de la
   instancia (`ready`/`failed` reactivos, `pending` no reactivo) y dos colas
-  (prioridad 0: dorso y cima; 1: el resto). La app y los componentes comparten
-  `sharedArtCache()`.
+  (prioridad 0: dorso, cima y miniaturas; 1: artes finales del resto). La app y
+  los componentes comparten `sharedArtCache()`.
 - El `<img>` lo montan `CardArt` y `CardBackArt` (`js/ui/components.js`) solo
   si su URL está lista y con `key` por URL: un elemento nunca cambia de `src`
   ni pinta el arte de otra carta.
 - Cada componente calienta su URL en `setup`, antes del montaje: `CardArt`
-  acepta `priority` (la cima pasa 0; el resto 1) y `CardBackArt` es siempre 0.
-  No hay lista espejo (`collectMountedImageUrls` desapareció): añadir una capa
-  solo exige montar el componente. Máximo 4 descargas simultáneas; sin
+  acepta `url`, `thumbUrl`, `thumbnailOnly` y `priority` (la cima pasa 0; el
+  resto 1) y `CardBackArt` es siempre 0. `CardArt` pide primero `thumbUrl` con
+  prioridad 0 y después el arte final con `priority`; con `thumbnailOnly`
+  (mini-carta de la franja) no pide el arte final. Si `thumbUrl` coincide con
+  `url` (mazo sin `thumbnail`), la capa `.card-thumb` no se monta en la carta
+  grande —sería el mismo bitmap dos veces—, pero en la franja sí es el único
+  arte. No hay lista espejo (`collectMountedImageUrls` desapareció): añadir una
+  capa solo exige montar el componente. Máximo 4 descargas simultáneas; sin
   prefetch especulativo.
+- Superficies (SPEC 44): cima, siguiente, vistas previas y huecos de la tirada
+  montan `.card-thumb` debajo de `.card-image`; en la carta grande la miniatura
+  se ve borrosa (`filter: blur(6px); transform: scale(1.05)`) y en huecos y
+  franja nítida. La mini-carta de la franja monta solo `.card-thumb` cuando el
+  mazo declara miniatura. `.fit-contain .card-thumb` respeta las bandas
+  laterales. Las miniaturas no llevan animación; si fallan, queda el texto hasta
+  que llegue el arte final.
 - Un 404 o un corte de red queda en `failed`, sin icono roto ni reintento por
   render; el evento `online` llama a `retryFailed()`, que re-encola las
   fallidas con su prioridad.
 - `.card-image` no lleva animación: el elemento se remonta en cada cambio de
   carta, así que un fundido por montaje destella en cada paso. El arte aparece
   ya decodificado, con corte directo.
+- Assets de carta (SPEC 44): `decks/<id>/img/` es plana y versiona solo lo que
+  la app sirve: `<base>.webp` para el arte final y `<base>.thumb.webp` para la
+  miniatura; el dorso solo tiene arte final. Los originales (PNG de `rws`, JPG
+  de `marseille`) quedan fuera del repo. Presupuestos: arte final mediana
+  ≤ 120 KB, máximo ≤ 160 KB y dorso ≤ 120 KB; miniatura ≤ 16 KB; 78 miniaturas
+  ≤ 1,4 MB; `rws/img` ≤ 10 MB y `marseille/img` ≤ 7 MB. Medidas actuales:
+  `rws` 9.798.970 B (arte final mediana 116.479 B, máximo 150.134 B, dorso
+  37.508 B; miniaturas 829.856 B, máximo 15.606 B) y `marseille` 4.714.598 B
+  (arte final mediana 49.149 B, máximo 61.672 B, dorso 97.096 B; miniaturas
+  918.460 B, máximo 15.682 B).
+- Generación de assets fuera de la app (no hay build ni conversión en runtime).
+  Con `cwebp` (o el equivalente de ImageMagick con `-resize`/`-strip`/`-quality`):
+  ```sh
+  # rws: arte final 640 px q72 y miniatura 160 px q68 (partiendo de PNG)
+  cwebp -q 72 -resize 640 0 -metadata none major_00.png -o major_00.webp
+  cwebp -q 68 -resize 160 0 -metadata none major_00.png -o major_00.thumb.webp
+  # marseille: conserva 293x567 sin ampliar, arte final q82 y miniatura 140 px q65
+  cwebp -q 82 -metadata none a01.jpg -o a01.webp
+  cwebp -q 65 -resize 140 0 -metadata none a01.jpg -o a01.thumb.webp
+  ```
+  Los valores nominales del spec (720 px q82 y miniaturas 240 px q72) superaban
+  los presupuestos con estos originales; se bajaron a los medidos. El
+  `deck.json` se actualizó una vez conservando el orden de claves y la
+  indentación de 2 espacios.
 - Pantallas y tokens (SPEC 48): ayuda y administrador comparten `.app-screen`
   en `screens.css`; `guia.html` enlaza `styles/tokens.css` en lugar de copiar
   `--surface-base`/`--tone-*`; `tests/styles.test.js` fija los contratos
@@ -700,6 +740,11 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 29. **La imagen solo se pide porque está montada.** El calentado es la única
     vía de descarga: cada `CardArt`/`CardBackArt` calienta su URL en `setup`.
     Si una capa nueva no usa esos componentes, su imagen nunca se pide.
+30. **La capa de miniatura no se duplica cuando coincide con el arte final.**
+    Sin `thumbnail`, `getCardThumbnailUrl` devuelve `image`; en la carta grande
+    `CardArt` no monta `.card-thumb` porque sería el mismo bitmap dos veces.
+    En la franja (`thumbnailOnly`) la miniatura sí se monta aunque coincida:
+    es el único arte y evita pedir el archivo final.
 
 ## 13. Deuda conocida y horizonte
 
@@ -788,3 +833,4 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-13 | SPEC 46: catálogo único de comandos, esquema de ajustes, ciclo y panel únicos de descripción, predicado único de cartas y superficie del `setup` recortada a lo que usa la plantilla. |
 | 2026-12-14 | SPEC 47: estado efímero con dueño (`createTimers`, `createTapDetector`, sesiones con `reset()`, `resetReading`), una sola higiene de pantalla y cargador único de recursos. |
 | 2026-12-14 | SPEC 48: caché de arte inyectable, calentado desde los componentes (sin espejo), `.app-screen` y reglas CSS sin duplicados, tokens compartidos con la guía y contratos de CSS en pruebas. |
+| 2026-12-14 | SPEC 44: `thumbnail` opcional en el contrato, `getCardThumbnailUrl` sin derivar nombres, `.card-thumb` en `CardArt` (miniatura primero, franja solo miniatura), `rws`/`marseille` en WebP con miniaturas, presupuestos y pipeline offline documentados. |
