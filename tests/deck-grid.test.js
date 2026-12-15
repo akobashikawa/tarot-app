@@ -9,6 +9,9 @@ import {
   gridPageCards,
   gridPageForIndex,
   gridPageWindow,
+  cutDeckAt,
+  resolveGridTap,
+  wrapDeckIndex,
 } from '../public/js/core/deck-grid.js';
 
 const deckOf = (count) => Array.from({ length: count }, (_, index) => ({
@@ -84,4 +87,66 @@ test('la ventana de montaje incluye la página actual y sus adyacentes', () => {
   assert.deepEqual(gridPageWindow(4, 5), [3, 4]);
   assert.deepEqual(gridPageWindow(99, 3), [1, 2]);
   assert.deepEqual(gridPageWindow(0, 0), []);
+});
+
+test('cortar en la cima deja el mismo orden en una copia', () => {
+  const deck = deckOf(5);
+  const cut = cutDeckAt(deck, 0);
+  assert.deepEqual(cut.map(({ id }) => id), ['c0', 'c1', 'c2', 'c3', 'c4']);
+  assert.notEqual(cut, deck);
+});
+
+test('cortar en medio o al final trae la carta a la cima y deja las anteriores al fondo', () => {
+  const deck = deckOf(5);
+  assert.deepEqual(
+    cutDeckAt(deck, 2).map(({ id }) => id),
+    ['c2', 'c3', 'c4', 'c0', 'c1'],
+  );
+  assert.deepEqual(
+    cutDeckAt(deck, 4).map(({ id }) => id),
+    ['c4', 'c0', 'c1', 'c2', 'c3'],
+  );
+});
+
+test('cortar conserva las referencias, la orientación, el deckIndex y no muta la entrada', () => {
+  const deck = deckOf(5);
+  const before = deck.map(({ id }) => id);
+  const cut = cutDeckAt(deck, 3);
+  assert.deepEqual(deck.map(({ id }) => id), before);
+  cut.forEach((card) => assert.equal(deck.includes(card), true));
+  const moved = cut[0];
+  assert.equal(moved.id, 'c3');
+  assert.equal(moved.faceUp, deck[3].faceUp);
+  assert.equal(moved.reversed, deck[3].reversed);
+  assert.equal(moved.deckIndex, 3);
+  assert.equal(moved, deck[3]);
+});
+
+test('cortar con un índice inválido devuelve una copia sin girar el mazo', () => {
+  const deck = deckOf(4);
+  for (const index of [-1, 1.5, Number.NaN, 4, 99, '1']) {
+    const cut = cutDeckAt(deck, index);
+    assert.deepEqual(cut.map(({ id }) => id), ['c0', 'c1', 'c2', 'c3']);
+    assert.notEqual(cut, deck);
+  }
+  assert.deepEqual(cutDeckAt(null, 1), []);
+  assert.deepEqual(cutDeckAt([], 0), []);
+});
+
+test('resolveGridTap decide selección, volteo y ampliación en todos los estados', () => {
+  assert.equal(resolveGridTap({ selected: false, faceUp: false, doubleTap: false }), 'select');
+  assert.equal(resolveGridTap({ selected: false, faceUp: true, doubleTap: true }), 'select');
+  assert.equal(resolveGridTap({ selected: true, faceUp: false, doubleTap: false }), 'flip');
+  assert.equal(resolveGridTap({ selected: true, faceUp: false, doubleTap: true }), 'flip');
+  assert.equal(resolveGridTap({ selected: true, faceUp: true, doubleTap: false }), 'flip');
+  assert.equal(resolveGridTap({ selected: true, faceUp: true, doubleTap: true }), 'expand');
+});
+
+test('wrapDeckIndex recorre el mazo en círculo, también con una sola carta', () => {
+  assert.equal(wrapDeckIndex(2, 1, 5), 3);
+  assert.equal(wrapDeckIndex(4, 1, 5), 0);
+  assert.equal(wrapDeckIndex(0, -1, 5), 4);
+  assert.equal(wrapDeckIndex(80, 5, 78), 7);
+  assert.equal(wrapDeckIndex(0, 1, 1), 0);
+  assert.equal(wrapDeckIndex(0, -1, 1), 0);
 });

@@ -1,6 +1,7 @@
-// Paginación de la presentación en cuadrícula del mazo (SPEC 49): funciones
-// puras, sin Vue y sin DOM. El grid es una proyección de `deck`: estas
-// funciones solo calculan páginas, ventanas y el índice real de cada carta.
+// Paginación y acciones de la presentación en cuadrícula del mazo (SPEC
+// 49/50): funciones puras, sin Vue y sin DOM. El grid es una proyección de
+// `deck`: estas funciones solo calculan páginas, ventanas, el índice real de
+// cada carta, el corte y la decisión de toque.
 
 export const GRID_PAGE_SIZE_COMPACT = 4;
 export const GRID_PAGE_SIZE_WIDE = 9;
@@ -61,3 +62,28 @@ export const gridPageWindow = (page, pageCount) => {
   const to = Math.min(count - 1, current + 1);
   return Array.from({ length: to - from + 1 }, (_, offset) => from + offset);
 };
+
+// Corte del mazo: la carta en `index` pasa a la cima y las anteriores al fondo
+// en el mismo orden. Solo reordena referencias; no muta la entrada ni toca
+// propiedades de las cartas. Un índice inválido devuelve una copia sin girar.
+export const cutDeckAt = (cards, index) => {
+  if (!Array.isArray(cards)) return [];
+  const cut = Number.isInteger(index) ? index : 0;
+  if (cut <= 0 || cut >= cards.length) return [...cards];
+  return [...cards.slice(cut), ...cards.slice(0, cut)];
+};
+
+// Única decisión de acción para el toque del grid (SPEC 50). `selected` y
+// `faceUp` describen el estado al iniciar el toque; `doubleTap` indica que
+// llegó el segundo toque dentro de la ventana. La ventana y el registro de
+// toques viven en `createTapDetector`.
+export const resolveGridTap = ({ selected, faceUp, doubleTap }) => {
+  if (!selected) return 'select';
+  if (doubleTap && faceUp) return 'expand';
+  return 'flip';
+};
+
+// Recorrido circular de la carta ampliada: da la vuelta en ambos extremos,
+// incluido un mazo de una sola carta.
+export const wrapDeckIndex = (index, offset, length) =>
+  ((index + offset) % length + length) % length;

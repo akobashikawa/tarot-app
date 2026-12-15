@@ -1,5 +1,5 @@
-// Sesión de overlays (SPEC 23/25/30/47): modo enfoque, pestillo de revelado y
-// aviso de estado. Efímera y no persistente.
+// Sesión de overlays (SPEC 23/25/30/47/50): modo enfoque, pestillo de revelado
+// y aviso de estado. Efímera y no persistente.
 //
 // `reset()` no toca el enfoque a propósito: reiniciar la partida no debe
 // cambiar lo que el usuario está viendo.
@@ -14,16 +14,21 @@ export const createOverlaysSession = (deps) => {
   const spreadStripRevealed = ref(false);
 
   // Alternancia global: si no hay nada visible (modo enfoque o franja sin
-  // revelar en el mazo), muestra; si hay algo visible, oculta. En el mazo,
-  // mostrar activa también el revelado de la franja.
+  // revelar en el mazo), muestra; si hay algo visible, oculta. En el mazo y
+  // en la cuadrícula/carta ampliada (SPEC 50), mostrar activa también el
+  // revelado de la franja para que el estado sea coherente al volver al mazo.
   const overlaysAreHidden = computed(() =>
     overlaysHidden.value ||
     (deps.activeScreen.value === 'deck' && !spreadStripRevealed.value));
 
+  const revealsSpreadStrip = () =>
+    deps.activeScreen.value === 'deck' ||
+    deps.activeScreen.value === 'deckGrid';
+
   const toggle = () => {
     if (overlaysAreHidden.value) {
       overlaysHidden.value = false;
-      if (deps.activeScreen.value === 'deck') spreadStripRevealed.value = true;
+      if (revealsSpreadStrip()) spreadStripRevealed.value = true;
       overlayStatus.value = 'Franjas visibles';
     } else {
       overlaysHidden.value = true;

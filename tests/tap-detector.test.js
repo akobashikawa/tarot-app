@@ -64,6 +64,25 @@ test('el contexto del registro llega al toque simple', () => {
   assert.deepEqual(calls, [['single', 'a', { wasSelected: true }]]);
 });
 
+test('onDouble recibe el contexto del primer toque y los callbacks antiguos siguen funcionando', () => {
+  const { clock, detector, calls } = setup({
+    onDouble: (target, context) => calls.push(['double', target, context]),
+  });
+  detector.register('a', { wasSelected: false, faceUp: false });
+  clock.advance(100);
+  detector.register('a', { wasSelected: true, faceUp: true });
+  assert.deepEqual(calls, [['double', 'a', { wasSelected: false, faceUp: false }]]);
+  clock.advance(1000);
+  assert.deepEqual(calls, [['double', 'a', { wasSelected: false, faceUp: false }]]);
+
+  // El callback existente que solo declara `target` no se ve afectado.
+  const legacy = setup();
+  legacy.detector.register('b', { ignored: true });
+  legacy.clock.advance(50);
+  legacy.detector.register('b', { ignored: false });
+  assert.deepEqual(legacy.calls, [['double', 'b']]);
+});
+
 test('un objetivo nulo cancela el pendiente', () => {
   const { clock, detector, calls } = setup();
   detector.register('a');

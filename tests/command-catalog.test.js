@@ -24,8 +24,8 @@ const KEY_GRID = {
 
 const tables = createCommandTables({ keyGrid: KEY_GRID, zoneOrder: ZONE_ORDER });
 
-test('el catálogo cubre los 24 comandos', () => {
-  assert.equal(Object.keys(COMMAND_CATALOG).length, 24);
+test('el catálogo cubre los 28 comandos', () => {
+  assert.equal(Object.keys(COMMAND_CATALOG).length, 28);
 });
 
 test('toda entrada tiene una etiqueta no vacía', () => {
@@ -55,7 +55,7 @@ test('cada zona del diagrama tiene exactamente un comando', () => {
 });
 
 test('ninguna tecla se declara en dos comandos de la misma pantalla', () => {
-  for (const screen of ['deck', 'spreads', 'deckGrid']) {
+  for (const screen of ['deck', 'spreads', 'deckGrid', 'deckGridExpanded']) {
     const codes = Object.entries(COMMAND_CATALOG)
       .flatMap(([id, meta]) => (meta.keys?.[screen] ?? []).map((code) => [code, id]));
     const seen = new Map();
@@ -119,7 +119,7 @@ test('el mapa de la tirada conserva sus teclas y su orden', () => {
 test('el mapa de la cuadrícula deriva sus teclas y conserva el orden', () => {
   assert.deepEqual(Object.keys(tables.keymapDeckGrid), [
     'KeyQ', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp',
-    'PageDown', 'PageUp', 'Enter', 'NumpadEnter', 'Space',
+    'PageDown', 'PageUp', 'Enter', 'NumpadEnter', 'Space', 'KeyK',
   ]);
   assert.deepEqual(tables.keymapDeckGrid, {
     KeyQ: 'openDeckScreen',
@@ -132,7 +132,37 @@ test('el mapa de la cuadrícula deriva sus teclas y conserva el orden', () => {
     Enter: 'flipGridCard',
     NumpadEnter: 'flipGridCard',
     Space: 'flipGridCard',
+    KeyK: 'cutDeckAtSelected',
   });
+});
+
+test('la carta ampliada tiene su propio mapa con navegación, corte y descripción', () => {
+  assert.deepEqual(Object.keys(tables.keymapDeckGridExpanded), [
+    'KeyQ', 'KeyK',
+    'ArrowLeft', 'ArrowUp', 'PageUp',
+    'ArrowRight', 'ArrowDown', 'PageDown',
+    'Enter', 'NumpadEnter', 'Space', 'KeyS',
+  ]);
+  assert.deepEqual(tables.keymapDeckGridExpanded, {
+    KeyQ: 'openDeckScreen',
+    KeyK: 'cutDeckAtSelected',
+    ArrowLeft: 'expandPreviousCard',
+    ArrowUp: 'expandPreviousCard',
+    PageUp: 'expandPreviousCard',
+    ArrowRight: 'expandNextCard',
+    ArrowDown: 'expandNextCard',
+    PageDown: 'expandNextCard',
+    Enter: 'toggleExpandedOverlays',
+    NumpadEnter: 'toggleExpandedOverlays',
+    Space: 'toggleExpandedOverlays',
+    KeyS: 'toggleExpandedOverlays',
+  });
+  assert.deepEqual(COMMAND_CATALOG.openDeckScreen.keys, {
+    spreads: ['KeyQ'],
+    deckGrid: ['KeyQ'],
+    deckGridExpanded: ['KeyQ'],
+  });
+  assert.equal(COMMAND_CATALOG.cutDeckAtSelected.tone, 'deck');
 });
 
 test('el reflejo visual asocia comando y celda de la rejilla', () => {

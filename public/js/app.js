@@ -18,6 +18,7 @@ import {
 import { formatReadingMarkdown } from './core/reading.js';
 import { createTimers } from './core/timers.js';
 import { createTapDetector } from './core/tap-detector.js';
+import { cutDeckAt, resolveGridTap } from './core/deck-grid.js';
 import { createDeckAnimation } from './ui/deck-animation.js';
 import { createShuffleSession } from './ui/shuffle-session.js';
 import { createOverlaysSession } from './ui/overlays-session.js';
@@ -185,8 +186,9 @@ const app = createApp({
         deckIndex: index,
       }));
     const deck = ref(buildDeck(currentDeck.value));
-    // Presentación en cuadrícula (SPEC 49): sesión efímera sobre el mismo
-    // `deck`; posee página, tamaño, selección y ventana de páginas montadas.
+    // Presentación en cuadrícula (SPEC 49/50): sesión efímera sobre el mismo
+    // `deck`; posee página, tamaño, selección, carta ampliada y ventana de
+    // páginas montadas.
     const gridSession = createDeckGridSession({
       deck,
       viewportWidth: () => window.innerWidth,
@@ -195,6 +197,7 @@ const app = createApp({
       page: gridPage,
       pageSize: gridPageSize,
       selectedDeckIndex: gridSelectedDeckIndex,
+      expandedDeckIndex: gridExpandedDeckIndex,
       pageCount: gridPageCount,
       cards: gridCards,
       cardsForPage: gridCardsForPage,
@@ -205,8 +208,23 @@ const app = createApp({
       goToPage: gridGoToPage,
       selectByDeckIndex: gridSelectCard,
       moveSelection: moveGridSelection,
+      expandSelectedCard: gridExpandSelectedCard,
+      collapseExpanded: gridCollapseExpanded,
+      moveExpanded: gridMoveExpanded,
       setViewportWidth: setGridViewportWidth,
     } = gridSession;
+    // Carta ampliada (SPEC 50): la vista lee esta carta o su dorso; la
+    // selección y la página siguen viviendo en la sesión del grid.
+    const gridExpandedCard = computed(() =>
+      gridExpandedDeckIndex.value === null
+        ? null
+        : deck.value[gridExpandedDeckIndex.value] ?? null);
+    // El corte solo tiene sentido con una carta seleccionada que no sea ya
+    // la cima y con más de una carta en el mazo (SPEC 50).
+    const canCutGrid = computed(() =>
+      gridSelectedDeckIndex.value !== null &&
+      gridSelectedDeckIndex.value > 0 &&
+      deck.value.length > 1);
     // Carta en la cima del mazo (objeto carta); null con el mazo vacío
     const topCard = computed(() => deck.value[0] ?? null);
     // Carta siguiente, la que asoma debajo de la cima; null si no hay
@@ -241,6 +259,39 @@ const app = createApp({
       const card = deck.value[index];
       if (card) card.faceUp = !card.faceUp;
     };
+    // Carta ampliada (SPEC 50): se abre solo desde la seleccionada boca
+    // arriba; al cerrar se conservan página y selección.
+    const openExpandedCard = () => {
+      if (activeScreen.value !== 'deckGrid') return false;
+      if (!gridExpandSelectedCard()) return false;
+      // La descripción arranca oculta (SPEC 50): mismo estado de overlays.
+      hideOverlays();
+      return true;
+    };
+    const collapseExpandedCard = () => {
+      clearPendingGridTap();
+      gridCollapseExpanded();
+    };
+    const moveExpandedCard = (offset) => {
+      if (activeScreen.value !== 'deckGrid') return false;
+      if (gridExpandedDeckIndex.value === null) return false;
+      return gridMoveExpanded(offset);
+    };
+    // Corte en la carta seleccionada (SPEC 50): rotación pura de `deck`, sin
+    // tocar la tirada ni el historial. La selección pasa a 0 y la página a 0;
+    // si estaba ampliada, sigue ampliada sobre la misma carta.
+    const cutDeckAtSelected = () => {
+      const index = gridSelectedDeckIndex.value;
+      if (index === null || index <= 0 || deck.value.length <= 1) return;
+      clearPendingGridTap();
+      deck.value = cutDeckAt(deck.value, index);
+      gridSelectCard(0);
+      nextTick(() => {
+        if (activeScreen.value === 'deckGrid') scrollGridToPage(0);
+      });
+    };
+    // El botón «Cortar» entra por el mismo punto que la tecla K.
+    const runCutDeck = () => dispatch('cutDeckAtSelected');
 
     // Orientación manual (SPEC 40): el comando solo alterna `reversed` y
     // confirma con un pulso de borde, también cuando la carta está boca
@@ -861,8 +912,15 @@ const app = createApp({
     // saliente. No se persigue el ciclo del barajado.
     const cardDescriptionCard = computed(() => {
       if (!showCardDescription.value) return null;
-      if (activeScreen.value === 'admin' || activeScreen.value === 'help' ||
-          activeScreen.value === 'deckGrid') return null;
+      if (activeScreen.value === 'admin' || activeScreen.value === 'help') return null;
+
+      // Carta ampliada (SPEC 50): reutiliza el panel global; solo muestra
+      // descripción si la carta está boca arriba. Las boca abajo quedan sin
+      // descripción y el canvas/fuera de la ampliada no tiene texto propio.
+      if (activeScreen.value === 'deckGrid') {
+        const expanded = gridExpandedCard.value;
+        return expanded?.faceUp ? expanded : null;
+      }
 
       // En el mazo, la descripción de la cima acompaña al revelado de la
       // franja (SPEC 25): sin revelado, la pantalla queda limpia. En la
@@ -1445,6 +1503,7 @@ const app = createApp({
       keymapDeck: DECK_KEYMAP,
       keymapSpreads: SPREADS_KEYMAP,
       keymapDeckGrid: DECK_GRID_KEYMAP,
+      keymapDeckGridExpanded: DECK_GRID_EXPANDED_KEYMAP,
       keyFeedback: KEY_FEEDBACK,
     } = createCommandTables({ keyGrid: KEY_GRID, zoneOrder: ZONE_ORDER });
 
@@ -1549,15 +1608,15 @@ const app = createApp({
       flipTopCard();
     };
 
-    // Detector de toques del mazo (SPEC 14/47): un simple en el puntero
-    // alterna los overlays (SPEC 23/30) y un simple en la cima o en la
-    // franja no hace nada; el doble en el puntero voltea la cima y en la
-    // franja abre la tirada.
+    // Detector de toques del mazo (SPEC 14/47/50): un simple en el puntero
+    // o en la carta alterna los mismos overlays (SPEC 23/30/50); un simple
+    // en la franja no hace nada; el doble en el puntero o la carta voltea
+    // la cima y en la franja abre la tirada.
     const deckTaps = createTapDetector({
       timers,
       key: 'deck-tap',
       onSingle: (target) => {
-        if (target === 'pointer') toggleOverlays();
+        if (target === 'pointer' || target === 'card') toggleOverlays();
       },
       onDouble: (target) => {
         applyDeckDoubleTap(target === 'pointer' ? 'card' : target);
@@ -1631,24 +1690,97 @@ const app = createApp({
       clearPendingDeckTap();
     };
 
-    // Doble toque en la cuadrícula (SPEC 49): un toque simple no hace nada;
-    // el doble sobre la misma carta la selecciona y voltea. El movimiento
-    // de más de 10 px cancela el toque para no romper el scroll táctil.
+    // Toque en la cuadrícula (SPEC 49/50): `resolveGridTap` decide la acción
+    // a partir del estado del primer toque; la ventana y el registro siguen
+    // en el detector. La selección de una carta no seleccionada es inmediata;
+    // el volteo de una seleccionada espera la ventana para distinguir el
+    // doble toque que abre la ampliada.
+    const applyGridTapAction = (action, deckIndex) => {
+      if (activeScreen.value !== 'deckGrid') return;
+      if (action === 'select') {
+        if (gridSelectedDeckIndex.value !== deckIndex) gridSelectCard(deckIndex);
+        return;
+      }
+      if (action === 'flip') {
+        dispatch('flipGridCard', { deckIndex }, { flash: false });
+        return;
+      }
+      if (action === 'expand') {
+        if (gridSelectedDeckIndex.value !== deckIndex) gridSelectCard(deckIndex);
+        openExpandedCard();
+      }
+    };
+
+    const toggleExpandedOverlays = () => {
+      if (activeScreen.value !== 'deckGrid' ||
+          gridExpandedDeckIndex.value === null) return;
+      toggleOverlays();
+    };
+
     const gridTaps = createTapDetector({
       timers,
       key: 'grid-tap',
-      onSingle: () => {},
-      onDouble: (deckIndex) => {
-        if (activeScreen.value !== 'deckGrid') return;
-        gridSelectCard(deckIndex);
-        dispatch('flipGridCard', { deckIndex }, { flash: false });
+      onSingle: (target, context) => {
+        if (target === 'expanded') {
+          toggleExpandedOverlays();
+          return;
+        }
+        const action = resolveGridTap({
+          selected: context?.selected ?? false,
+          faceUp: context?.faceUp ?? false,
+          doubleTap: false,
+        });
+        applyGridTapAction(action, target);
+      },
+      onDouble: (target, context) => {
+        if (target === 'expanded') {
+          if (activeScreen.value === 'deckGrid' &&
+              gridExpandedDeckIndex.value !== null) {
+            collapseExpandedCard();
+          }
+          return;
+        }
+        const action = resolveGridTap({
+          selected: context?.selected ?? false,
+          faceUp: context?.faceUp ?? false,
+          doubleTap: true,
+        });
+        applyGridTapAction(action, target);
       },
     });
 
     const clearPendingGridTap = () => gridTaps.cancel();
 
-    const findGridCardAt = (x, y) => {
-      const element = document.elementFromPoint?.(x, y);
+    // Un toque sobre una carta no seleccionada se selecciona al instante;
+    // el contexto del primer toque viaja al detector para resolver el doble
+    // con el estado inicial, no con la selección ya aplicada.
+    const registerGridTap = (target) => {
+      if (activeScreen.value !== 'deckGrid') return;
+      if (target === 'expanded') {
+        if (gridExpandedDeckIndex.value !== null) gridTaps.register('expanded');
+        return;
+      }
+      const deckIndex = target;
+      const card = deck.value[deckIndex];
+      if (!card) return;
+      const isSamePending = gridTaps.isPending() &&
+        gridTaps.pendingTarget() === deckIndex;
+      const context = {
+        selected: gridSelectedDeckIndex.value === deckIndex,
+        faceUp: !!card.faceUp,
+      };
+      if (!isSamePending &&
+          resolveGridTap({ ...context, doubleTap: false }) === 'select') {
+        gridSelectCard(deckIndex);
+      }
+      gridTaps.register(deckIndex, context);
+    };
+
+    // Solo los objetivos de carta arman el toque: las `.grid-card` del grid y
+    // `.grid-expanded-card` en la ampliada. El panel de descripción vive en
+    // `.description-layer` y queda fuera.
+    const gridTapTargetOf = (element) => {
+      if (element?.closest?.('.grid-expanded-card')) return 'expanded';
       const card = element?.closest?.('.grid-card');
       const rawIndex = card?.dataset?.deckIndex;
       if (rawIndex === undefined || rawIndex === '') return null;
@@ -1656,11 +1788,15 @@ const app = createApp({
       return Number.isInteger(deckIndex) ? deckIndex : null;
     };
 
+    const findGridTapTargetAt = (x, y) => {
+      const element = document.elementFromPoint?.(x, y);
+      return gridTapTargetOf(element);
+    };
+
     const onGridPointerDown = (event) => {
       if (activeScreen.value !== 'deckGrid' || event.button !== 0) return;
-      const card = event.target?.closest?.('.grid-card');
-      const deckIndex = card ? Number(card.dataset.deckIndex) : Number.NaN;
-      if (!Number.isInteger(deckIndex)) {
+      const target = gridTapTargetOf(event.target);
+      if (target === null) {
         gridTapPointer = null;
         clearPendingGridTap();
         return;
@@ -1673,7 +1809,7 @@ const app = createApp({
         id: event.pointerId,
         x: event.clientX,
         y: event.clientY,
-        deckIndex,
+        target,
         isCanceled: !event.isPrimary,
       };
     };
@@ -1690,15 +1826,15 @@ const app = createApp({
     const onGridPointerUp = (event) => {
       if (!gridTapPointer || event.pointerId !== gridTapPointer.id) return;
       const wasCanceled = gridTapPointer.isCanceled;
-      const startedIndex = gridTapPointer.deckIndex;
+      const startedTarget = gridTapPointer.target;
       gridTapPointer = null;
       if (wasCanceled || activeScreen.value !== 'deckGrid') return;
-      const endedIndex = findGridCardAt(event.clientX, event.clientY);
-      if (endedIndex !== startedIndex) {
+      const endedTarget = findGridTapTargetAt(event.clientX, event.clientY);
+      if (endedTarget !== startedTarget) {
         clearPendingGridTap();
         return;
       }
-      gridTaps.register(startedIndex);
+      registerGridTap(startedTarget);
     };
 
     const onGridPointerCancel = (event) => {
@@ -1753,6 +1889,7 @@ const app = createApp({
       deck: DECK_KEYMAP,
       spreads: SPREADS_KEYMAP,
       deckGrid: DECK_GRID_KEYMAP,
+      deckGridExpanded: DECK_GRID_EXPANDED_KEYMAP,
       admin: {},
       help: {},
     };
@@ -1762,6 +1899,7 @@ const app = createApp({
     const HELP_GLOSSARY = [
       { term: 'Mazo', definition: 'El conjunto de cartas que se barajan y se pasan de una en una.' },
       { term: 'Cuadrícula', definition: 'Vista del mazo que muestra varias cartas a la vez, en su orden y orientación actuales.' },
+      { term: 'Carta ampliada', definition: 'Vista a pantalla completa de una carta de la cuadrícula; muestra su cara o dorso reales y su descripción.' },
       { term: 'Tirada', definition: 'El conjunto de posiciones que se está leyendo.' },
       { term: 'Posición', definition: 'Cada hueco de la tirada, con su nombre y su lugar; puede estar vacío o tener una carta.' },
       { term: 'Puntero', definition: 'El icono que flota sobre la carta; se arrastra a una esquina o a un lado para ejecutar su acción.' },
@@ -1804,7 +1942,7 @@ const app = createApp({
     ];
     const GLOBAL_KEY_ROWS = [
       { keys: '? / F1', action: 'Abrir o cerrar la ayuda' },
-      { keys: 'Esc', action: 'Cerrar la ayuda, el administrador, las descripciones o la cuadrícula; si no hay nada, volver al mazo' },
+      { keys: 'Esc', action: 'Cerrar la ayuda, el administrador, las descripciones, la carta ampliada o la cuadrícula; si no hay nada, volver al mazo' },
       { keys: 'Ctrl/Cmd + C', action: 'Copiar la lectura en la tirada' },
     ];
 
@@ -1846,6 +1984,7 @@ const app = createApp({
       deck: groupHelpRows(KEYMAPS.deck, keyLabel),
       spreads: groupHelpRows(KEYMAPS.spreads, keyLabel),
       deckGrid: groupHelpRows(KEYMAPS.deckGrid, keyLabel),
+      deckGridExpanded: groupHelpRows(KEYMAPS.deckGridExpanded, keyLabel),
     }));
 
     // Gestos por comando (SPEC 34/41): misma fuente que las esquinas y
@@ -1875,7 +2014,13 @@ const app = createApp({
         resetDeckGrid();
         pushScreen('deckGrid');
       },
-      openDeckScreen: () => replaceScreen('deck'),
+      openDeckScreen: () => {
+        if (activeScreen.value === 'deckGrid' &&
+            gridExpandedDeckIndex.value !== null) {
+          collapseExpandedCard();
+        }
+        replaceScreen('deck');
+      },
       toggleHelp: () => (activeScreen.value === 'help' ? closeHelp() : openHelp()),
       showOverlays,
       copyReading: copyReadingMarkdown,
@@ -1888,6 +2033,10 @@ const app = createApp({
       gridNextPage,
       gridPreviousPage,
       flipGridCard,
+      cutDeckAtSelected,
+      expandPreviousCard: () => moveExpandedCard(-1),
+      expandNextCard: () => moveExpandedCard(1),
+      toggleExpandedOverlays,
     };
 
     const commands = Object.fromEntries(Object.entries(COMMAND_CATALOG).map(([id, meta]) => [
@@ -2066,7 +2215,11 @@ const app = createApp({
           if (spreadsOverlaysVisible.value) hideOverlays();
           else replaceScreen('deck');
         } else if (activeScreen.value === 'deckGrid') {
-          replaceScreen('deck');
+          if (gridExpandedDeckIndex.value !== null) {
+            collapseExpandedCard();
+          } else {
+            replaceScreen('deck');
+          }
         } else {
           hideOverlays(); // mazo: franja y descripcion de la cima
         }
@@ -2098,7 +2251,11 @@ const app = createApp({
           return;
         }
       }
-      const id = KEYMAPS[activeScreen.value]?.[event.code];
+      const keyScreen = activeScreen.value === 'deckGrid' &&
+          gridExpandedDeckIndex.value !== null
+        ? 'deckGridExpanded'
+        : activeScreen.value;
+      const id = KEYMAPS[keyScreen]?.[event.code];
       if (!id) return;
       // Todo comando de teclado cancela los toques pendientes de su
       // pantalla: si no, un tap a medias dispara 300 ms despues.
@@ -2387,6 +2544,9 @@ const app = createApp({
       gridCardsForPage,
       gridMountedPages,
       gridSelectedDeckIndex,
+      gridExpandedCard,
+      canCutGrid,
+      runCutDeck,
       gridScrollerRef,
       onGridScroll,
       helpGlossary: HELP_GLOSSARY,

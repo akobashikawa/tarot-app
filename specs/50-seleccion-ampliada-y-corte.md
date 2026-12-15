@@ -1,6 +1,6 @@
 # SPEC 50 — Selección, carta ampliada y corte
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 14, SPEC 17, SPEC 25, SPEC 30, SPEC 31, SPEC 33, SPEC 35, SPEC 41, SPEC 42, SPEC 43, SPEC 44, SPEC 46, SPEC 47, SPEC 49
 > **Fecha:** 2026-12-15
 > **Objetivo:** Completar la interacción de la cuadrícula con selección, volteo, carta ampliada y corte en la carta seleccionada, y hacer que el toque sobre la carta del mazo alterne los mismos overlays que el puntero.
@@ -182,25 +182,25 @@ const canCutGrid = computed(() =>
 
 ## Criterios de aceptación
 
-- [ ] En el grid, un toque en una carta no seleccionada la selecciona de inmediato.
-- [ ] Un toque en una carta seleccionada la voltea una sola vez tras la ventana de doble toque.
-- [ ] Un doble toque en una carta seleccionada boca arriba abre la ampliada; en carta no seleccionada o boca abajo equivale a un toque simple.
-- [ ] La ampliada respeta `faceUp`, `reversed` e `imageFit`, y carga el arte final con la miniatura como marcador.
-- [ ] La ampliada arranca con la descripción oculta.
-- [ ] Un toque en la ampliada alterna la descripción; un doble toque vuelve al grid.
-- [ ] En la ampliada, `Esc` vuelve al grid y `Q` vuelve directamente al mazo.
-- [ ] En la ampliada, `←`/`↑`/`PageUp` y `→`/`↓`/`PageDown` recorren cartas con vuelta circular; las boca abajo muestran su dorso y no tienen descripción.
-- [ ] `Enter`/`Espacio`/`S` alternan la descripción en la ampliada.
-- [ ] La selección y la página del grid siguen a la carta ampliada y se conservan al cerrar.
-- [ ] La visibilidad de descripción/franja es estado de vista compartido: abrir la ampliada la oculta y las preferencias siguen filtrando.
-- [ ] El botón «Cortar» y `K` están disponibles en grid y ampliada; se deshabilitan sin selección, con una carta o con la cima seleccionada.
-- [ ] Cortar deja a la carta seleccionada en la cima, las anteriores al fondo en el mismo orden, conserva `faceUp`/`reversed`/`deckIndex` y no toca la tirada.
-- [ ] Después de cortar, la misma carta queda seleccionada en índice 0, página 0 y scroll arriba; si estaba ampliada, sigue ampliada.
-- [ ] En el mazo, un toque simple sobre la carta alterna los mismos overlays que el puntero, respetando las preferencias; el doble toque sigue volteando la cima.
-- [ ] `npm test` pasa con las pruebas nuevas y actualizadas.
-- [ ] No se crean claves nuevas en `localStorage` ni cambia `tarot:settings:v1`.
-- [ ] La ayuda muestra la tabla de la carta ampliada y las teclas nuevas; la guía y la documentación reflejan los cambios.
-- [ ] La verificación de navegador cubre toques, ampliada, navegación circular, corte y tap de carta del mazo.
+- [x] En el grid, un toque en una carta no seleccionada la selecciona de inmediato.
+- [x] Un toque en una carta seleccionada la voltea una sola vez tras la ventana de doble toque.
+- [x] Un doble toque en una carta seleccionada boca arriba abre la ampliada; en carta no seleccionada o boca abajo equivale a un toque simple.
+- [x] La ampliada respeta `faceUp`, `reversed` e `imageFit`, y carga el arte final con la miniatura como marcador.
+- [x] La ampliada arranca con la descripción oculta.
+- [x] Un toque en la ampliada alterna la descripción; un doble toque vuelve al grid.
+- [x] En la ampliada, `Esc` vuelve al grid y `Q` vuelve directamente al mazo.
+- [x] En la ampliada, `←`/`↑`/`PageUp` y `→`/`↓`/`PageDown` recorren cartas con vuelta circular; las boca abajo muestran su dorso y no tienen descripción.
+- [x] `Enter`/`Espacio`/`S` alternan la descripción en la ampliada.
+- [x] La selección y la página del grid siguen a la carta ampliada y se conservan al cerrar.
+- [x] La visibilidad de descripción/franja es estado de vista compartido: abrir la ampliada la oculta y las preferencias siguen filtrando.
+- [x] El botón «Cortar» y `K` están disponibles en grid y ampliada; se deshabilitan sin selección, con una carta o con la cima seleccionada.
+- [x] Cortar deja a la carta seleccionada en la cima, las anteriores al fondo en el mismo orden, conserva `faceUp`/`reversed`/`deckIndex` y no toca la tirada.
+- [x] Después de cortar, la misma carta queda seleccionada en índice 0, página 0 y scroll arriba; si estaba ampliada, sigue ampliada.
+- [x] En el mazo, un toque simple sobre la carta alterna los mismos overlays que el puntero, respetando las preferencias; el doble toque sigue volteando la cima.
+- [x] `npm test` pasa con las pruebas nuevas y actualizadas.
+- [x] No se crean claves nuevas en `localStorage` ni cambia `tarot:settings:v1`.
+- [x] La ayuda muestra la tabla de la carta ampliada y las teclas nuevas; la guía y la documentación reflejan los cambios.
+- [x] La verificación de navegador cubre toques, ampliada, navegación circular, corte y tap de carta del mazo.
 
 ## Pruebas
 

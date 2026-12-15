@@ -4,8 +4,8 @@
 > aprendido leyendo e implementando el proyecto, no solo lo que dicen las
 > specs. Se actualiza al cerrar cada spec o al descubrir una trampa nueva.
 >
-> Última revisión: 2026-12-14 · Rama de referencia: `spec-44-peso-imagenes-carta`
-> Specs implementados en el código: 01–05, 07 y 09–48. Las specs 06 y 08
+> Última revisión: 2026-12-15 · Rama de referencia: `spec-50-seleccion-ampliada-y-corte`
+> Specs implementados en el código: 01–05, 07 y 09–50. Las specs 06 y 08
 > también están implementadas, aunque su cabecera sigue diciendo «Aprobado».
 
 ## 1. Reglas del proyecto
@@ -67,7 +67,7 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 | --- | --- | --- | --- |
 | `'deck'` | Base | — | Pila de cartas, puntero, franja de tirada, franja de debug, indicadores. |
 | `'spreads'` | Overlay | 30 | Tirada completa con zoom/pan y botones «← Mazo» / «⚙ Admin» / «?». |
-| `'deckGrid'` | Overlay | 30 | Cuadrícula del mazo: páginas de 4/9 cartas con scroll-snap, botón «← Mazo» e indicador de página. |
+| `'deckGrid'` | Overlay | 30 | Cuadrícula del mazo: páginas de 4/9 cartas con scroll-snap, selección, botón «Cortar», botón «← Mazo», indicador de página y carta ampliada en capa local opaca. |
 | `'admin'` | Overlay | 40 | Pestañas «Mazos», «Tiradas» y «Ajustes». |
 | `'help'` | Overlay | 45 | Ayuda: guía breve, gestos y tabla de teclas generada desde los mapas. |
 | Descripciones | Capa global (SPEC 17) | 35 | Zona inferior de carta y zona superior de posición. |
@@ -101,13 +101,14 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 - `createTimers` (`core/timers.js`): bolsa de temporizadores con clave
   (`after`, `every`, `stop`, `stopAll`); no quedan `setTimeout` sueltos.
 - `createTapDetector` (`core/tap-detector.js`): una sola máquina de toque
-  simple/doble para el mazo, la tirada y la cuadrícula, con la ventana de
-  300 ms.
+  simple/doble para el mazo, la tirada y la cuadrícula (también la carta
+  ampliada), con la ventana de 300 ms; `onDouble` recibe el contexto del primer
+  toque (SPEC 50).
 - Sesiones (`ui/`): `createDeckAnimation` (salida/entrada/giro),
   `createShuffleSession` (carga/tick/salida), `createDeckGridSession` (página,
-  tamaño, selección y ventana de páginas montadas), `createSpreadView` (zoom,
-  pan, pellizco, ajuste) y `createOverlaysSession` (enfoque/revelado). Cada una
-  posee su estado y expone `reset()`.
+  tamaño, selección, ampliada y ventana de páginas montadas), `createSpreadView`
+  (zoom, pan, pellizco, ajuste) y `createOverlaysSession` (enfoque/revelado).
+  Cada una posee su estado y expone `reset()`.
 - `resetReading` cancela los temporizadores, los toques y las sesiones, y
   repone mazo y tirada. `restartGame` solo elige la definición.
 - `createResourceLoader` unifica mazos y tiradas: isla, fetch, registro,
@@ -336,13 +337,16 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 - Detección propia por `pointerdown/move/up/cancel` sobre `#app` (no
   `dblclick`): tolerancia ~10 px y ventana ~300 ms.
 - Solo con `activeScreen === 'deck'`; se ignora durante salida y barajado.
-- Objetivo resuelto por coordenadas: primero la franja (cuando está visible),
-  después el puntero y la cima. El tap simple sobre el puntero alterna los
-  overlays con `toggleOverlays` (SPEC 25/30); no hay tecla de modo enfoque.
-- Doble toque en la cima → `flipTopCard()`: la orientación persiste.
+- Objetivo resuelto por coordenadas: primero el puntero, después la franja y
+  la cima/carta. El tap simple sobre el puntero o sobre la carta (`'pointer'` o
+  `'card'`) alterna los mismos overlays con `toggleOverlays` (SPEC 25/30/50),
+  respetando `showSpreadStrip` y `showCardDescription`; no hay tecla de modo
+  enfoque.
+- Doble toque en la cima o en el puntero → `flipTopCard()`: la orientación
+  persiste.
 - Doble toque en la franja visible → `activeScreen = 'spreads'`.
-- Un toque simple no hace nada salvo el revelado del puntero; cambiar de
-  pantalla descarta el pendiente.
+- Un toque simple en la franja no hace nada; cambiar de pantalla descarta el
+  pendiente.
 
 ## 8. Pantalla de tiradas
 
@@ -468,8 +472,12 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 - **Descripciones (SPEC 17/22):**
   - `cardDescriptionCard` usa `selectedPosition.card.faceUp` en tiradas y el
     `faceUp` de la cima en el mazo; durante `isExiting` usa `outgoingCard` y
-    su `faceUp`. En el mazo exige además `spreadStripRevealed` (SPEC 25). Se
-    oculta mientras `isShuffling`.
+    su `faceUp`. En el mazo exige además `spreadStripRevealed` (SPEC 25). En
+    `deckGrid` devuelve la carta ampliada (`gridExpandedCard`) solo si está
+    boca arriba (SPEC 50); en `admin`/`help` devuelve `null`. Se oculta
+    mientras `isShuffling`. La ampliada arranca con `hideOverlays()` y
+    reutiliza el panel global; un toque en `.grid-expanded-card` y
+    `Enter`/`Espacio`/`S` llaman a `toggleOverlays`.
   - `positionDescription` solo existe en `'spreads'` y depende de
     `selectedPosition` y `showPositionDescription`; no exige carta ni cara.
   - `buildDescriptionVariants` convierte los campos nombrados en
@@ -492,31 +500,41 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
     las flechas y la etiqueta actual permanecen.
   - El título superior es `N. NOMBRE`; el texto se interpola como plano y
     ambas zonas hacen scroll con `max-height` y `overflow-y: auto`.
-  - **Modo enfoque (SPEC 23/30):** `overlaysHidden` es efímero y oculta con
+  - **Modo enfoque (SPEC 23/30/50):** `overlaysHidden` es efímero y oculta con
     `v-if` la franja de tirada y las dos descripciones. Se alterna con un tap
-    en el fondo vacío de la tirada y con el tap del puntero en el mazo: ambos
-    llaman a `toggleOverlays`, el único comando de overlays. Si no hay nada
-    visible (por ejemplo, la franja aún sin revelar), muestra lo posible y
-    activa el revelado del mazo. `spreadStripRevealed` solo pasa de `false` a
-    `true`; el ocultar lo lleva `overlaysHidden` y la elección se conserva al
-    cambiar de pantalla. No hay atajo de teclado (`F` se retiró en SPEC 30).
-    No cambia las preferencias ni se persiste.
+    en el fondo vacío de la tirada, con el tap del puntero o de la carta en el
+    mazo y con el toque/teclas de la carta ampliada: todos llaman a
+    `toggleOverlays`, el único comando de overlays. Si no hay nada visible (por
+    ejemplo, la franja aún sin revelar), muestra lo posible y activa el
+    revelado del mazo; mostrar desde `deckGrid` (grid o ampliada) también
+    activa `spreadStripRevealed` para conservar la coherencia al volver.
+    `spreadStripRevealed` solo pasa de `false` a `true`; el ocultar lo lleva
+    `overlaysHidden` y la elección se conserva al cambiar de pantalla. No hay
+    atajo de teclado (`F` se retiró en SPEC 30). No cambia las preferencias ni
+    se persiste.
 
 ## 10. Teclado
 
-- **Mapa (`KEYMAPS`, SPEC 31/32/34/46/49).** Tabla declarativa por pantalla
+- **Mapa (`KEYMAPS`, SPEC 31/32/34/46/49/50).** Tabla declarativa por pantalla
   indexada por `event.code` (posición física, QWERTY): mazo
   `Q/W/E/A/S/D/Z/X/C`, flechas, `Enter`/`Espacio` (voltear) y `B`; tirada `S`,
   `Q`, `E`, `N`/`P`, flechas, `Enter`/`NumpadEnter`/`Espacio` y números
   `1`–`9`/`0`; cuadrícula `Q`, flechas (selección), `Enter`/`NumpadEnter`/
-  `Espacio` (voltear) y `PageUp`/`PageDown` (página). El administrador y la
+  `Espacio` (voltear), `PageUp`/`PageDown` (página) y `K` (cortar); carta
+  ampliada `Q`, `K`, flechas/`PageUp`/`PageDown` (recorrido circular),
+  `Enter`/`NumpadEnter`/`Espacio`/`S` (descripción). El administrador y la
   ayuda no tienen atajos propios; `?`/`F1` y `Esc` se resuelven antes de
   `KEYMAPS`. Las teclas de zona no se declaran por comando: `KEY_GRID`
   (tecla→zona) y la zona que declara `COMMAND_CATALOG` generan
   `ZONE_COMMANDS`, `DECK_KEYMAP` y `KEY_FEEDBACK`; las teclas extra, las de la
-  tirada y las de la cuadrícula viven en el mismo catálogo (`keys`), del que
-  sale `keymapDeckGrid`. `KeyZ` resuelve `openDeckGrid`; `resetDeckAndSpread`
-  ya no está en el catálogo.
+  tirada, las de la cuadrícula y las de la ampliada viven en el mismo catálogo
+  (`keys`), del que salen `keymapDeckGrid` y `keymapDeckGridExpanded`.
+  `KeyZ` resuelve `openDeckGrid`; `resetDeckAndSpread` ya no está en el
+  catálogo. `openDeckScreen` tiene `KeyQ` en `spreads`, `deckGrid` y
+  `deckGridExpanded`; `cutDeckAtSelected` tiene `KeyK` en ambos mapas del grid
+  y `expandPreviousCard`/`expandNextCard`/`toggleExpandedOverlays` solo en la
+  ampliada. `onKeyDown` elige `KEYMAPS.deckGridExpanded` cuando
+  `activeScreen === 'deckGrid'` y `gridExpandedDeckIndex !== null`.
 - **Despacho.** `dispatch(id, payload, { flash })` es el punto único; los
   gestos de la pantalla del mazo también pasan por él con `flash: false`.
   `COMMAND_CATALOG` declara `guarded` (exige `!isDeckBusy`) y `queueable`;
@@ -556,24 +574,27 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   tokens `--tone-*-bg` / `--tone-*-glow` en `:root` y las clases `.tone-*` solo
   los asignan: ajustar la paleta no toca componentes. El puntero agarrado y el
   círculo de barajado siguen dorados.
-- **Ayuda (SPEC 41/42).** `keyboardHelp` invierte `KEYMAPS` y agrupa teclas por
-  comando; `gestureHelp` hace lo mismo con `ZONE_COMMANDS` y `ZONE_LABELS`.
+- **Ayuda (SPEC 41/42/50).** `keyboardHelp` invierte `KEYMAPS` y agrupa teclas
+  por comando; `gestureHelp` hace lo mismo con `ZONE_COMMANDS` y `ZONE_LABELS`.
   `toggleHelp` (sin guarda ni cola) es el único comando de ayuda y lo despachan
   `?`/`F1`, `E` y la esquina superior derecha; las tablas se pintan en la
-  pantalla `'help'`, no en «Ajustes». `HELP_GLOSSARY` guarda las diez
-  definiciones y el diagrama es decorativo (`aria-hidden`, sin punteros);
-  `HELP_EXTRA_ROWS` (dígitos) y `GLOBAL_KEY_ROWS` (atajos globales) son las
-  únicas filas escritas a mano. Cada fila con tono añade `tone` y la plantilla
-  pinta un `.key-tone` con `--tone-bg`/`--tone-glow`. El foco entra en el `h1` y
-  vuelve al control de origen al cerrar; el reset con éxito no lo restaura y
-  deja la pila en `['deck']`.
-- **Mostrar y ocultar (SPEC 33).** `S` llama a `showOverlays` y `Esc` a
-  `hideOverlays`, ambos idempotentes; el tap del puntero y el fondo de la
-  tirada siguen usando `toggleOverlays`. `Esc` cierra por capas:
-  ayuda, administrador, descripciones visibles de la tirada y vuelta al mazo.
-  En la tirada «hay algo que ocultar» se decide por `spreadsOverlaysVisible`
-  (textos renderizados), no por `overlaysHidden`: sin selección no hay nada que
-  cerrar.
+  pantalla `'help'`, no en «Ajustes». `keyboardHelp` incluye las tablas
+  `deck`, `spreads`, `deckGrid` y `deckGridExpanded` («Carta ampliada»);
+  `HELP_GLOSSARY` guarda las doce definiciones (incluidas «Cuadrícula» y «Carta
+  ampliada») y el diagrama es decorativo (`aria-hidden`, sin punteros);
+  `HELP_EXTRA_ROWS` (dígitos) y `GLOBAL_KEY_ROWS` (atajos globales, con `Esc`
+  cerrando también la ampliada) son las únicas filas escritas a mano. Cada
+  fila con tono añade `tone` y la plantilla pinta un `.key-tone` con
+  `--tone-bg`/`--tone-glow`. El foco entra en el `h1` y vuelve al control de
+  origen al cerrar; el reset con éxito no lo restaura y deja la pila en
+  `['deck']`.
+- **Mostrar y ocultar (SPEC 33/50).** `S` llama a `showOverlays` y `Esc` a
+  `hideOverlays`, ambos idempotentes; el tap del puntero/carta y el fondo de la
+  tirada siguen usando `toggleOverlays`. `Esc` cierra por capas: ayuda,
+  administrador, descripciones visibles de la tirada, carta ampliada (vuelve al
+  grid), cuadrícula (vuelve al mazo) y, en el mazo, oculta overlays. En la
+  tirada «hay algo que ocultar» se decide por `spreadsOverlaysVisible` (textos
+  renderizados), no por `overlaysHidden`: sin selección no hay nada que cerrar.
 - **Límites.** No se persisten atajos, cursor ni ayuda; no hay navegación por
   `Tab`; las letras sueltas pueden chocar con extensiones del navegador.
 
@@ -783,10 +804,22 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   solo en la ayuda.
 - **Cuadrícula:** `deckGrid` proyecta `deck.value` en su orden actual con
   `faceUp`/`reversed` reales; páginas de 4 (≤600 px) o 9 (≥601 px) con
-  `scroll-snap` vertical, ventana de páginas montadas y miniaturas; doble
-  toque/click voltea solo `faceUp`; el resto de gestos de pila no aplica. La
-  página y la selección son efímeras y se reinician al abrir y al reiniciar la
-  lectura.
+  `scroll-snap` vertical, ventana de páginas montadas y miniaturas. SPEC 50
+  añade: selección inmediata de una carta no seleccionada; en la seleccionada,
+  volteo tras la ventana de 300 ms; doble toque en seleccionada boca arriba
+  abre la carta ampliada (`resolveGridTap` decide y `createTapDetector` pasa el
+  contexto del primer toque a `onDouble`; cualquier otro doble equivale a un
+  simple). La ampliada es una capa local opaca dentro de `deck-grid-screen` con
+  el arte final y la miniatura como marcador, respeta `faceUp`/`reversed`/
+  `imageFit`, arranca con `hideOverlays()` y sigue a selección y página; su
+  recorrido es circular (`wrapDeckIndex`), las boca abajo muestran dorso sin
+  descripción, un toque alterna overlays, un doble toque o `Esc` vuelve al grid
+  y `Q` directo al mazo. El corte (`cutDeckAt`, tecla `K` o botón «Cortar»)
+  rota `deck.value` por referencias conservando `faceUp`/`reversed`/`deckIndex`,
+  no toca tirada ni historial y deja selección 0, página 0 y scroll arriba
+  (la ampliada sigue abierta). La página, la selección, la ampliada y el estado
+  de overlays son efímeros y se reinician al abrir y al reiniciar la lectura;
+  `tarot:settings:v1` no cambia. El resto de gestos de pila no aplica.
 - **Información contextual:** SPEC 17 implementa la zona inferior de carta y
   la superior de posición. Queda pendiente mostrar la descripción del mazo
   cuando la carta está boca abajo, y editar descripciones desde el
@@ -850,3 +883,4 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-14 | SPEC 48: caché de arte inyectable, calentado desde los componentes (sin espejo), `.app-screen` y reglas CSS sin duplicados, tokens compartidos con la guía y contratos de CSS en pruebas. |
 | 2026-12-14 | SPEC 44: `thumbnail` opcional en el contrato, `getCardThumbnailUrl` sin derivar nombres, `.card-thumb` en `CardArt` (miniatura primero, franja solo miniatura), `rws`/`marseille` en WebP con miniaturas, presupuestos y pipeline offline documentados. |
 | 2026-12-14 | SPEC 49: pantalla `deckGrid` como proyección de `deck` (paginación pura 4/9, scroll-snap, selección y teclado, doble toque que voltea solo `faceUp`); `Z`/abajo-izquierda abre la cuadrícula y el reset queda solo en la ayuda; colocar una carta revela la franja si `showSpreadStrip` está activo; `grid.css` después de `deck.css`, ayuda y guía actualizadas. |
+| 2026-12-15 | SPEC 50: selección, doble toque con contexto, carta ampliada con arte final y descripción reutilizada, navegación circular, corte por rotación (`K`/«Cortar») y mapa `deckGridExpanded`; overlays compartidos con el pestillo desde `deckGrid` y tap simple sobre carta o puntero en el mazo; ayuda con tabla «Carta ampliada» y glosario de doce términos; sin persistencia nueva. |
