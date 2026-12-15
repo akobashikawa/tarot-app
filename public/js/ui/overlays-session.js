@@ -38,6 +38,15 @@ export const createOverlaysSession = (deps) => {
     if (!overlaysAreHidden.value) toggle();
   };
 
+  // Colocar una carta en la tirada (SPEC 49): si la franja está permitida
+  // por las preferencias, sale del modo enfoque y se revela; con la
+  // preferencia apagada no toca ni el enfoque ni el pestillo.
+  const revealOnPlacement = () => {
+    if (!deps.showSpreadStrip.value) return;
+    overlaysHidden.value = false;
+    spreadStripRevealed.value = true;
+  };
+
   const spreadStripVisible = computed(() =>
     deps.showSpreadStrip.value &&
     !overlaysHidden.value &&
@@ -54,6 +63,7 @@ export const createOverlaysSession = (deps) => {
     toggle,
     show,
     hide,
+    revealOnPlacement,
     reset,
   };
 };

@@ -3,11 +3,10 @@
 // ejecución—. No contiene funciones: `run` se vincula en app.js.
 //
 // El orden de las entradas fija el orden de las teclas extra y, con él, el de
-// las filas generadas de la ayuda: primero las teclas de la tirada
-// (S, Q, E, R, N, P, Enter) y después las extra del mazo (S, B, R, Enter,
-// flechas). Las teclas de zona NO se declaran aquí: `KEY_GRID` sigue siendo la
-// fuente del diagrama físico y este catálogo solo aporta la zona de cada
-// comando.
+// las filas generadas de la ayuda. Las teclas de zona NO se declaran aquí:
+// `KEY_GRID` sigue siendo la fuente del diagrama físico y este catálogo solo
+// aporta la zona de cada comando. Las teclas de la cuadrícula (SPEC 49) viven
+// en `keys.deckGrid`, junto a las de la tirada y las extra del mazo.
 
 export const TONE_NAMES = ['spreads', 'deck', 'danger', 'help'];
 
@@ -15,11 +14,14 @@ export const COMMAND_CATALOG = {
   openSpreadsScreen: {
     label: 'Ir a la tirada', zone: 'top-left', tone: 'spreads', guarded: true,
   },
+  openDeckGrid: {
+    label: 'Ver las cartas en cuadrícula', zone: 'bottom-left', tone: 'deck', guarded: true,
+  },
   showOverlays: {
     label: 'Mostrar franjas y descripciones', keys: { deck: ['KeyS'], spreads: ['KeyS'] },
   },
   openDeckScreen: {
-    label: 'Volver al mazo', keys: { spreads: ['KeyQ'] },
+    label: 'Volver al mazo', keys: { spreads: ['KeyQ'], deckGrid: ['KeyQ'] },
   },
   toggleHelp: {
     label: 'Abrir o cerrar la ayuda', zone: 'top-right', tone: 'help',
@@ -46,6 +48,22 @@ export const COMMAND_CATALOG = {
   confirmSelection: {
     label: 'Colocar o voltear la posición', keys: { spreads: ['Enter', 'NumpadEnter', 'Space'] },
   },
+  moveGridSelectionNext: {
+    label: 'Siguiente carta en la cuadrícula', keys: { deckGrid: ['ArrowRight', 'ArrowDown'] },
+  },
+  moveGridSelectionPrevious: {
+    label: 'Carta anterior en la cuadrícula', keys: { deckGrid: ['ArrowLeft', 'ArrowUp'] },
+  },
+  gridNextPage: {
+    label: 'Página siguiente de la cuadrícula', keys: { deckGrid: ['PageDown'] },
+  },
+  gridPreviousPage: {
+    label: 'Página anterior de la cuadrícula', keys: { deckGrid: ['PageUp'] },
+  },
+  flipGridCard: {
+    label: 'Voltear la carta seleccionada en la cuadrícula', tone: 'deck',
+    keys: { deckGrid: ['Enter', 'NumpadEnter', 'Space'] },
+  },
   copyReading: { label: 'Copiar la lectura' },
   selectPosition: { label: 'Seleccionar una posición' },
   placeTopCard: {
@@ -66,9 +84,6 @@ export const COMMAND_CATALOG = {
   },
   turnDeck: {
     label: 'Voltear el mazo', zone: 'bottom-right', tone: 'deck',
-  },
-  resetDeckAndSpread: {
-    label: 'Restablecer mazo y tirada', zone: 'bottom-left', tone: 'danger', guarded: true,
   },
 };
 
@@ -96,6 +111,7 @@ export const createCommandTables = ({ keyGrid, zoneOrder }) => {
       ...keysFor('deck'),
     },
     keymapSpreads: keysFor('spreads'),
+    keymapDeckGrid: keysFor('deckGrid'),
     keyFeedback: Object.fromEntries(
       Object.entries(keyGrid).map(([code, cell]) => [zoneCommands[cell.zone], cell]),
     ),

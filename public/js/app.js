@@ -21,6 +21,7 @@ import { createTapDetector } from './core/tap-detector.js';
 import { createDeckAnimation } from './ui/deck-animation.js';
 import { createShuffleSession } from './ui/shuffle-session.js';
 import { createOverlaysSession } from './ui/overlays-session.js';
+import { createDeckGridSession } from './ui/deck-grid-session.js';
 import { createSpreadView } from './ui/spread-view.js';
 import { COMMAND_CATALOG, createCommandTables } from './core/command-catalog.js';
 import { createDescriptionCycler } from './ui/description-cycler.js';
@@ -102,6 +103,13 @@ const app = createApp({
     // (SPEC 25).
     const stripRef = ref(null);
 
+    // Contenedor de páginas del grid (SPEC 49): su scroll vertical fija la
+    // página activa y la página activa lo desplaza con scroll-snap.
+    const gridScrollerRef = ref(null);
+    // Puntero en curso sobre una carta del grid (SPEC 49): punto de partida
+    // y si dejó de ser un toque por movimiento o multitáctil.
+    let gridTapPointer = null; // { id, x, y, deckIndex, isCanceled }
+
     // Preferencias persistentes (SPEC 15/46): el esquema y la lectura
     // tolerante viven en core/settings-store.js. `storageAvailable` refleja el
     // último resultado para avisar en «Ajustes».
@@ -177,6 +185,28 @@ const app = createApp({
         deckIndex: index,
       }));
     const deck = ref(buildDeck(currentDeck.value));
+    // Presentación en cuadrícula (SPEC 49): sesión efímera sobre el mismo
+    // `deck`; posee página, tamaño, selección y ventana de páginas montadas.
+    const gridSession = createDeckGridSession({
+      deck,
+      viewportWidth: () => window.innerWidth,
+    });
+    const {
+      page: gridPage,
+      pageSize: gridPageSize,
+      selectedDeckIndex: gridSelectedDeckIndex,
+      pageCount: gridPageCount,
+      cards: gridCards,
+      cardsForPage: gridCardsForPage,
+      mountedPages: gridMountedPages,
+      reset: resetDeckGrid,
+      nextPage: gridNextPage,
+      previousPage: gridPreviousPage,
+      goToPage: gridGoToPage,
+      selectByDeckIndex: gridSelectCard,
+      moveSelection: moveGridSelection,
+      setViewportWidth: setGridViewportWidth,
+    } = gridSession;
     // Carta en la cima del mazo (objeto carta); null con el mazo vacío
     const topCard = computed(() => deck.value[0] ?? null);
     // Carta siguiente, la que asoma debajo de la cima; null si no hay
@@ -201,6 +231,15 @@ const app = createApp({
     const turnDeckOver = () => {
       deck.value.reverse();
       deck.value.forEach((card) => { card.faceUp = !card.faceUp; });
+    };
+    // Volteo desde la cuadrícula (SPEC 49): solo alterna `faceUp` de la
+    // carta real del mazo, igual que la cima; el doble toque pasa su índice
+    // y el teclado usa la selección.
+    const flipGridCard = (payload) => {
+      const index = payload?.deckIndex ?? gridSelectedDeckIndex.value;
+      if (!Number.isInteger(index)) return;
+      const card = deck.value[index];
+      if (card) card.faceUp = !card.faceUp;
     };
 
     // Orientación manual (SPEC 40): el comando solo alterna `reversed` y
@@ -308,6 +347,7 @@ const app = createApp({
       toggle: toggleOverlays,
       show: showOverlays,
       hide: hideOverlays,
+      revealOnPlacement: revealSpreadOnPlacement,
     } = overlaysSession;
 
     // Tirada activa (SPEC 08/15/20): el arranque la reemplaza por la
@@ -448,7 +488,7 @@ const app = createApp({
     // mazo es la inicial y la principal; la de tiradas la cubre, el
     // administrador se apila encima y la ayuda se apila sobre
     // cualquiera. El estado es efímero: no se persiste.
-    const screenStack = ref(['deck']); // 'deck' | 'spreads' | 'admin' | 'help'
+    const screenStack = ref(['deck']); // 'deck' | 'deckGrid' | 'spreads' | 'admin' | 'help'
     const activeScreen = computed(() => screenStack.value[screenStack.value.length - 1]);
     const previousScreen = computed(() => screenStack.value[screenStack.value.length - 2] ?? null);
 
@@ -485,6 +525,7 @@ const app = createApp({
     // Etiqueta del botón de volver según la pantalla de origen (SPEC 41)
     const backLabel = computed(() => ({
       deck: '← Mazo',
+      deckGrid: '← Cuadrícula',
       spreads: '← Tiradas',
       admin: '← Admin',
       help: '← Ayuda',
@@ -533,12 +574,14 @@ const app = createApp({
       helpReturnFocus = active && active !== document.body ? active : null;
       clearPendingDeckTap();
       clearPendingTap();
+      clearPendingGridTap();
       pushScreen('help');
     };
 
     const closeHelp = () => {
       clearPendingDeckTap();
       clearPendingTap();
+      clearPendingGridTap();
       closeScreen();
       const target = helpReturnFocus;
       helpReturnFocus = null;
@@ -710,6 +753,24 @@ const app = createApp({
       return candidates[0].slot;
     };
 
+    // Scroll del grid (SPEC 49): una página mide el alto visible del
+    // contenedor; el scroll mueve la página y la página desplaza el scroll.
+    const scrollGridToPage = (pageIndex) => {
+      const scroller = gridScrollerRef.value;
+      if (!scroller || !scroller.clientHeight) return;
+      const top = pageIndex * scroller.clientHeight;
+      if (Math.abs(scroller.scrollTop - top) < 1) return;
+      scroller.scrollTop = top;
+    };
+
+    const onGridScroll = () => {
+      if (activeScreen.value !== 'deckGrid') return;
+      const scroller = gridScrollerRef.value;
+      if (!scroller || !scroller.clientHeight) return;
+      const nextPage = Math.round(scroller.scrollTop / scroller.clientHeight);
+      if (nextPage !== gridPage.value) gridGoToPage(nextPage);
+    };
+
     // Higiene de pantalla (SPEC 07/32/40/47): un solo watcher cancela lo
     // efímero que no debe cruzar de pantalla (toques, giros y vista previa),
     // saca el foco de la pantalla que se oculta y prepara la nueva (ajuste de
@@ -719,6 +780,8 @@ const app = createApp({
       // Un toque que cruza de pantalla no forma doble toque.
       clearPendingTap();
       clearPendingDeckTap();
+      clearPendingGridTap();
+      gridTapPointer = null;
       // El giro de dos dedos no se commitea fuera de su pantalla.
       deckRotationTracker.reset();
       spreadRotationTracker.reset();
@@ -729,13 +792,28 @@ const app = createApp({
       const focused = document.activeElement;
       if (focused && focused !== document.body) {
         if ((screen !== 'spreads' && focused.closest?.('.spreads-screen')) ||
+            (screen !== 'deckGrid' && focused.closest?.('.deck-grid-screen')) ||
             (screen !== 'admin' && focused.closest?.('.admin-screen')) ||
             (screen !== 'help' && focused.closest?.('.help-screen'))) {
           focused.blur();
         }
       }
       if (screen === 'spreads') scheduleFitView();
+      if (screen === 'deckGrid') {
+        nextTick(() => {
+          if (activeScreen.value === 'deckGrid') scrollGridToPage(gridPage.value);
+        });
+      }
       if (screen === 'help') nextTick(() => helpTitleRef.value?.focus());
+    }, { flush: 'post' });
+
+    // La página puede cambiar por teclado, selección o resize: el scroller
+    // acompaña con snap. Al cambiar por scroll manual, ya está en su sitio.
+    watch(gridPage, (nextPage) => {
+      if (activeScreen.value !== 'deckGrid') return;
+      nextTick(() => {
+        if (activeScreen.value === 'deckGrid') scrollGridToPage(nextPage);
+      });
     }, { flush: 'post' });
 
     // Si la tirada cambia con la pantalla visible, el ajuste se hace
@@ -783,7 +861,8 @@ const app = createApp({
     // saliente. No se persigue el ciclo del barajado.
     const cardDescriptionCard = computed(() => {
       if (!showCardDescription.value) return null;
-      if (activeScreen.value === 'admin' || activeScreen.value === 'help') return null;
+      if (activeScreen.value === 'admin' || activeScreen.value === 'help' ||
+          activeScreen.value === 'deckGrid') return null;
 
       // En el mazo, la descripción de la cima acompaña al revelado de la
       // franja (SPEC 25): sin revelado, la pantalla queda limpia. En la
@@ -886,10 +965,11 @@ const app = createApp({
     const resetReading = (deckId, definition) => {
       currentDeckId.value = deckId;
       timers.stopAll();
-      clearPendingTap(); clearPendingDeckTap();
+      clearPendingTap(); clearPendingDeckTap(); clearPendingGridTap();
+      gridTapPointer = null;
       deckRotationTracker.reset(); spreadRotationTracker.reset();
       clearOrientationPreview(); orientationPulse.value = null;
-      resetShuffle(); resetAnimation();
+      resetShuffle(); resetAnimation(); resetDeckGrid();
       queuedIntent = null;
       deckTapPointer = null; resetView();
       selectedPosition.value = null;
@@ -1212,6 +1292,7 @@ const app = createApp({
       const placedPosition = activePosition.value;
       placedPosition.card = { ...deck.value.shift() };
       placementHistory.push(placedPosition);
+      revealSpreadOnPlacement();
       startExit({ x: 0, y: -(window.innerHeight + cardHeight.value) });
     };
 
@@ -1363,6 +1444,7 @@ const app = createApp({
       zoneCommands: ZONE_COMMANDS,
       keymapDeck: DECK_KEYMAP,
       keymapSpreads: SPREADS_KEYMAP,
+      keymapDeckGrid: DECK_GRID_KEYMAP,
       keyFeedback: KEY_FEEDBACK,
     } = createCommandTables({ keyGrid: KEY_GRID, zoneOrder: ZONE_ORDER });
 
@@ -1549,6 +1631,82 @@ const app = createApp({
       clearPendingDeckTap();
     };
 
+    // Doble toque en la cuadrícula (SPEC 49): un toque simple no hace nada;
+    // el doble sobre la misma carta la selecciona y voltea. El movimiento
+    // de más de 10 px cancela el toque para no romper el scroll táctil.
+    const gridTaps = createTapDetector({
+      timers,
+      key: 'grid-tap',
+      onSingle: () => {},
+      onDouble: (deckIndex) => {
+        if (activeScreen.value !== 'deckGrid') return;
+        gridSelectCard(deckIndex);
+        dispatch('flipGridCard', { deckIndex }, { flash: false });
+      },
+    });
+
+    const clearPendingGridTap = () => gridTaps.cancel();
+
+    const findGridCardAt = (x, y) => {
+      const element = document.elementFromPoint?.(x, y);
+      const card = element?.closest?.('.grid-card');
+      const rawIndex = card?.dataset?.deckIndex;
+      if (rawIndex === undefined || rawIndex === '') return null;
+      const deckIndex = Number(rawIndex);
+      return Number.isInteger(deckIndex) ? deckIndex : null;
+    };
+
+    const onGridPointerDown = (event) => {
+      if (activeScreen.value !== 'deckGrid' || event.button !== 0) return;
+      const card = event.target?.closest?.('.grid-card');
+      const deckIndex = card ? Number(card.dataset.deckIndex) : Number.NaN;
+      if (!Number.isInteger(deckIndex)) {
+        gridTapPointer = null;
+        clearPendingGridTap();
+        return;
+      }
+      if (gridTapPointer) {
+        gridTapPointer.isCanceled = true;
+        clearPendingGridTap();
+      }
+      gridTapPointer = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        deckIndex,
+        isCanceled: !event.isPrimary,
+      };
+    };
+
+    const onGridPointerMove = (event) => {
+      if (!gridTapPointer || event.pointerId !== gridTapPointer.id) return;
+      if (Math.hypot(event.clientX - gridTapPointer.x,
+                     event.clientY - gridTapPointer.y) > 10) {
+        gridTapPointer.isCanceled = true;
+        clearPendingGridTap();
+      }
+    };
+
+    const onGridPointerUp = (event) => {
+      if (!gridTapPointer || event.pointerId !== gridTapPointer.id) return;
+      const wasCanceled = gridTapPointer.isCanceled;
+      const startedIndex = gridTapPointer.deckIndex;
+      gridTapPointer = null;
+      if (wasCanceled || activeScreen.value !== 'deckGrid') return;
+      const endedIndex = findGridCardAt(event.clientX, event.clientY);
+      if (endedIndex !== startedIndex) {
+        clearPendingGridTap();
+        return;
+      }
+      gridTaps.register(startedIndex);
+    };
+
+    const onGridPointerCancel = (event) => {
+      if (!gridTapPointer || event.pointerId !== gridTapPointer.id) return;
+      gridTapPointer = null;
+      clearPendingGridTap();
+    };
+
     // --- Entrada de teclado (SPEC 31) ---
 
     // Cursor de la tirada: reutiliza selectedPosition (anillo
@@ -1594,6 +1752,7 @@ const app = createApp({
     const KEYMAPS = {
       deck: DECK_KEYMAP,
       spreads: SPREADS_KEYMAP,
+      deckGrid: DECK_GRID_KEYMAP,
       admin: {},
       help: {},
     };
@@ -1602,6 +1761,7 @@ const app = createApp({
     // pinta un <dl> y el texto no se repite. Los atajos no viven aquí.
     const HELP_GLOSSARY = [
       { term: 'Mazo', definition: 'El conjunto de cartas que se barajan y se pasan de una en una.' },
+      { term: 'Cuadrícula', definition: 'Vista del mazo que muestra varias cartas a la vez, en su orden y orientación actuales.' },
       { term: 'Tirada', definition: 'El conjunto de posiciones que se está leyendo.' },
       { term: 'Posición', definition: 'Cada hueco de la tirada, con su nombre y su lugar; puede estar vacío o tener una carta.' },
       { term: 'Puntero', definition: 'El icono que flota sobre la carta; se arrastra a una esquina o a un lado para ejecutar su acción.' },
@@ -1644,7 +1804,7 @@ const app = createApp({
     ];
     const GLOBAL_KEY_ROWS = [
       { keys: '? / F1', action: 'Abrir o cerrar la ayuda' },
-      { keys: 'Esc', action: 'Cerrar la ayuda, el administrador o las descripciones; si no hay nada, volver al mazo' },
+      { keys: 'Esc', action: 'Cerrar la ayuda, el administrador, las descripciones o la cuadrícula; si no hay nada, volver al mazo' },
       { keys: 'Ctrl/Cmd + C', action: 'Copiar la lectura en la tirada' },
     ];
 
@@ -1661,6 +1821,7 @@ const app = createApp({
       return {
         ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
         Enter: 'Enter', NumpadEnter: 'Enter', Space: 'Espacio',
+        PageUp: 'Re Pág', PageDown: 'Av Pág',
       }[code] ?? code;
     };
 
@@ -1684,6 +1845,7 @@ const app = createApp({
     const keyboardHelp = computed(() => ({
       deck: groupHelpRows(KEYMAPS.deck, keyLabel),
       spreads: groupHelpRows(KEYMAPS.spreads, keyLabel),
+      deckGrid: groupHelpRows(KEYMAPS.deckGrid, keyLabel),
     }));
 
     // Gestos por comando (SPEC 34/41): misma fuente que las esquinas y
@@ -1707,8 +1869,12 @@ const app = createApp({
         position: selectedPosition.value,
       }),
       shuffleDeck: startKeyboardShuffle,
-      resetDeckAndSpread: resetGame,
       openSpreadsScreen: () => pushScreen('spreads'),
+      openDeckGrid: () => {
+        if (activeScreen.value !== 'deck') return;
+        resetDeckGrid();
+        pushScreen('deckGrid');
+      },
       openDeckScreen: () => replaceScreen('deck'),
       toggleHelp: () => (activeScreen.value === 'help' ? closeHelp() : openHelp()),
       showOverlays,
@@ -1717,6 +1883,11 @@ const app = createApp({
       moveSelectionNext: () => moveSelection(1),
       moveSelectionPrevious: () => moveSelection(-1),
       confirmSelection,
+      moveGridSelectionNext: () => moveGridSelection(1),
+      moveGridSelectionPrevious: () => moveGridSelection(-1),
+      gridNextPage,
+      gridPreviousPage,
+      flipGridCard,
     };
 
     const commands = Object.fromEntries(Object.entries(COMMAND_CATALOG).map(([id, meta]) => [
@@ -1894,6 +2065,8 @@ const app = createApp({
         } else if (activeScreen.value === 'spreads') {
           if (spreadsOverlaysVisible.value) hideOverlays();
           else replaceScreen('deck');
+        } else if (activeScreen.value === 'deckGrid') {
+          replaceScreen('deck');
         } else {
           hideOverlays(); // mazo: franja y descripcion de la cima
         }
@@ -1931,6 +2104,7 @@ const app = createApp({
       // pantalla: si no, un tap a medias dispara 300 ms despues.
       if (activeScreen.value === 'deck') clearPendingDeckTap();
       else if (activeScreen.value === 'spreads') clearPendingTap();
+      else if (activeScreen.value === 'deckGrid') clearPendingGridTap();
       event.preventDefault();
       dispatch(id);
     };
@@ -1959,6 +2133,10 @@ const app = createApp({
       // activeScreen lo re-fija al entrar)
       const onResize = () => {
         measureCard();
+        setGridViewportWidth(window.innerWidth);
+        if (activeScreen.value === 'deckGrid') {
+          nextTick(() => scrollGridToPage(gridPage.value));
+        }
         setPan(pan.value);
         // Un gesto de barajado en curso no sobrevive a un cambio de
         // tamaño: se limpian timers y se vuelve a reposo (SPEC 39)
@@ -1982,6 +2160,9 @@ const app = createApp({
         deckRotationTracker.reset();
         spreadRotationTracker.reset();
         clearOrientationPreview();
+        // Un toque del grid tampoco sobrevive a la pérdida de foco
+        gridTapPointer = null;
+        clearPendingGridTap();
       };
       window.addEventListener('blur', onWindowBlur);
 
@@ -1998,6 +2179,11 @@ const app = createApp({
       appRef.addEventListener('pointermove', onDeckPointerMove);
       appRef.addEventListener('pointerup', onDeckPointerUp);
       appRef.addEventListener('pointercancel', onDeckPointerCancel);
+      // Toques de la cuadrícula (SPEC 49): mismo contenedor, pantalla propia.
+      appRef.addEventListener('pointerdown', onGridPointerDown, true);
+      appRef.addEventListener('pointermove', onGridPointerMove);
+      appRef.addEventListener('pointerup', onGridPointerUp);
+      appRef.addEventListener('pointercancel', onGridPointerCancel);
 
       // Inicializamos interact en el elemento del puntero: el puntero y
       // la cima de la carta son los dos arrastrables (SPEC 14)
@@ -2194,6 +2380,15 @@ const app = createApp({
       copyReadingMarkdown,
       debugLine,
       activeScreen,
+      gridPage,
+      gridPageSize,
+      gridPageCount,
+      gridCards,
+      gridCardsForPage,
+      gridMountedPages,
+      gridSelectedDeckIndex,
+      gridScrollerRef,
+      onGridScroll,
       helpGlossary: HELP_GLOSSARY,
       helpTitleRef,
       canvasRef,

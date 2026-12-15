@@ -1,6 +1,6 @@
 # SPEC 49 — Mazo en cuadrícula y franja al colocar
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 14, SPEC 17, SPEC 23, SPEC 25, SPEC 26, SPEC 31, SPEC 34, SPEC 35, SPEC 41, SPEC 42, SPEC 43, SPEC 44, SPEC 45, SPEC 46, SPEC 47, SPEC 48
 > **Fecha:** 2026-12-14
 > **Objetivo:** Dar al mazo una presentación en cuadrícula accesible desde la esquina inferior izquierda para localizar y voltear cartas, revelando además la franja al colocar una carta cuando las preferencias lo permitan.
@@ -149,23 +149,23 @@ flipGridCard: {
 
 ## Criterios de aceptación
 
-- [ ] `Z` y el gesto hacia la esquina inferior izquierda abren la pantalla del grid; `Q` y la esquina superior izquierda siguen abriendo la tirada.
-- [ ] La esquina inferior izquierda ya no reinicia nada; «⟲ Reiniciar» de la ayuda conserva su confirmación y vuelve al mazo al completarse.
-- [ ] `resetDeckAndSpread` no existe en `COMMAND_CATALOG`, `DECK_KEYMAP` ni `KEY_FEEDBACK`; `resetGame()` sigue siendo la única implementación del reset.
-- [ ] El grid muestra solo las cartas que quedan en `deck.value`, en su orden actual, empezando por la cima.
-- [ ] Cada carta refleja su `faceUp` y su `reversed`: dorso, cara al derecho o cara invertida.
-- [ ] El doble toque o doble click voltea solo `faceUp` de esa carta y no modifica `reversed` ni el orden.
-- [ ] Al abrir el grid se ve la página 0; al cerrarlo y reabrirlo se vuelve a la página 0.
-- [ ] En ventanas de hasta 600 px se ven 4 cartas por página; desde 601 px se ven 9.
-- [ ] El scroll es vertical, con una página por sección y `scroll-snap`; solo se montan la página actual y las adyacentes.
-- [ ] `Q`, `Esc` y «← Mazo» vuelven al mazo desde el grid.
-- [ ] Las flechas mueven la selección, `Enter`/`Espacio` voltean la selección y `PageUp`/`PageDown` cambian de página.
-- [ ] Colocar una carta con el gesto hacia arriba o con `ArrowUp` revela la franja cuando `showSpreadStrip` está activo, aunque estuviera en modo enfoque.
-- [ ] Con `showSpreadStrip` apagado, colocar una carta no modifica `overlaysHidden` ni `spreadStripRevealed`.
-- [ ] `npm test` pasa con `tests/deck-grid.test.js`, `tests/deck-grid-session.test.js`, `tests/command-catalog.test.js`, `tests/overlays-session.test.js` y `tests/styles.test.js` actualizados.
-- [ ] No se escribe ninguna clave nueva en `localStorage` ni cambia `tarot:settings:v1`.
-- [ ] La ayuda muestra la nueva acción de la esquina inferior izquierda y `Z` con tono `deck`; la tirada conserva `Q` y el doble toque de la franja.
-- [ ] `README.md`, `guia.html`, `AGENTS.md`, `KNOWLEDGE.md` y `PLAN.md` describen el nuevo gesto, el reset solo en ayuda y la presentación en cuadrícula.
+- [x] `Z` y el gesto hacia la esquina inferior izquierda abren la pantalla del grid; `Q` y la esquina superior izquierda siguen abriendo la tirada.
+- [x] La esquina inferior izquierda ya no reinicia nada; «⟲ Reiniciar» de la ayuda conserva su confirmación y vuelve al mazo al completarse.
+- [x] `resetDeckAndSpread` no existe en `COMMAND_CATALOG`, `DECK_KEYMAP` ni `KEY_FEEDBACK`; `resetGame()` sigue siendo la única implementación del reset.
+- [x] El grid muestra solo las cartas que quedan en `deck.value`, en su orden actual, empezando por la cima.
+- [x] Cada carta refleja su `faceUp` y su `reversed`: dorso, cara al derecho o cara invertida.
+- [x] El doble toque o doble click voltea solo `faceUp` de esa carta y no modifica `reversed` ni el orden.
+- [x] Al abrir el grid se ve la página 0; al cerrarlo y reabrirlo se vuelve a la página 0.
+- [x] En ventanas de hasta 600 px se ven 4 cartas por página; desde 601 px se ven 9.
+- [x] El scroll es vertical, con una página por sección y `scroll-snap`; solo se montan la página actual y las adyacentes.
+- [x] `Q`, `Esc` y «← Mazo» vuelven al mazo desde el grid.
+- [x] Las flechas mueven la selección, `Enter`/`Espacio` voltean la selección y `PageUp`/`PageDown` cambian de página.
+- [x] Colocar una carta con el gesto hacia arriba o con `ArrowUp` revela la franja cuando `showSpreadStrip` está activo, aunque estuviera en modo enfoque.
+- [x] Con `showSpreadStrip` apagado, colocar una carta no modifica `overlaysHidden` ni `spreadStripRevealed`.
+- [x] `npm test` pasa con `tests/deck-grid.test.js`, `tests/deck-grid-session.test.js`, `tests/command-catalog.test.js`, `tests/overlays-session.test.js` y `tests/styles.test.js` actualizados.
+- [x] No se escribe ninguna clave nueva en `localStorage` ni cambia `tarot:settings:v1`.
+- [x] La ayuda muestra la nueva acción de la esquina inferior izquierda y `Z` con tono `deck`; la tirada conserva `Q` y el doble toque de la franja.
+- [x] `README.md`, `guia.html`, `AGENTS.md`, `KNOWLEDGE.md` y `PLAN.md` describen el nuevo gesto, el reset solo en ayuda y la presentación en cuadrícula.
 
 ## Pruebas
 

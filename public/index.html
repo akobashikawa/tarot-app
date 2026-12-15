@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/deck.css">
+  <link rel="stylesheet" href="styles/grid.css">
   <link rel="stylesheet" href="styles/descriptions.css">
   <link rel="stylesheet" href="styles/strip.css">
   <link rel="stylesheet" href="styles/feedback.css">
@@ -319,6 +320,63 @@
       </div>
     </transition>
 
+    <!-- ===== Mazo en cuadrícula (SPEC 49) ===== -->
+
+    <!-- Presentación alternativa del mismo mazo: se apila desde el mazo y
+         vuelve con «← Mazo», Q o Esc. Cada página ocupa el alto del
+         contenedor con scroll-snap; solo las páginas de `gridMountedPages`
+         montan sus cartas, el resto conserva la altura del scroll. Sin
+         transición de entrada: el scroll debe quedar en la página 0 en el
+         mismo commit en que la pantalla se muestra. -->
+    <div
+      class="deck-grid-screen"
+      :class="{ 'fit-contain': currentDeck.imageFit === 'contain' }"
+      v-show="activeScreen === 'deckGrid'">
+        <button class="back-button" @click="replaceScreen('deck')">← Mazo</button>
+        <div class="grid-status" role="status" aria-live="polite">
+          Página {{ gridPage + 1 }} / {{ gridPageCount }}
+        </div>
+        <div
+          ref="gridScrollerRef"
+          class="grid-scroller"
+          @scroll.passive="onGridScroll">
+          <section
+            v-for="pageNumber in gridPageCount"
+            :key="pageNumber - 1"
+            class="grid-page"
+            :class="{ 'compact': gridPageSize === 4 }"
+            :data-page="pageNumber - 1">
+            <template v-if="gridMountedPages.includes(pageNumber - 1)">
+              <div
+                v-for="{ card, deckIndex } in gridCardsForPage(pageNumber - 1)"
+                :key="deckIndex"
+                class="grid-card"
+                :class="{ 'selected': gridSelectedDeckIndex === deckIndex }"
+                :data-deck-index="deckIndex">
+                <div
+                  class="card grid-card-face"
+                  :class="{ 'is-reversed': card.reversed }"
+                  :style="{ transform: `rotateY(${card.faceUp ? 180 : 0}deg)` }">
+                  <div class="back">
+                    <card-back-art :url="deckBackImage"></card-back-art>
+                  </div>
+                  <div class="face">
+                    <card-art
+                      :card="card"
+                      :url="getCardImageUrl(card)"
+                      :thumb-url="getCardThumbnailUrl(card)"
+                      thumbnail-only></card-art>
+                  </div>
+                </div>
+              </div>
+              <p v-if="gridCardsForPage(pageNumber - 1).length === 0" class="grid-empty">
+                No quedan cartas en el mazo.
+              </p>
+            </template>
+          </section>
+        </div>
+    </div>
+
     <!-- ===== Administrador general (SPEC 08/15) ===== -->
 
     <!-- Pantalla completa encima de la de tiradas (que sigue montada
@@ -568,7 +626,7 @@
                 <span class="help-map-side left tone-deck"><kbd>A</kbd></span>
                 <span class="help-map-pointer"><kbd>S</kbd></span>
                 <span class="help-map-side right tone-deck"><kbd>D</kbd></span>
-                <span class="help-map-corner bl tone-danger"><kbd>Z</kbd></span>
+                <span class="help-map-corner bl tone-deck"><kbd>Z</kbd></span>
                 <span class="help-map-side bottom tone-spreads"><kbd>X</kbd></span>
                 <span class="help-map-corner br tone-deck"><kbd>C</kbd></span>
               </div>
@@ -606,6 +664,15 @@
                   <tr v-for="row in helpExtraRows" :key="row.keys">
                     <th scope="row"><kbd>{{ row.keys }}</kbd></th>
                     <td>{{ row.action }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <table class="help-keys">
+                <caption>Cuadrícula</caption>
+                <tbody>
+                  <tr v-for="row in keyboardHelp.deckGrid" :key="row.keys">
+                    <th scope="row"><kbd>{{ row.keys }}</kbd></th>
+                    <td><span v-if="row.tone" class="key-tone" :class="`tone-${row.tone}`"></span>{{ row.action }}</td>
                   </tr>
                 </tbody>
               </table>

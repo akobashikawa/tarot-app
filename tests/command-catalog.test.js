@@ -24,8 +24,8 @@ const KEY_GRID = {
 
 const tables = createCommandTables({ keyGrid: KEY_GRID, zoneOrder: ZONE_ORDER });
 
-test('el catálogo cubre los 19 comandos', () => {
-  assert.equal(Object.keys(COMMAND_CATALOG).length, 19);
+test('el catálogo cubre los 24 comandos', () => {
+  assert.equal(Object.keys(COMMAND_CATALOG).length, 24);
 });
 
 test('toda entrada tiene una etiqueta no vacía', () => {
@@ -55,7 +55,7 @@ test('cada zona del diagrama tiene exactamente un comando', () => {
 });
 
 test('ninguna tecla se declara en dos comandos de la misma pantalla', () => {
-  for (const screen of ['deck', 'spreads']) {
+  for (const screen of ['deck', 'spreads', 'deckGrid']) {
     const codes = Object.entries(COMMAND_CATALOG)
       .flatMap(([id, meta]) => (meta.keys?.[screen] ?? []).map((code) => [code, id]));
     const seen = new Map();
@@ -78,7 +78,7 @@ test('el mapa del mazo conserva la rejilla y las teclas extra', () => {
     KeyE: 'toggleHelp',
     KeyA: 'advanceDeck',
     KeyD: 'bringBottomToTop',
-    KeyZ: 'resetDeckAndSpread',
+    KeyZ: 'openDeckGrid',
     KeyX: 'recallLastPlacedCard',
     KeyC: 'turnDeck',
     KeyS: 'showOverlays',
@@ -116,6 +116,25 @@ test('el mapa de la tirada conserva sus teclas y su orden', () => {
   });
 });
 
+test('el mapa de la cuadrícula deriva sus teclas y conserva el orden', () => {
+  assert.deepEqual(Object.keys(tables.keymapDeckGrid), [
+    'KeyQ', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp',
+    'PageDown', 'PageUp', 'Enter', 'NumpadEnter', 'Space',
+  ]);
+  assert.deepEqual(tables.keymapDeckGrid, {
+    KeyQ: 'openDeckScreen',
+    ArrowRight: 'moveGridSelectionNext',
+    ArrowDown: 'moveGridSelectionNext',
+    ArrowLeft: 'moveGridSelectionPrevious',
+    ArrowUp: 'moveGridSelectionPrevious',
+    PageDown: 'gridNextPage',
+    PageUp: 'gridPreviousPage',
+    Enter: 'flipGridCard',
+    NumpadEnter: 'flipGridCard',
+    Space: 'flipGridCard',
+  });
+});
+
 test('el reflejo visual asocia comando y celda de la rejilla', () => {
   assert.deepEqual(tables.keyFeedback, {
     openSpreadsScreen: { kind: 'corner', zone: 'top-left' },
@@ -123,7 +142,7 @@ test('el reflejo visual asocia comando y celda de la rejilla', () => {
     toggleHelp: { kind: 'corner', zone: 'top-right' },
     advanceDeck: { kind: 'side', zone: 'left' },
     bringBottomToTop: { kind: 'side', zone: 'right' },
-    resetDeckAndSpread: { kind: 'corner', zone: 'bottom-left' },
+    openDeckGrid: { kind: 'corner', zone: 'bottom-left' },
     recallLastPlacedCard: { kind: 'side', zone: 'bottom' },
     turnDeck: { kind: 'corner', zone: 'bottom-right' },
   });
@@ -134,8 +153,16 @@ test('la política de ejecución se declara en el catálogo', () => {
   assert.equal(COMMAND_CATALOG.turnDeck.queueable, undefined);
   assert.equal(COMMAND_CATALOG.flipTopCard.guarded, true);
   assert.equal(COMMAND_CATALOG.flipTopCard.queueable, undefined);
-  assert.equal(COMMAND_CATALOG.resetDeckAndSpread.guarded, true);
-  assert.equal(COMMAND_CATALOG.resetDeckAndSpread.queueable, undefined);
   assert.equal(COMMAND_CATALOG.shuffleDeck.queueable, true);
   assert.equal(COMMAND_CATALOG.openSpreadsScreen.guarded, true);
+  assert.equal(COMMAND_CATALOG.openDeckGrid.guarded, true);
+  assert.equal(COMMAND_CATALOG.openDeckGrid.zone, 'bottom-left');
+  assert.equal(COMMAND_CATALOG.openDeckGrid.tone, 'deck');
+  assert.equal(COMMAND_CATALOG.flipGridCard.tone, 'deck');
+});
+
+test('el reset ya no vive en el catálogo de comandos', () => {
+  assert.equal(Object.hasOwn(COMMAND_CATALOG, 'resetDeckAndSpread'), false);
+  assert.equal(Object.values(tables.zoneCommands).includes('resetDeckAndSpread'), false);
+  assert.equal(Object.values(tables.keyFeedback).includes('resetDeckAndSpread'), false);
 });
