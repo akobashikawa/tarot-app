@@ -104,3 +104,29 @@ test('con la franja apagada en preferencias, colocar no cambia nada', () => {
   assert.equal(session.spreadStripRevealed.value, true);
   assert.equal(session.spreadStripVisible.value, false);
 });
+
+test('mostrar desde deckGrid activa el pestillo y ocultar/mostrar se comparte con el mazo', () => {
+  const { session, activeScreen } = setup('deckGrid');
+  assert.equal(session.overlaysAreHidden.value, false);
+  // Abrir la ampliada oculta overlays (hideOverlays).
+  session.hide();
+  assert.equal(session.overlaysHidden.value, true);
+  assert.equal(session.overlaysAreHidden.value, true);
+  assert.equal(session.overlayStatus.value, 'Franjas ocultas');
+
+  // Mostrar desde la cuadrícula/ampliada revela el pestillo.
+  session.toggle();
+  assert.equal(session.overlaysHidden.value, false);
+  assert.equal(session.spreadStripRevealed.value, true);
+  assert.equal(session.overlayStatus.value, 'Franjas visibles');
+
+  // Al volver al mazo el estado compartido mantiene la franja visible.
+  activeScreen.value = 'deck';
+  assert.equal(session.spreadStripVisible.value, true);
+  session.hide();
+  assert.equal(session.overlaysHidden.value, true);
+  assert.equal(session.spreadStripVisible.value, false);
+  session.show();
+  assert.equal(session.overlaysHidden.value, false);
+  assert.equal(session.spreadStripVisible.value, true);
+});

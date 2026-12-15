@@ -6,16 +6,16 @@ import { createDeckGridSession } from '../public/js/ui/deck-grid-session.js';
 
 globalThis.Vue = Vue;
 
-const deckOf = (count) => Array.from({ length: count }, (_, index) => ({
+const deckOf = (count, faceUp = () => false) => Array.from({ length: count }, (_, index) => ({
   id: `c${index}`,
   name: `Carta ${index}`,
-  faceUp: false,
+  faceUp: faceUp(index),
   reversed: false,
   deckIndex: index,
 }));
 
-const setup = ({ count = 10, width = 360 } = {}) => {
-  const deck = Vue.ref(deckOf(count));
+const setup = ({ count = 10, width = 360, faceUp } = {}) => {
+  const deck = Vue.ref(deckOf(count, faceUp));
   const session = createDeckGridSession({
     deck,
     viewportWidth: () => width,
@@ -51,15 +51,112 @@ test('cardsForPage proyecta páginas adyacentes con su índice real', () => {
   assert.deepEqual(session.cardsForPage(99).map(({ deckIndex }) => deckIndex), [8, 9]);
 });
 
-test('reset vuelve a la página 0 y limpia la selección', () => {
-  const { session } = setup();
+test('reset vuelve a la página 0 y limpia la selección y la ampliada', () => {
+  const { session } = setup({ faceUp: () => true });
   session.goToPage(2);
   session.selectByDeckIndex(9);
+  session.expandSelectedCard();
   assert.equal(session.page.value, 2);
   assert.equal(session.selectedDeckIndex.value, 9);
+  assert.equal(session.isExpanded.value, true);
   session.reset();
   assert.equal(session.page.value, 0);
   assert.equal(session.selectedDeckIndex.value, null);
+  assert.equal(session.isExpanded.value, false);
+  assert.equal(session.expandedDeckIndex.value, null);
+});
+
+test('expandSelectedCard solo amplía una carta seleccionada boca arriba', () => {
+  const { session } = setup({ count: 6, faceUp: (index) => index === 2 || index === 4 });
+  assert.equal(session.isExpanded.value, false);
+  assert.equal(session.expandedDeckIndex.value, null);
+  assert.equal(session.expandSelectedCard(), false);
+  assert.equal(session.isExpanded.value, false);
+
+  session.selectByDeckIndex(1); // boca abajo
+  assert.equal(session.expandSelectedCard(), false);
+  assert.equal(session.isExpanded.value, false);
+  assert.equal(session.expandedDeckIndex.value, null);
+
+  session.selectByDeckIndex(2); // boca arriba
+  assert.equal(session.expandSelectedCard(), true);
+  assert.equal(session.isExpanded.value, true);
+  assert.equal(session.expandedDeckIndex.value, 2);
+});
+
+test('collapseExpanded vuelve al grid conservando página y selección', () => {
+  const { session } = setup({ count: 12, faceUp: () => true });
+  session.selectByDeckIndex(9);
+  session.expandSelectedCard();
+  assert.equal(session.page.value, 2);
+  assert.equal(session.expandedDeckIndex.value, 9);
+  session.collapseExpanded();
+  assert.equal(session.isExpanded.value, false);
+  assert.equal(session.expandedDeckIndex.value, null);
+  assert.equal(session.selectedDeckIndex.value, 9);
+  assert.equal(session.page.value, 2);
+});
+
+test('moveExpanded recorre en círculo y actualiza selección y página', () => {
+  const { session } = setup({ count: 10, faceUp: () => true });
+  assert.equal(session.moveExpanded(1), false); // no está ampliada
+  session.selectByDeckIndex(3);
+  session.expandSelectedCard();
+  assert.equal(session.moveExpanded(1), true);
+  assert.equal(session.selectedDeckIndex.value, 4);
+  assert.equal(session.page.value, 1);
+  assert.equal(session.expandedDeckIndex.value, 4);
+
+  session.moveExpanded(-1);
+  session.moveExpanded(-1);
+  session.moveExpanded(-1);
+  assert.equal(session.selectedDeckIndex.value, 1);
+  session.moveExpanded(-1);
+  session.moveExpanded(-1);
+  assert.equal(session.selectedDeckIndex.value, 9);
+  assert.equal(session.page.value, 2);
+  session.moveExpanded(1);
+  assert.equal(session.selectedDeckIndex.value, 0);
+  assert.equal(session.page.value, 0);
+});
+
+test('moveExpanded funciona con una sola carta y con cartas boca abajo', async () => {
+  const single = setup({ count: 1, faceUp: () => true });
+  single.session.selectByDeckIndex(0);
+  single.session.expandSelectedCard();
+  assert.equal(single.session.moveExpanded(1), true);
+  assert.equal(single.session.selectedDeckIndex.value, 0);
+
+  const { deck, session } = setup({ count: 4, faceUp: (index) => index === 0 });
+  session.selectByDeckIndex(0);
+  session.expandSelectedCard();
+  session.moveExpanded(1);
+  assert.equal(session.selectedDeckIndex.value, 1);
+  assert.equal(deck.value[1].faceUp, false);
+  assert.equal(session.isExpanded.value, true);
+  assert.equal(session.expandedDeckIndex.value, 1);
+});
+
+test('si el mazo mengua y la selección desaparece, la ampliada se cierra', async () => {
+  const { deck, session } = setup({ count: 10, faceUp: () => true });
+  session.selectByDeckIndex(9);
+  session.expandSelectedCard();
+  deck.value = deckOf(5, () => true);
+  await nextTick();
+  assert.equal(session.selectedDeckIndex.value, null);
+  assert.equal(session.isExpanded.value, false);
+  assert.equal(session.expandedDeckIndex.value, null);
+});
+
+test('si el mazo mengua y la selección sigue válida, la ampliada se conserva', async () => {
+  const { deck, session } = setup({ count: 10, faceUp: () => true });
+  session.selectByDeckIndex(4);
+  session.expandSelectedCard();
+  deck.value = deckOf(5, () => true);
+  await nextTick();
+  assert.equal(session.selectedDeckIndex.value, 4);
+  assert.equal(session.isExpanded.value, true);
+  assert.equal(session.expandedDeckIndex.value, 4);
 });
 
 test('nextPage y previousPage se mueven y se limitan a las páginas válidas', () => {

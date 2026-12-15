@@ -1,12 +1,13 @@
-// Catálogo de comandos (SPEC 31/34/35/41/46): única fuente de los metadatos
+// Catálogo de comandos (SPEC 31/34/35/41/46/50): única fuente de los metadatos
 // de cada comando —etiqueta, tono, zona, teclas extra y política de
 // ejecución—. No contiene funciones: `run` se vincula en app.js.
 //
 // El orden de las entradas fija el orden de las teclas extra y, con él, el de
 // las filas generadas de la ayuda. Las teclas de zona NO se declaran aquí:
 // `KEY_GRID` sigue siendo la fuente del diagrama físico y este catálogo solo
-// aporta la zona de cada comando. Las teclas de la cuadrícula (SPEC 49) viven
-// en `keys.deckGrid`, junto a las de la tirada y las extra del mazo.
+// aporta la zona de cada comando. Las teclas de la cuadrícula y de la carta
+// ampliada (SPEC 49/50) viven en `keys.deckGrid`/`keys.deckGridExpanded`,
+// junto a las de la tirada y las extra del mazo.
 
 export const TONE_NAMES = ['spreads', 'deck', 'danger', 'help'];
 
@@ -21,7 +22,10 @@ export const COMMAND_CATALOG = {
     label: 'Mostrar franjas y descripciones', keys: { deck: ['KeyS'], spreads: ['KeyS'] },
   },
   openDeckScreen: {
-    label: 'Volver al mazo', keys: { spreads: ['KeyQ'], deckGrid: ['KeyQ'] },
+    label: 'Volver al mazo',
+    keys: {
+      spreads: ['KeyQ'], deckGrid: ['KeyQ'], deckGridExpanded: ['KeyQ'],
+    },
   },
   toggleHelp: {
     label: 'Abrir o cerrar la ayuda', zone: 'top-right', tone: 'help',
@@ -85,6 +89,24 @@ export const COMMAND_CATALOG = {
   turnDeck: {
     label: 'Voltear el mazo', zone: 'bottom-right', tone: 'deck',
   },
+  cutDeckAtSelected: {
+    label: 'Cortar el mazo en la carta seleccionada', tone: 'deck',
+    keys: { deckGrid: ['KeyK'], deckGridExpanded: ['KeyK'] },
+  },
+  expandPreviousCard: {
+    label: 'Ampliar la carta anterior',
+    keys: { deckGridExpanded: ['ArrowLeft', 'ArrowUp', 'PageUp'] },
+  },
+  expandNextCard: {
+    label: 'Ampliar la carta siguiente',
+    keys: { deckGridExpanded: ['ArrowRight', 'ArrowDown', 'PageDown'] },
+  },
+  toggleExpandedOverlays: {
+    label: 'Mostrar u ocultar la descripción de la carta ampliada',
+    keys: {
+      deckGridExpanded: ['Enter', 'NumpadEnter', 'Space', 'KeyS'],
+    },
+  },
 };
 
 // Tablas derivadas (SPEC 46): comando por zona, mapa de teclas del mazo y
@@ -112,6 +134,7 @@ export const createCommandTables = ({ keyGrid, zoneOrder }) => {
     },
     keymapSpreads: keysFor('spreads'),
     keymapDeckGrid: keysFor('deckGrid'),
+    keymapDeckGridExpanded: keysFor('deckGridExpanded'),
     keyFeedback: Object.fromEntries(
       Object.entries(keyGrid).map(([code, cell]) => [zoneCommands[cell.zone], cell]),
     ),

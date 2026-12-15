@@ -1,5 +1,6 @@
-/* Mazo en cuadrícula (SPEC 49): presentación alternativa del mismo mazo.
-   Pantalla opaca sobre la pila, con páginas de 2×2 o 3×3 y scroll-snap. */
+/* Mazo en cuadrícula y carta ampliada (SPEC 49/50): presentación alternativa
+   del mismo mazo. Pantalla opaca sobre la pila, con páginas de 2×2 o 3×3,
+   scroll-snap y una capa local para la carta ampliada. */
 
 .deck-grid-screen {
   position: fixed;
@@ -80,11 +81,19 @@
   transform: none;
 }
 
-.grid-status {
+/* Acciones y estado de la cabecera (SPEC 49/50): por encima de la ampliada
+   (capa local 4), igual que «← Mazo». */
+.grid-actions {
   position: fixed;
   top: 16px;
   right: 16px;
   z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.grid-status {
   padding: 10px 14px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -93,6 +102,55 @@
   font-size: 0.9rem;
   letter-spacing: 0.06em;
   pointer-events: none;
+}
+
+.grid-cut-button {
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.85);
+  font-family: sans-serif;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.grid-cut-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.grid-cut-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Carta ampliada (SPEC 50): capa opaca local dentro de la pantalla, debajo
+   de los controles de cabecera (z-index local 5) y por encima del scroller.
+   La carta ocupa el máximo 8:13 como la cima del mazo. */
+.grid-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  background: var(--surface-deck);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+
+.grid-expanded-card {
+  position: relative;
+  aspect-ratio: 8 / 13;
+  width: min(100vw, calc(100dvh * 8 / 13));
+  height: min(100dvh, calc(100vw * 13 / 8));
+  touch-action: manipulation;
+}
+
+.grid-expanded-card .card.grid-expanded-face {
+  touch-action: manipulation;
 }
 
 .grid-empty {

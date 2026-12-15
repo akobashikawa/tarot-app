@@ -33,8 +33,9 @@ export const createTapDetector = ({
       }
       if (pending) {
         if (pending.target === target) {
+          const context = pending.context;
           cancel();
-          onDouble(target);
+          onDouble(target, context);
           return;
         }
         if (onOther) onOther(target, pending.target);

@@ -333,8 +333,15 @@
       :class="{ 'fit-contain': currentDeck.imageFit === 'contain' }"
       v-show="activeScreen === 'deckGrid'">
         <button class="back-button" @click="replaceScreen('deck')">← Mazo</button>
-        <div class="grid-status" role="status" aria-live="polite">
-          Página {{ gridPage + 1 }} / {{ gridPageCount }}
+        <div class="grid-actions">
+          <div class="grid-status" role="status" aria-live="polite">
+            Página {{ gridPage + 1 }} / {{ gridPageCount }}
+          </div>
+          <button
+            type="button"
+            class="grid-cut-button"
+            :disabled="!canCutGrid"
+            @click="runCutDeck">Cortar</button>
         </div>
         <div
           ref="gridScrollerRef"
@@ -374,6 +381,29 @@
               </p>
             </template>
           </section>
+        </div>
+        <!-- Carta ampliada (SPEC 50): capa opaca local dentro de la pantalla,
+             debajo de los controles de cabecera. Muestra cara o dorso reales
+             con el arte final (la miniatura hace de marcador) y respeta
+             `faceUp`, `reversed` e `imageFit`. El panel de descripción es el
+             global (`card-description`). -->
+        <div v-if="gridExpandedCard" class="grid-expanded">
+          <div class="grid-expanded-card">
+            <div
+              class="card grid-expanded-face"
+              :class="{ 'is-reversed': gridExpandedCard.reversed }"
+              :style="{ transform: `rotateY(${gridExpandedCard.faceUp ? 180 : 0}deg)` }">
+              <div class="back">
+                <card-back-art :url="deckBackImage"></card-back-art>
+              </div>
+              <div class="face">
+                <card-art
+                  :card="gridExpandedCard"
+                  :url="getCardImageUrl(gridExpandedCard)"
+                  :thumb-url="getCardThumbnailUrl(gridExpandedCard)"></card-art>
+              </div>
+            </div>
+          </div>
         </div>
     </div>
 
@@ -671,6 +701,15 @@
                 <caption>Cuadrícula</caption>
                 <tbody>
                   <tr v-for="row in keyboardHelp.deckGrid" :key="row.keys">
+                    <th scope="row"><kbd>{{ row.keys }}</kbd></th>
+                    <td><span v-if="row.tone" class="key-tone" :class="`tone-${row.tone}`"></span>{{ row.action }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <table class="help-keys">
+                <caption>Carta ampliada</caption>
+                <tbody>
+                  <tr v-for="row in keyboardHelp.deckGridExpanded" :key="row.keys">
                     <th scope="row"><kbd>{{ row.keys }}</kbd></th>
                     <td><span v-if="row.tone" class="key-tone" :class="`tone-${row.tone}`"></span>{{ row.action }}</td>
                   </tr>

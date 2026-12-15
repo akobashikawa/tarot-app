@@ -1,5 +1,6 @@
-// Sesión de la presentación en cuadrícula (SPEC 49): página, tamaño de
-// página, selección y ventana de páginas montadas. Efímera y no persistente.
+// Sesión de la presentación en cuadrícula (SPEC 49/50): página, tamaño de
+// página, selección, carta ampliada y ventana de páginas montadas. Efímera y
+// no persistente.
 //
 // El mazo sigue viviendo en `deck`; aquí solo se guarda cómo se proyecta.
 // Usa la reactividad de Vue del global, como el resto de `ui/`.
@@ -11,6 +12,7 @@ import {
   gridPageCards,
   gridPageForIndex,
   gridPageWindow,
+  wrapDeckIndex,
 } from '../core/deck-grid.js';
 
 export const createDeckGridSession = ({
@@ -22,6 +24,7 @@ export const createDeckGridSession = ({
   const page = ref(0);
   const pageSize = ref(gridPageSizeForWidth(viewportWidth()));
   const selectedDeckIndex = ref(null);
+  const isExpanded = ref(false);
 
   const deckLength = computed(() => deck.value.length);
   const pageCount = computed(() =>
@@ -32,6 +35,8 @@ export const createDeckGridSession = ({
     gridPageCards(deck.value, targetPage, pageSize.value);
   const mountedPages = computed(() =>
     gridPageWindow(page.value, pageCount.value));
+  const expandedDeckIndex = computed(() =>
+    (isExpanded.value ? selectedDeckIndex.value : null));
 
   const clampState = () => {
     page.value = clampGridPage(page.value, deckLength.value, pageSize.value);
@@ -40,15 +45,47 @@ export const createDeckGridSession = ({
         (!Number.isInteger(selected) || selected < 0 || selected >= deckLength.value)) {
       selectedDeckIndex.value = null;
     }
+    if (isExpanded.value && selectedDeckIndex.value === null) {
+      isExpanded.value = false;
+    }
   };
 
   // Si el mazo mengua mientras el grid está abierto (o al reiniciar), la
-  // página y la selección no deben quedar apuntando fuera de rango.
+  // página, la selección y la carta ampliada no deben quedar fuera de rango.
   watch(deckLength, clampState);
 
   const reset = () => {
     page.value = 0;
     selectedDeckIndex.value = null;
+    isExpanded.value = false;
+  };
+
+  // La ampliada sigue a la selección: no guarda un índice propio. Solo se
+  // abre si la carta seleccionada está boca arriba.
+  const expandSelectedCard = () => {
+    const selected = selectedDeckIndex.value;
+    if (selected === null) return false;
+    const card = deck.value[selected];
+    if (!card || !card.faceUp) return false;
+    isExpanded.value = true;
+    return true;
+  };
+
+  const collapseExpanded = () => {
+    isExpanded.value = false;
+  };
+
+  // Recorrido circular de la carta ampliada; actualiza selección y página
+  // para que el grid siga a la carta al cerrar.
+  const moveExpanded = (offset = 1) => {
+    if (!isExpanded.value || deckLength.value === 0) return false;
+    if (selectedDeckIndex.value === null) return false;
+    const next = wrapDeckIndex(
+      selectedDeckIndex.value,
+      Math.trunc(Number(offset) || 0),
+      deckLength.value,
+    );
+    return selectByDeckIndex(next);
   };
 
   const firstIndexOnPage = (targetPage) => {
@@ -135,6 +172,8 @@ export const createDeckGridSession = ({
     page,
     pageSize,
     selectedDeckIndex,
+    isExpanded,
+    expandedDeckIndex,
     pageCount,
     cards,
     cardsForPage,
@@ -145,6 +184,9 @@ export const createDeckGridSession = ({
     goToPage,
     selectByDeckIndex,
     moveSelection,
+    expandSelectedCard,
+    collapseExpanded,
+    moveExpanded,
     setViewportWidth,
   };
 };

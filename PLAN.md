@@ -1584,3 +1584,81 @@ carta cuando las preferencias lo permitan.
   reapertura en página 0, revelado de franja con preferencia activa/apagada,
   ayuda y reinicio con confirmación) y arrastre dentro del grid sin cambios de
   orden ni de `faceUp`.
+
+## SPEC 50 — Selección, carta ampliada y corte
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-50-seleccion-ampliada-y-corte`
+> **Spec:** [`specs/50-seleccion-ampliada-y-corte.md`](specs/50-seleccion-ampliada-y-corte.md)
+> **Última actualización:** 2026-12-15
+
+### Objetivo
+
+Completar la interacción de la cuadrícula con selección, volteo, carta ampliada
+y corte en la carta seleccionada, y hacer que el toque sobre la carta del mazo
+alterne los mismos overlays que el puntero.
+
+### Cambios
+
+- [x] `core/deck-grid.js`: `cutDeckAt` (rotación pura sin mutar; índice
+      inválido devuelve copia), `resolveGridTap` (select/flip/expand) y
+      `wrapDeckIndex` (recorrido circular).
+- [x] `ui/deck-grid-session.js`: `isExpanded`, `expandedDeckIndex`,
+      `expandSelectedCard` (solo boca arriba), `collapseExpanded` y
+      `moveExpanded`; limpieza en `reset()` y al menguar el mazo.
+- [x] `core/tap-detector.js`: `onDouble` recibe el contexto del primer toque,
+      conservando los callbacks existentes.
+- [x] Catálogo y mapas: `cutDeckAtSelected` (`KeyK` en grid y ampliada),
+      `expandPreviousCard`, `expandNextCard`, `toggleExpandedOverlays`,
+      `openDeckScreen` con `KeyQ` en las tres pantallas y
+      `keymapDeckGridExpanded`.
+- [x] `app.js`: selección inmediata, toque simple/doble con `resolveGridTap`,
+      ampliada abierta/cerrada, navegación circular, `Esc` por capas, `Q` al
+      mazo, `gridExpandedCard` y `canCutGrid`.
+- [x] Corte: handler `cutDeckAtSelected`, botón «Cortar» con el mismo estado
+      que `K`, selección 0, página 0, scroll arriba y ampliada conservada.
+- [x] `index.html` + `styles/grid.css`: capa local opaca `.grid-expanded`,
+      carta ampliada con arte final y miniatura como marcador, cabecera por
+      encima y `touch-action: manipulation`; descripción global reutilizada.
+- [x] Overlays y mazo: `hideOverlays()` al abrir la ampliada, toggle
+      compartido con revelado del pestillo desde `deckGrid`, descripción de la
+      carta ampliada y tap simple sobre `'pointer'` o `'card'` en el mazo.
+- [x] Ayuda derivada: tabla «Carta ampliada», texto de `Esc` y glosario de doce
+      términos; `README.md`, `guia.html`, `AGENTS.md`, `KNOWLEDGE.md` y este
+      PLAN actualizados.
+
+### Prueba manual y de navegador
+
+- [x] Toque en carta no seleccionada la selecciona al instante; en la
+      seleccionada voltea tras la ventana de doble toque.
+- [x] Doble toque en seleccionada boca arriba abre la ampliada sin voltear; en
+      no seleccionada o boca abajo equivale a un toque simple.
+- [x] Ampliada: capa opaca, arte final + miniatura, `faceUp`/`reversed` (`R` en
+      el mazo) e `imageFit: contain` (marseille).
+- [x] Descripción: arranca oculta al abrir; toque/`Enter`/`Espacio`/`S` la
+      alternan; flechas del panel ciclan sin navegar cartas; boca abajo no
+      muestra descripción.
+- [x] Navegación circular con flechas y `PageUp`/`PageDown`; selección y página
+      acompañan y se conservan al cerrar con doble toque o `Esc`.
+- [x] `Q` en la ampliada vuelve directo al mazo; segundo `Esc` cierra el grid.
+- [x] «Cortar» y `K`: deshabilitados sin selección, con una carta o en la cima;
+      carta del medio a la cima, anteriores al fondo en orden, `faceUp`
+      conservado, selección 0, página 0, scroll arriba y tirada intacta.
+- [x] Corte en la ampliada: sigue abierta con la misma carta en el índice 0 y el
+      botón se deshabilita.
+- [x] Mazo: tap simple sobre la carta alterna los mismos overlays que el puntero
+      respetando preferencias; doble toque sobre la carta sigue volteando.
+- [x] Recarga tras ampliar/cortar arranca en el mazo; `tarot:settings:v1` sin
+      cambios y sin claves nuevas.
+- [x] Ayuda: tabla «Carta ampliada», `K`/«Cortar», `Q`, `Esc` y glosario.
+
+### Verificación automática
+
+- `npm test`: 207 pruebas en verde (`deck-grid`, `deck-grid-session`,
+  `tap-detector`, `command-catalog`, `overlays-session`, `styles` incluidos).
+- `node --check public/js/app.js`: sin errores.
+- Chromium por CDP sobre HTTP: 12 comprobaciones de aceptación (toques,
+  ampliada, descripción, navegación circular, capas de `Esc`/`Q`, corte con
+  tecla/botón/ampliada, tirada intacta, sin persistencia nueva, tap de carta
+  del mazo con preferencias, visibilidad compartida al volver al mazo,
+  `contain`/`reversed` y ayuda), sin excepciones ni errores de consola.

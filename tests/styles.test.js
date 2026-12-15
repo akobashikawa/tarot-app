@@ -85,6 +85,19 @@ test('los degradados de superficie terminan en --surface-base', () => {
   assert.match(guide, /radial-gradient\([^;]*var\(--surface-base\)/);
 });
 
+test('la carta ampliada usa capas locales dentro de la pantalla sin tokens nuevos', () => {
+  const gridRules = rulesOf(byFile['grid.css']);
+  const expanded = gridRules.find((rule) => rule.selectors.includes('.grid-expanded'));
+  assert.ok(expanded);
+  assert.match(expanded.body, /position:\s*fixed/);
+  assert.match(expanded.body, /z-index:\s*\d+/);
+  assert.doesNotMatch(expanded.body, /var\(--z-/);
+  const actions = gridRules.find((rule) => rule.selectors.includes('.grid-actions'));
+  assert.ok(actions);
+  assert.match(actions.body, /z-index:\s*5/);
+  assert.doesNotMatch(stripComments(byFile['grid.css']), /--(?:z|tone|surface)-[a-z-]+\s*:/);
+});
+
 test('index.html enlaza todas las hojas en orden de cascada', () => {
   const linked = [...indexHtml.matchAll(/href="styles\/([a-z-]+\.css)"/g)].map((match) => match[1]);
   assert.deepEqual(linked, [
