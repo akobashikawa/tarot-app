@@ -1521,3 +1521,144 @@ ni boca abajo.
 - Consola: solo el 404 de `favicon.ico`.
 - `tarot:settings:v1`, los contratos JSON y `specs/.spec-config.yml` sin
   cambios.
+
+## SPEC 49 — Mazo en cuadrícula y franja al colocar
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-49-mazo-en-cuadricula`
+> **Spec:** [`specs/49-mazo-en-cuadricula.md`](specs/49-mazo-en-cuadricula.md)
+> **Última actualización:** 2026-12-14
+
+### Objetivo
+
+Dar al mazo una presentación en cuadrícula accesible desde la esquina inferior
+izquierda para localizar y voltear cartas, revelando la franja al colocar una
+carta cuando las preferencias lo permitan.
+
+### Cambios
+
+- [x] `core/deck-grid.js` puro: tamaño 4/9, páginas, clamp, cartas con
+      `deckIndex`, página por índice y ventana de montaje.
+- [x] `ui/deck-grid-session.js`: página, tamaño, selección, scroll sync,
+      resize que conserva el primer índice visible y `reset()`.
+- [x] Catálogo: `openDeckGrid` en `bottom-left` (tono `deck`, `KeyZ`),
+      comandos de selección, página y `flipGridCard`; `resetDeckAndSpread`
+      fuera del catálogo y `resetGame()` solo para la ayuda.
+- [x] Pantalla `deckGrid` en `screenStack`, `KEYMAPS`, higiene de foco, `Esc`,
+      `Q` y botón «← Mazo».
+- [x] `index.html` + `styles/grid.css`: páginas 2×2/3×3, scroll-snap vertical,
+      indicador de página, miniaturas solo en la ventana montada.
+- [x] Doble toque/click con `grid-tap` y cancelación por 10 px; el toque simple
+      no hace nada.
+- [x] `revealOnPlacement()` en `overlays-session.js` respetando
+      `showSpreadStrip`, llamado tras colocar de verdad en `placeTopCard`.
+- [x] Ayuda derivada (tabla y gesto nuevos, diagrama QWERTY con `Z` en tono
+      `deck`, glosario con «Cuadrícula») y documentación actualizada.
+
+### Prueba manual
+
+- [x] `Z` y abajo-izquierda abren el grid; `Q` y arriba-izquierda siguen
+      abriendo la tirada.
+- [x] Abajo-izquierda ya no reinicia; «⟲ Reiniciar» de la ayuda conserva
+      confirmación y vuelve al mazo.
+- [x] Grid: solo cartas restantes, orden actual, dorso/cara/invertida, página 0
+      al reabrir.
+- [x] 4 cartas hasta 600 px y 9 desde 601 px; scroll con snap y solo páginas
+      adyacentes montadas.
+- [x] Doble toque/click voltea solo `faceUp`; `reversed` y el orden no cambian.
+- [x] Flechas, `Enter`/`Espacio`, `PageUp`/`PageDown`, `Esc`, `Q` y «← Mazo».
+- [x] Colocar con gesto arriba o `ArrowUp` revela la franja con la preferencia
+      activa, incluso en modo enfoque; con la preferencia apagada no cambia.
+- [x] Ayuda, guía y documentación reflejan el nuevo mapa y el grid.
+- [x] Recargar no persiste página ni presentación; `tarot:settings:v1` sin
+      cambios.
+
+### Verificación automática
+
+- `npm test`: 191 pruebas en verde (incluye `deck-grid.test.js`,
+  `deck-grid-session.test.js`, catálogo, `overlays-session.test.js` y
+  contratos de CSS).
+- `node --check public/js/app.js`: sin errores.
+- Chromium por CDP sobre HTTP: 13 comprobaciones de aceptación (Q/Z, gesto
+  abajo-izquierda, 4/9 cartas, snap, páginas montadas, doble click, teclado,
+  reapertura en página 0, revelado de franja con preferencia activa/apagada,
+  ayuda y reinicio con confirmación) y arrastre dentro del grid sin cambios de
+  orden ni de `faceUp`.
+
+## SPEC 50 — Selección, carta ampliada y corte
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-50-seleccion-ampliada-y-corte`
+> **Spec:** [`specs/50-seleccion-ampliada-y-corte.md`](specs/50-seleccion-ampliada-y-corte.md)
+> **Última actualización:** 2026-12-15
+
+### Objetivo
+
+Completar la interacción de la cuadrícula con selección, volteo, carta ampliada
+y corte en la carta seleccionada, y hacer que el toque sobre la carta del mazo
+alterne los mismos overlays que el puntero.
+
+### Cambios
+
+- [x] `core/deck-grid.js`: `cutDeckAt` (rotación pura sin mutar; índice
+      inválido devuelve copia), `resolveGridTap` (select/flip/expand) y
+      `wrapDeckIndex` (recorrido circular).
+- [x] `ui/deck-grid-session.js`: `isExpanded`, `expandedDeckIndex`,
+      `expandSelectedCard` (solo boca arriba), `collapseExpanded` y
+      `moveExpanded`; limpieza en `reset()` y al menguar el mazo.
+- [x] `core/tap-detector.js`: `onDouble` recibe el contexto del primer toque,
+      conservando los callbacks existentes.
+- [x] Catálogo y mapas: `cutDeckAtSelected` (`KeyK` en grid y ampliada),
+      `expandPreviousCard`, `expandNextCard`, `toggleExpandedOverlays`,
+      `openDeckScreen` con `KeyQ` en las tres pantallas y
+      `keymapDeckGridExpanded`.
+- [x] `app.js`: selección inmediata, toque simple/doble con `resolveGridTap`,
+      ampliada abierta/cerrada, navegación circular, `Esc` por capas, `Q` al
+      mazo, `gridExpandedCard` y `canCutGrid`.
+- [x] Corte: handler `cutDeckAtSelected`, botón «Cortar» con el mismo estado
+      que `K`, selección 0, página 0, scroll arriba y ampliada conservada.
+- [x] `index.html` + `styles/grid.css`: capa local opaca `.grid-expanded`,
+      carta ampliada con arte final y miniatura como marcador, cabecera por
+      encima y `touch-action: manipulation`; descripción global reutilizada.
+- [x] Overlays y mazo: `hideOverlays()` al abrir la ampliada, toggle
+      compartido con revelado del pestillo desde `deckGrid`, descripción de la
+      carta ampliada y tap simple sobre `'pointer'` o `'card'` en el mazo.
+- [x] Ayuda derivada: tabla «Carta ampliada», texto de `Esc` y glosario de doce
+      términos; `README.md`, `guia.html`, `AGENTS.md`, `KNOWLEDGE.md` y este
+      PLAN actualizados.
+
+### Prueba manual y de navegador
+
+- [x] Toque en carta no seleccionada la selecciona al instante; en la
+      seleccionada voltea tras la ventana de doble toque.
+- [x] Doble toque en seleccionada boca arriba abre la ampliada sin voltear; en
+      no seleccionada o boca abajo equivale a un toque simple.
+- [x] Ampliada: capa opaca, arte final + miniatura, `faceUp`/`reversed` (`R` en
+      el mazo) e `imageFit: contain` (marseille).
+- [x] Descripción: arranca oculta al abrir; toque/`Enter`/`Espacio`/`S` la
+      alternan; flechas del panel ciclan sin navegar cartas; boca abajo no
+      muestra descripción.
+- [x] Navegación circular con flechas y `PageUp`/`PageDown`; selección y página
+      acompañan y se conservan al cerrar con doble toque o `Esc`.
+- [x] `Q` en la ampliada vuelve directo al mazo; segundo `Esc` cierra el grid.
+- [x] «Cortar» y `K`: deshabilitados sin selección, con una carta o en la cima;
+      carta del medio a la cima, anteriores al fondo en orden, `faceUp`
+      conservado, selección 0, página 0, scroll arriba y tirada intacta.
+- [x] Corte en la ampliada: sigue abierta con la misma carta en el índice 0 y el
+      botón se deshabilita.
+- [x] Mazo: tap simple sobre la carta alterna los mismos overlays que el puntero
+      respetando preferencias; doble toque sobre la carta sigue volteando.
+- [x] Recarga tras ampliar/cortar arranca en el mazo; `tarot:settings:v1` sin
+      cambios y sin claves nuevas.
+- [x] Ayuda: tabla «Carta ampliada», `K`/«Cortar», `Q`, `Esc` y glosario.
+
+### Verificación automática
+
+- `npm test`: 207 pruebas en verde (`deck-grid`, `deck-grid-session`,
+  `tap-detector`, `command-catalog`, `overlays-session`, `styles` incluidos).
+- `node --check public/js/app.js`: sin errores.
+- Chromium por CDP sobre HTTP: 12 comprobaciones de aceptación (toques,
+  ampliada, descripción, navegación circular, capas de `Esc`/`Q`, corte con
+  tecla/botón/ampliada, tirada intacta, sin persistencia nueva, tap de carta
+  del mazo con preferencias, visibilidad compartida al volver al mazo,
+  `contain`/`reversed` y ayuda), sin excepciones ni errores de consola.

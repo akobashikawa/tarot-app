@@ -1,0 +1,17 @@
+{
+  "name": "tarot-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "test:watch": "node --test --watch",
+    "serve": "python3 -m http.server 8000 --directory public"
+  },
+  "devDependencies": {
+    "vue": "3.5.47"
+  },
+  "vendor": {
+    "vue": "3.5.47",
+    "interact": "1.10.29"
+  }
+}

@@ -1,0 +1,240 @@
+/* Feedback de gesto (SPEC 24/35/39/40): esquinas, semicírculos y pulsos. */
+
+/* Cuadrantes de esquina y semicírculos de lado: indicadores de
+   dirección durante el arrastre (cuarto de disco en cada esquina,
+   semicírculo a la mitad de cada lado de la pantalla). Se enciende el
+   de la dirección hacia la que se dirige el arrastre, pasado el umbral
+   del eje mayor; solo iluminación: la acción de cada zona vive en
+   ZONE_COMMANDS (SPEC 34) */
+.corner-zone,
+.semicircle {
+  position: fixed;
+  background: var(--tone-bg, var(--tone-deck-bg));
+  box-shadow: 0 0 40px var(--tone-glow, var(--tone-deck-glow));
+  opacity: 0; /* apagado: invisible hasta encenderse */
+  transition: opacity 0.2s ease;
+  pointer-events: none; /* solo visual */
+}
+
+/* Cuarto de disco de radio 88 en cada esquina */
+.corner-zone { width: 88px; height: 88px; }
+.corner-zone.top-left { top: 0; left: 0; border-radius: 0 0 100% 0; }
+.corner-zone.top-right { top: 0; right: 0; border-radius: 0 0 0 100%; }
+.corner-zone.bottom-left { bottom: 0; left: 0; border-radius: 0 100% 0 0; }
+.corner-zone.bottom-right { bottom: 0; right: 0; border-radius: 100% 0 0 0; }
+
+/* Semicírculo de radio 88 a la mitad de cada lado, abombado hacia
+   adentro de la pantalla */
+.semicircle.left {
+  top: 50%; left: 0;
+  width: 88px; height: 176px;
+  transform: translateY(-50%);
+  border-radius: 0 88px 88px 0 / 0 88px 88px 0;
+}
+
+.semicircle.right {
+  top: 50%; right: 0;
+  width: 88px; height: 176px;
+  transform: translateY(-50%);
+  border-radius: 88px 0 0 88px / 88px 0 0 88px;
+}
+
+.semicircle.top {
+  top: 0; left: 50%;
+  width: 176px; height: 88px;
+  transform: translateX(-50%);
+  border-radius: 0 0 88px 88px / 0 0 88px 88px;
+}
+
+.semicircle.bottom {
+  bottom: 0; left: 50%;
+  width: 176px; height: 88px;
+  transform: translateX(-50%);
+  border-radius: 88px 88px 0 0 / 88px 88px 0 0;
+}
+
+/* Indicador encendido: la dirección hacia la que se dirige el arrastre */
+.corner-zone.lit,
+.semicircle.lit {
+  opacity: 1;
+}
+
+/* VFX del barajado (SPEC 39): dos anillos de marcas alrededor del
+   puntero, hijo suyo para acompañarlo en el arrastre. Sustituye al
+   disco `.armed-circle` de SPEC 05. La geometría se define con
+   `--ring-d` sin unidad para poder dividir en `calc()`: D = 176 px
+   por defecto, 144 px hasta 430 px de ancho y 120 px hasta 350 px.
+   El solape final es ¼ D: cada anillo se traslada ±0,375 D. */
+.shuffle-vfx {
+  --ring-d: 176;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--ring-d) * 1px);
+  height: calc(var(--ring-d) * 1px);
+  /* El puntero mide 48 px: el anillo arranca a esa escala */
+  scale: calc(48 / var(--ring-d));
+  translate: -50% -50%;
+  opacity: 0; /* apagado hasta que el gesto lo enciende */
+  pointer-events: none; /* solo visual */
+  /* Salida rápida al cancelar o soltar; el cierre del barajado
+     (300 ms) llega en el paso 5 */
+  transition: opacity 0.2s ease, scale 0.2s ease;
+}
+
+/* Carga y barajado (SPEC 39): aparecen, crecen hasta el tamaño final y
+   separan los anillos con la misma transición de 2 s; así el cambio de
+   `charging` a `shuffling` no corta el crecimiento a medias. */
+.shuffle-vfx.charging,
+.shuffle-vfx.shuffling {
+  opacity: 1;
+  scale: 1;
+  transition: opacity 0.15s ease, scale 2s ease-in;
+  will-change: transform;
+}
+
+/* Anillo de marcas: un solo elemento por anillo. El conic reparte las
+   marcas cada 10° (5° dorado / 5° transparente); la máscara radial
+   recorta centro y borde para convertirlas en cartas vistas de canto.
+   `closest-side` mide los porcentajes contra el radio inscrito, no
+   contra la diagonal del cuadrado. */
+.shuffle-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 225, 150, 0.85) 0deg 5deg,
+    rgba(255, 225, 150, 0) 5deg 10deg);
+  -webkit-mask-image: radial-gradient(circle closest-side,
+    transparent 0 60%, #000 60% 96%, transparent 96% 100%);
+  mask-image: radial-gradient(circle closest-side,
+    transparent 0 60%, #000 60% 96%, transparent 96% 100%);
+  translate: 0 0;
+  pointer-events: none;
+  transition: translate 0.2s ease;
+}
+
+.shuffle-vfx.charging .shuffle-ring,
+.shuffle-vfx.shuffling .shuffle-ring {
+  transition: translate 2s ease-in;
+  will-change: transform;
+}
+
+/* Separación (carga y barajado): centros a 0,75 D, solape de 0,25 D */
+.shuffle-vfx.charging .shuffle-ring.left,
+.shuffle-vfx.shuffling .shuffle-ring.left {
+  translate: calc(-0.375 * var(--ring-d) * 1px) 0;
+}
+
+.shuffle-vfx.charging .shuffle-ring.right,
+.shuffle-vfx.shuffling .shuffle-ring.right {
+  translate: calc(0.375 * var(--ring-d) * 1px) 0;
+}
+
+/* Giro (SPEC 39): una vuelta por segundo, sentidos opuestos. La clase
+   `spinning` se mantiene durante el barajado y la salida para que el
+   cambio de clase no reinicie la animación a media vuelta. */
+.shuffle-vfx.spinning .shuffle-ring.left {
+  animation: shuffle-spin-cw 1s linear infinite;
+}
+
+.shuffle-vfx.spinning .shuffle-ring.right {
+  animation: shuffle-spin-ccw 1s linear infinite;
+}
+
+@keyframes shuffle-spin-cw {
+  to { rotate: 360deg; }
+}
+
+@keyframes shuffle-spin-ccw {
+  to { rotate: -360deg; }
+}
+
+/* Salida (fase 3, SPEC 39): los anillos se juntan, encogen y se
+   desvanecen en 300 ms. El giro sigue mientras se desvanecen para no
+   cortar la rotación a media vuelta. */
+.shuffle-vfx.leaving {
+  opacity: 0;
+  scale: calc(48 / var(--ring-d));
+  transition: opacity 0.3s ease, scale 0.3s ease;
+  will-change: transform, opacity;
+}
+
+.shuffle-vfx.leaving .shuffle-ring {
+  translate: 0 0;
+  transition: translate 0.3s ease;
+  will-change: transform;
+}
+
+/* Pulso del barajado (SPEC 39): destello breve en el borde interior de la
+   pila por cada permutación real del orden (una por tick de 1 s mientras
+   se mantiene el gesto). No es un estrobo continuo: señala el cambio, no
+   el ritual. Solo se anima la opacidad; el borde y el resplandor son
+   estáticos. La clave `shuffleEpoch` remonta el elemento y reinicia la
+   animación sin temporizadores. */
+.shuffle-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow:
+    inset 0 0 0 2px var(--shuffle-pulse-edge),
+    inset 0 0 40px var(--shuffle-pulse-glow);
+  animation: shuffle-pulse 0.18s ease-out;
+  animation-fill-mode: forwards;
+}
+
+@keyframes shuffle-pulse {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  45% { opacity: 0.35; }
+  100% { opacity: 0; }
+}
+
+/* Pulso de inversión (SPEC 40): mismo borde interior que el del barajado,
+   disparado una vez por cada cambio real de orientación. La clave
+   `orientationPulse.token` remonta el elemento y reinicia la animación. */
+.orientation-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow:
+    inset 0 0 0 2px var(--orientation-pulse-edge),
+    inset 0 0 40px var(--orientation-pulse-glow);
+  animation: orientation-pulse 0.18s ease-out;
+  animation-fill-mode: forwards;
+}
+
+@keyframes orientation-pulse {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  45% { opacity: 0.35; }
+  100% { opacity: 0; }
+}
+
+/* Accesibilidad (SPEC 39/40): se mantienen el crecimiento y la separación,
+   que son el feedback esencial del gesto; se desactivan el giro continuo,
+   el pulso del barajado y el de inversión. */
+@media (prefers-reduced-motion: reduce) {
+  .shuffle-vfx.spinning .shuffle-ring {
+    animation: none !important;
+  }
+
+  .shuffle-pulse,
+  .orientation-pulse {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+@media (max-width: 430px) {
+  .shuffle-vfx { --ring-d: 144; }
+}
+
+@media (max-width: 350px) {
+  .shuffle-vfx { --ring-d: 120; }
+}

@@ -1,0 +1,163 @@
+/* Mazo en cuadrícula y carta ampliada (SPEC 49/50): presentación alternativa
+   del mismo mazo. Pantalla opaca sobre la pila, con páginas de 2×2 o 3×3,
+   scroll-snap y una capa local para la carta ampliada. */
+
+.deck-grid-screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-screen); /* sobre franja y puntero, como la tirada */
+  background: var(--surface-deck);
+  color: rgba(255, 255, 255, 0.85);
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.grid-scroller {
+  height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.grid-page {
+  --grid-gap: clamp(8px, 1.8vmin, 16px);
+  --grid-pad-x: 16px;
+  --grid-pad-top: 68px;
+  --grid-pad-bottom: 24px;
+  --grid-card-width: min(
+    calc((100vw - (2 * var(--grid-pad-x)) - (2 * var(--grid-gap))) / 3),
+    calc((100dvh - var(--grid-pad-top) - var(--grid-pad-bottom) - (2 * var(--grid-gap))) * 8 / 13 / 3)
+  );
+  height: 100dvh;
+  box-sizing: border-box;
+  padding: var(--grid-pad-top) var(--grid-pad-x) var(--grid-pad-bottom);
+  display: grid;
+  grid-template-columns: repeat(3, var(--grid-card-width));
+  grid-auto-rows: calc(var(--grid-card-width) * 13 / 8);
+  justify-content: center;
+  align-content: center;
+  gap: var(--grid-gap);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.grid-page.compact {
+  --grid-card-width: min(
+    calc((100vw - (2 * var(--grid-pad-x)) - var(--grid-gap)) / 2),
+    calc((100dvh - var(--grid-pad-top) - var(--grid-pad-bottom) - var(--grid-gap)) * 8 / 13 / 2)
+  );
+  grid-template-columns: repeat(2, var(--grid-card-width));
+}
+
+.grid-card {
+  position: relative;
+  width: var(--grid-card-width);
+  aspect-ratio: 8 / 13;
+  border-radius: 12px;
+  touch-action: pan-y;
+}
+
+.grid-card.selected {
+  outline: 3px solid #ffd27a;
+  outline-offset: 3px;
+}
+
+/* Misma cara, dorso y giro invertido que la pila (SPEC 26/29/44), pero la
+   miniatura se ve nítida y el toque vertical sigue haciendo scroll. */
+.grid-card .card.grid-card-face {
+  touch-action: pan-y;
+}
+
+.grid-card .card .face {
+  font-size: clamp(0.55rem, 1.6vw, 1rem);
+  padding: 6%;
+}
+
+.grid-card .card .face .card-thumb {
+  filter: none;
+  transform: none;
+}
+
+/* Acciones y estado de la cabecera (SPEC 49/50): por encima de la ampliada
+   (capa local 4), igual que «← Mazo». */
+.grid-actions {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.grid-status {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(26, 26, 36, 0.72);
+  font-family: sans-serif;
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+}
+
+.grid-cut-button {
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.85);
+  font-family: sans-serif;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.grid-cut-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.grid-cut-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Carta ampliada (SPEC 50): capa opaca local dentro de la pantalla, debajo
+   de los controles de cabecera (z-index local 5) y por encima del scroller.
+   La carta ocupa el máximo 8:13 como la cima del mazo. */
+.grid-expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  background: var(--surface-deck);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+
+.grid-expanded-card {
+  position: relative;
+  aspect-ratio: 8 / 13;
+  width: min(100vw, calc(100dvh * 8 / 13));
+  height: min(100dvh, calc(100vw * 13 / 8));
+  touch-action: manipulation;
+}
+
+.grid-expanded-card .card.grid-expanded-face {
+  touch-action: manipulation;
+}
+
+.grid-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  text-align: center;
+  font-family: sans-serif;
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.65);
+}

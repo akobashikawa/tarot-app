@@ -4,31 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tarot — Guía</title>
-  <!-- Documento estático y autocontenido: sin Vue, sin CDN, sin JavaScript y
-       sin fuentes externas. Debe abrirse igual por HTTP y por file://. No
-       repite la tabla de atajos: para eso está la ayuda en vivo (SPEC 41). -->
+  <!-- Documento estático: sin Vue, sin CDN, sin JavaScript y sin fuentes
+       externas. Debe abrirse igual por HTTP y por file://. Comparte los tokens
+       de color con la app (styles/tokens.css, SPEC 48) y no repite la tabla de
+       atajos: para eso está la ayuda en vivo (SPEC 41). -->
+  <link rel="stylesheet" href="styles/tokens.css" />
   <style>
     :root {
-      --surface-base: #1a1a24;
-      --surface-help: radial-gradient(circle at 50% 20%, #0b3a2e 0%, var(--surface-base) 70%);
       --ink: rgba(255, 255, 255, 0.82);
       --ink-soft: rgba(255, 255, 255, 0.56);
       --gold: rgba(255, 225, 150, 0.9);
       --line: rgba(255, 255, 255, 0.12);
-      --tone-deck-bg: rgba(255, 225, 150, 0.38);
-      --tone-deck-glow: rgba(255, 225, 150, 0.30);
-      --tone-spreads-bg: rgba(190, 150, 255, 0.38);
-      --tone-spreads-glow: rgba(190, 150, 255, 0.30);
-      --tone-danger-bg: rgba(255, 110, 110, 0.38);
-      --tone-danger-glow: rgba(255, 110, 110, 0.30);
-      --tone-help-bg: rgba(140, 245, 150, 0.38);
-      --tone-help-glow: rgba(140, 245, 150, 0.30);
     }
-
-    .tone-deck { --tone-bg: var(--tone-deck-bg); --tone-glow: var(--tone-deck-glow); }
-    .tone-spreads { --tone-bg: var(--tone-spreads-bg); --tone-glow: var(--tone-spreads-glow); }
-    .tone-danger { --tone-bg: var(--tone-danger-bg); --tone-glow: var(--tone-danger-glow); }
-    .tone-help { --tone-bg: var(--tone-help-bg); --tone-glow: var(--tone-help-glow); }
 
     * {
       box-sizing: border-box;
@@ -37,8 +24,7 @@
     body {
       margin: 0;
       min-height: 100%;
-      background: var(--surface-base);
-      background-image: var(--surface-help);
+      background: radial-gradient(circle at 50% 20%, #0b3a2e 0%, var(--surface-base) 70%);
       background-attachment: fixed;
       color: var(--ink);
       font-family: sans-serif;
@@ -294,9 +280,26 @@
       </p>
       <p>
         Arrastra la carta o el puntero para pasarla al fondo, traer la del fondo,
-        colocarla en la tirada o devolver la última carta colocada. Un doble
-        toque sobre la carta la voltea; un doble toque sobre la franja superior
-        abre la tirada.
+        colocarla en la tirada o devolver la última carta colocada. Un toque
+        simple sobre la carta o el puntero alterna la franja y la descripción
+        disponibles; un doble toque sobre la carta la voltea y un doble toque
+        sobre la franja superior abre la tirada. Colocar una carta con el gesto
+        hacia arriba revela la franja si esa visibilidad está activa en las
+        preferencias.
+      </p>
+      <p>
+        Arrastra el puntero a la esquina inferior izquierda para abrir la
+        cuadrícula del mazo: muestra las cartas que quedan en su orden y con su
+        orientación actuales, en páginas de 4 o 9 cartas con scroll. Un toque
+        selecciona al instante una carta no seleccionada; un toque sobre la
+        seleccionada la voltea tras la ventana de doble toque, y un doble toque
+        sobre la seleccionada boca arriba abre la carta ampliada. La ampliada
+        ocupa la pantalla con la cara o el dorso reales y el arte final; arranca
+        con la descripción oculta, un toque la muestra u oculta, un doble toque
+        vuelve a la cuadrícula y se puede recorrer en círculo. «Cortar» (o la
+        tecla K) lleva la carta seleccionada a la cima y deja las anteriores al
+        fondo en el mismo orden, sin tocar la tirada. La cuadrícula no reordena
+        ni coloca cartas en la tirada.
       </p>
     </section>
 
@@ -316,7 +319,7 @@
           <span class="help-map-side left tone-deck"><kbd>A</kbd></span>
           <span class="help-map-pointer"><kbd>S</kbd></span>
           <span class="help-map-side right tone-deck"><kbd>D</kbd></span>
-          <span class="help-map-corner bl tone-danger"><kbd>Z</kbd></span>
+          <span class="help-map-corner bl tone-deck"><kbd>Z</kbd></span>
           <span class="help-map-side bottom tone-spreads"><kbd>X</kbd></span>
           <span class="help-map-corner br tone-deck"><kbd>C</kbd></span>
         </div>
@@ -327,7 +330,7 @@
         <li><strong>Superior izquierda:</strong> abre la tirada.</li>
         <li><strong>Superior derecha:</strong> abre la ayuda; dentro están el administrador y el reinicio.</li>
         <li><strong>Inferior derecha:</strong> gira el mazo: invierte el orden y voltea cada carta.</li>
-        <li><strong>Inferior izquierda:</strong> reinicia el mazo y la tirada actuales; pide confirmación si hay algo que perder.</li>
+        <li><strong>Inferior izquierda:</strong> abre la cuadrícula del mazo; el reinicio de la partida está en la ayuda y pide confirmación si hay algo que perder.</li>
       </ul>
       <h3>Los cuatro lados</h3>
       <ul>
@@ -407,10 +410,11 @@
         el puntero a la esquina superior derecha, o con el botón «?» de la
         tirada y del administrador. Dentro están «⚙ Admin», fijo arriba a la
         derecha, que abre el administrador, y «⟲ Reiniciar», que pide
-        confirmación si hay algo que perder. Debajo tienes el diagrama de la
-        carta con la rejilla QWERTY, la tabla de gestos y de teclas y un
-        glosario breve; esta página no repite los atajos para que no pueda
-        quedar desactualizada.
+        confirmación si hay algo que perder; el reinicio de la partida vive
+        aquí, no en una esquina. Debajo tienes el diagrama de la
+        carta con la rejilla QWERTY, las tablas de gestos y teclas —incluida la
+        carta ampliada— y un glosario breve; esta página no repite los atajos
+        para que no pueda quedar desactualizada.
       </p>
     </section>
 

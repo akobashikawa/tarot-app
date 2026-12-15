@@ -9,6 +9,12 @@
 
 SPEC 36 queda reservada para el barajado sostenido (referencias de SPEC 32/33).
 
+> **Nota (SPEC 44):** el reencodado de `rws` y `marseille` a WebP y la capa de
+> marcador `.card-thumb` no cambian las superficies ni los tonos; el dorso
+> conserva su imagen y sus colores neutros (ahora `back-03.webp` y
+> `cardback.webp`). Las miniaturas solo añaden el marcador previo al arte final
+> en las superficies ya existentes.
+
 ## Por qué existe este spec
 
 SPEC 35 dio color a los comandos: morado para lo relacionado con la tirada,
