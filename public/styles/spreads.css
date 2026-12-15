@@ -115,6 +115,7 @@
 .spreads-screen .back-button,
 .spreads-screen .admin-button,
 .spreads-screen .copy-button,
+.deck-grid-screen .back-button,
 .admin-screen .back-button,
 .help-screen .back-button {
   padding: 10px 16px;
@@ -132,6 +133,7 @@
 
 /* El botón de volver se fija arriba a la izquierda */
 .spreads-screen .back-button,
+.deck-grid-screen .back-button,
 .admin-screen .back-button,
 .help-screen .back-button {
   position: fixed;
@@ -158,6 +160,7 @@
 .spreads-screen .back-button:hover,
 .spreads-screen .admin-button:hover,
 .spreads-screen .copy-button:not(:disabled):hover,
+.deck-grid-screen .back-button:hover,
 .admin-screen .back-button:hover,
 .help-screen .back-button:hover,
 .help-button:hover {

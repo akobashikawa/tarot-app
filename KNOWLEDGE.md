@@ -67,6 +67,7 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 | --- | --- | --- | --- |
 | `'deck'` | Base | — | Pila de cartas, puntero, franja de tirada, franja de debug, indicadores. |
 | `'spreads'` | Overlay | 30 | Tirada completa con zoom/pan y botones «← Mazo» / «⚙ Admin» / «?». |
+| `'deckGrid'` | Overlay | 30 | Cuadrícula del mazo: páginas de 4/9 cartas con scroll-snap, botón «← Mazo» e indicador de página. |
 | `'admin'` | Overlay | 40 | Pestañas «Mazos», «Tiradas» y «Ajustes». |
 | `'help'` | Overlay | 45 | Ayuda: guía breve, gestos y tabla de teclas generada desde los mapas. |
 | Descripciones | Capa global (SPEC 17) | 35 | Zona inferior de carta y zona superior de posición. |
@@ -75,7 +76,7 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 - La pantalla visible es la cima de `screenStack`; `activeScreen` y
   `previousScreen` son computeds. `pushScreen`/`popScreen`/`replaceScreen`
   evitan duplicar pantallas y `backLabel` se deriva del frame anterior
-  («← Mazo», «← Tiradas», «← Admin»).
+  («← Mazo», «← Cuadrícula», «← Tiradas», «← Admin»).
 - El cambio de pantalla usa `v-show` + transición `fade` (~200 ms); las capas
   inferiores no se desmontan, siguen vivas debajo.
 - Layering fino dentro de la pantalla del mazo: puntero `10`, franja y barra
@@ -100,10 +101,12 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 - `createTimers` (`core/timers.js`): bolsa de temporizadores con clave
   (`after`, `every`, `stop`, `stopAll`); no quedan `setTimeout` sueltos.
 - `createTapDetector` (`core/tap-detector.js`): una sola máquina de toque
-  simple/doble para el mazo y la tirada, con la ventana de 300 ms.
+  simple/doble para el mazo, la tirada y la cuadrícula, con la ventana de
+  300 ms.
 - Sesiones (`ui/`): `createDeckAnimation` (salida/entrada/giro),
-  `createShuffleSession` (carga/tick/salida), `createSpreadView` (zoom, pan,
-  pellizco, ajuste) y `createOverlaysSession` (enfoque/revelado). Cada una
+  `createShuffleSession` (carga/tick/salida), `createDeckGridSession` (página,
+  tamaño, selección y ventana de páginas montadas), `createSpreadView` (zoom,
+  pan, pellizco, ajuste) y `createOverlaysSession` (enfoque/revelado). Cada una
   posee su estado y expone `reset()`.
 - `resetReading` cancela los temporizadores, los toques y las sesiones, y
   repone mazo y tirada. `restartGame` solo elige la definición.
@@ -230,9 +233,10 @@ normaliza: solo se comprueba la forma.
   política de invertidas mutan la definición del mazo ni la de la tirada. Se
   copia al colocar y se copia el array al reiniciar; `reversed` vive en las
   copias.
-- El giro del mazo no toca las cartas colocadas. El restablecimiento (esquina
-  inferior izquierda) reinicia el mazo/tirada actuales y limpia el historial;
-  conserva mazo/tirada activos y preferencias.
+- El giro del mazo no toca las cartas colocadas. El restablecimiento
+  («⟲ Reiniciar» de la ayuda, SPEC 42/49) reinicia el mazo/tirada actuales y
+  limpia el historial; conserva mazo/tirada activos y preferencias. La esquina
+  inferior izquierda pasó a abrir la cuadrícula (SPEC 49).
 - Un mazo puede tener menos cartas que posiciones: los huecos restantes
   quedan vacíos y colocar con el mazo agotado no hace nada.
 
@@ -273,12 +277,12 @@ Hay **dos instancias de Interact.js** que comparten las mismas opciones
 | --- | --- |
 | izquierda | La cima pasa al fondo; la siguiente ocupa la cima. Ambas conservan su orientación. |
 | derecha | La carta del fondo entra desde la izquierda y ocupa la cima, sin voltearse; la cima anterior queda debajo y no se mueve. |
-| arriba | La cima se coloca en la primera posición vacía con su orientación y sale del mazo. |
+| arriba | La cima se coloca en la primera posición vacía con su orientación y sale del mazo; si `showSpreadStrip` está activo, revela la franja (limpia `overlaysHidden` y activa `spreadStripRevealed`). |
 | abajo | Devuelve la última carta colocada al tope (LIFO), con su orientación; la posición queda vacía. |
 | esquina superior izquierda | Abre la pantalla de tiradas. |
 | esquina superior derecha | Abre la ayuda (configuración y reset viven dentro). |
 | esquina inferior derecha | Gira el mazo: invierte el orden y voltea cada carta. |
-| esquina inferior izquierda | Restablece el mazo y la tirada actuales; confirma si hay estado. |
+| esquina inferior izquierda | Abre la pantalla `deckGrid` (SPEC 49); el reset vive solo en la ayuda. |
 
 Nota de implementación: el gesto abajo comparte el manejador del puntero y la
 carta; el retorno se alcanza desde cualquiera de los dos. Si se quiere
@@ -500,15 +504,19 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 
 ## 10. Teclado
 
-- **Mapa (`KEYMAPS`, SPEC 31/32/34/46).** Tabla declarativa por pantalla indexada
-  por `event.code` (posición física, QWERTY): mazo `Q/W/E/A/S/D/Z/X/C`,
-  flechas, `Enter`/`Espacio` (voltear) y `B`; tirada `S`, `Q`, `E`, `N`/`P`,
-  flechas, `Enter`/`NumpadEnter`/`Espacio` y números `1`–`9`/`0`. El
-  administrador y la ayuda no tienen atajos propios; `?`/`F1` y `Esc` se
-  resuelven antes de `KEYMAPS`. Las teclas de zona no se declaran por comando:
-  `KEY_GRID` (tecla→zona) y la zona que declara `COMMAND_CATALOG` generan
-  `ZONE_COMMANDS`, `DECK_KEYMAP` y `KEY_FEEDBACK`; las teclas extra y las de la
-  tirada viven en el mismo catálogo (`keys`).
+- **Mapa (`KEYMAPS`, SPEC 31/32/34/46/49).** Tabla declarativa por pantalla
+  indexada por `event.code` (posición física, QWERTY): mazo
+  `Q/W/E/A/S/D/Z/X/C`, flechas, `Enter`/`Espacio` (voltear) y `B`; tirada `S`,
+  `Q`, `E`, `N`/`P`, flechas, `Enter`/`NumpadEnter`/`Espacio` y números
+  `1`–`9`/`0`; cuadrícula `Q`, flechas (selección), `Enter`/`NumpadEnter`/
+  `Espacio` (voltear) y `PageUp`/`PageDown` (página). El administrador y la
+  ayuda no tienen atajos propios; `?`/`F1` y `Esc` se resuelven antes de
+  `KEYMAPS`. Las teclas de zona no se declaran por comando: `KEY_GRID`
+  (tecla→zona) y la zona que declara `COMMAND_CATALOG` generan
+  `ZONE_COMMANDS`, `DECK_KEYMAP` y `KEY_FEEDBACK`; las teclas extra, las de la
+  tirada y las de la cuadrícula viven en el mismo catálogo (`keys`), del que
+  sale `keymapDeckGrid`. `KeyZ` resuelve `openDeckGrid`; `resetDeckAndSpread`
+  ya no está en el catálogo.
 - **Despacho.** `dispatch(id, payload, { flash })` es el punto único; los
   gestos de la pantalla del mazo también pasan por él con `flash: false`.
   `COMMAND_CATALOG` declara `guarded` (exige `!isDeckBusy`) y `queueable`;
@@ -771,7 +779,14 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   offline y recurso de aprendizaje.
 - **Acciones de las esquinas:** superior izquierda abre la tirada; superior
   derecha abre la ayuda (con configuración y reset dentro); inferior derecha
-  gira el mazo; inferior izquierda restablece mazo y tirada.
+  gira el mazo; inferior izquierda abre la cuadrícula (SPEC 49). El reset vive
+  solo en la ayuda.
+- **Cuadrícula:** `deckGrid` proyecta `deck.value` en su orden actual con
+  `faceUp`/`reversed` reales; páginas de 4 (≤600 px) o 9 (≥601 px) con
+  `scroll-snap` vertical, ventana de páginas montadas y miniaturas; doble
+  toque/click voltea solo `faceUp`; el resto de gestos de pila no aplica. La
+  página y la selección son efímeras y se reinician al abrir y al reiniciar la
+  lectura.
 - **Información contextual:** SPEC 17 implementa la zona inferior de carta y
   la superior de posición. Queda pendiente mostrar la descripción del mazo
   cuando la carta está boca abajo, y editar descripciones desde el
@@ -834,3 +849,4 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-14 | SPEC 47: estado efímero con dueño (`createTimers`, `createTapDetector`, sesiones con `reset()`, `resetReading`), una sola higiene de pantalla y cargador único de recursos. |
 | 2026-12-14 | SPEC 48: caché de arte inyectable, calentado desde los componentes (sin espejo), `.app-screen` y reglas CSS sin duplicados, tokens compartidos con la guía y contratos de CSS en pruebas. |
 | 2026-12-14 | SPEC 44: `thumbnail` opcional en el contrato, `getCardThumbnailUrl` sin derivar nombres, `.card-thumb` en `CardArt` (miniatura primero, franja solo miniatura), `rws`/`marseille` en WebP con miniaturas, presupuestos y pipeline offline documentados. |
+| 2026-12-14 | SPEC 49: pantalla `deckGrid` como proyección de `deck` (paginación pura 4/9, scroll-snap, selección y teclado, doble toque que voltea solo `faceUp`); `Z`/abajo-izquierda abre la cuadrícula y el reset queda solo en la ayuda; colocar una carta revela la franja si `showSpreadStrip` está activo; `grid.css` después de `deck.css`, ayuda y guía actualizadas. |

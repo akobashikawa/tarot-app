@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COMMAND_CATALOG } from '../public/js/core/command-catalog.js';
+import { COMMAND_CATALOG, TONE_NAMES } from '../public/js/core/command-catalog.js';
 
 const stylesDir = fileURLToPath(new URL('../public/styles', import.meta.url));
 const readFile = (path) => readFileSync(path, 'utf8');
@@ -26,6 +26,7 @@ const Z_LAYERS = [
   '.debug-bar',
   '.spread-strip',
   '.spreads-screen',
+  '.deck-grid-screen',
   '.admin-screen',
   '.help-screen',
 ];
@@ -46,7 +47,7 @@ test('solo tokens.css declara propiedades --surface-*', () => {
   assert.match(tokens, /--surface-base\s*:/);
 });
 
-test('las siete capas globales usan la escala --z-*', () => {
+test('las ocho capas globales usan la escala --z-*', () => {
   for (const selector of Z_LAYERS) {
     const rule = rulesOf(Object.values(byFile).join('\n'))
       .find((candidate) => candidate.selectors.includes(selector));
@@ -56,9 +57,9 @@ test('las siete capas globales usan la escala --z-*', () => {
 });
 
 test('cada tono del catálogo tiene sus tokens y su clase', () => {
-  const tones = [...new Set(Object.values(COMMAND_CATALOG).map((meta) => meta.tone).filter(Boolean))];
-  assert.ok(tones.length >= 4);
-  for (const tone of tones) {
+  const used = new Set(Object.values(COMMAND_CATALOG).map((meta) => meta.tone).filter(Boolean));
+  for (const tone of used) assert.ok(TONE_NAMES.includes(tone), tone);
+  for (const tone of TONE_NAMES) {
     assert.match(tokens, new RegExp(`--tone-${tone}-bg\\s*:`), tone);
     assert.match(tokens, new RegExp(`--tone-${tone}-glow\\s*:`), tone);
     const rule = rulesOf(tokens).find((candidate) => candidate.selectors.includes(`.tone-${tone}`));
@@ -87,8 +88,9 @@ test('los degradados de superficie terminan en --surface-base', () => {
 test('index.html enlaza todas las hojas en orden de cascada', () => {
   const linked = [...indexHtml.matchAll(/href="styles\/([a-z-]+\.css)"/g)].map((match) => match[1]);
   assert.deepEqual(linked, [
-    'tokens.css', 'base.css', 'deck.css', 'descriptions.css', 'strip.css',
-    'feedback.css', 'spreads.css', 'screens.css', 'help.css', 'admin.css',
+    'tokens.css', 'base.css', 'deck.css', 'grid.css', 'descriptions.css',
+    'strip.css', 'feedback.css', 'spreads.css', 'screens.css', 'help.css',
+    'admin.css',
   ]);
   assert.deepEqual([...linked].sort(), cssFiles);
 });

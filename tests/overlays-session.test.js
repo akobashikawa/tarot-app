@@ -65,3 +65,42 @@ test('reset no cambia el enfoque', () => {
   session.reset();
   assert.equal(session.overlaysHidden.value, false);
 });
+
+test('colocar una carta revela la franja oculta y sale del modo enfoque', () => {
+  const { session } = setup();
+  session.revealOnPlacement();
+  assert.equal(session.overlaysHidden.value, false);
+  assert.equal(session.spreadStripRevealed.value, true);
+  assert.equal(session.spreadStripVisible.value, true);
+
+  session.hide();
+  assert.equal(session.overlaysHidden.value, true);
+  session.revealOnPlacement();
+  assert.equal(session.overlaysHidden.value, false);
+  assert.equal(session.spreadStripVisible.value, true);
+});
+
+test('revelar al colocar es idempotente si la franja ya está visible', () => {
+  const { session } = setup();
+  session.show();
+  session.revealOnPlacement();
+  assert.equal(session.overlaysHidden.value, false);
+  assert.equal(session.spreadStripRevealed.value, true);
+  assert.equal(session.spreadStripVisible.value, true);
+});
+
+test('con la franja apagada en preferencias, colocar no cambia nada', () => {
+  const { session, showSpreadStrip } = setup();
+  showSpreadStrip.value = false;
+  session.revealOnPlacement();
+  assert.equal(session.overlaysHidden.value, false);
+  assert.equal(session.spreadStripRevealed.value, false);
+  assert.equal(session.spreadStripVisible.value, false);
+
+  session.show();
+  session.hide();
+  session.revealOnPlacement();
+  assert.equal(session.overlaysHidden.value, true);
+  assert.equal(session.spreadStripRevealed.value, true);
+  assert.equal(session.spreadStripVisible.value, false);
+});
