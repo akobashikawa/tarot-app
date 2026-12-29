@@ -27,3 +27,16 @@
   margin: 0 auto;
   padding: 80px 24px 32px; /* deja libre el botón de volver */
 }
+
+/* Título de pantalla compartido por ayuda y administrador (SPEC 41/51).
+   Recibe el foco al entrar: es el ancla para lectores de pantalla y no
+   debe dibujar el anillo de foco de un control. */
+.app-screen-title {
+  margin: 0 0 8px;
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 1.6rem;
+  font-weight: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  outline: none;
+}

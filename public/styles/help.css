@@ -34,18 +34,6 @@
   margin: 0 auto;
 }
 
-/* El título recibe el foco al entrar (SPEC 41): es el ancla para lectores
-   de pantalla y no debe dibujar el anillo de foco de un control. */
-.help-title {
-  margin: 0 0 8px;
-  color: rgba(255, 255, 255, 0.95);
-  font-size: 1.6rem;
-  font-weight: normal;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  outline: none;
-}
-
 .help-intro {
   margin: 0 0 28px;
   color: rgba(255, 255, 255, 0.55);
