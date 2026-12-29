@@ -98,6 +98,20 @@ test('la carta ampliada usa capas locales dentro de la pantalla sin tokens nuevo
   assert.doesNotMatch(stripComments(byFile['grid.css']), /--(?:z|tone|surface)-[a-z-]+\s*:/);
 });
 
+test('el título de pantalla se comparte desde screens.css y el admin no lleva ayuda en la cabecera', () => {
+  for (const [name, css] of Object.entries(byFile)) {
+    const declared = rulesOf(css).some((rule) => rule.selectors.includes('.app-screen-title'));
+    assert.equal(declared, name === 'screens.css', name);
+  }
+  assert.doesNotMatch(Object.values(byFile).join('\n'), /\.help-title\b/);
+  assert.match(indexHtml, /class="app-screen-title"[^>]*>Ayuda<\/h1>/);
+  assert.match(indexHtml, /class="app-screen-title"[^>]*>Administrador<\/h1>/);
+  const adminStart = indexHtml.indexOf('class="admin-screen app-screen"');
+  const helpStart = indexHtml.indexOf('<!-- ===== Pantalla de ayuda');
+  const adminHtml = indexHtml.slice(adminStart, helpStart);
+  assert.doesNotMatch(adminHtml, /class="[^"]*help-button/);
+});
+
 test('index.html enlaza todas las hojas en orden de cascada', () => {
   const linked = [...indexHtml.matchAll(/href="styles\/([a-z-]+\.css)"/g)].map((match) => match[1]);
   assert.deepEqual(linked, [
