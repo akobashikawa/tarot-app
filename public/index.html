@@ -444,11 +444,6 @@
                 :aria-selected="adminTab === 'settings'"
                 @click="switchAdminTab('settings')">Ajustes</button>
             </nav>
-            <button
-              type="button"
-              class="help-button"
-              :class="helpButtonClass"
-              @click="openHelp">? Ayuda</button>
           </div>
 
           <div class="admin-panel" role="tabpanel" v-show="adminTab === 'decks'">

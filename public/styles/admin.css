@@ -4,8 +4,8 @@
 
 /* Geometría común, capa y superficie en screens.css. */
 
-/* Pestañas del administrador general (SPEC 15): fila con la ayuda a la
-   derecha (SPEC 41); la pestaña activa se subraya en el color de acento */
+/* Pestañas del administrador general (SPEC 15): la pestaña activa se
+   subraya en el color de acento; sin botón de ayuda en la fila (SPEC 51) */
 .admin-tabs-row {
   display: flex;
   flex-wrap: wrap;

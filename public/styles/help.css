@@ -74,7 +74,7 @@
 }
 
 /* Botón «?» de la ayuda (SPEC 41): misma forma que los botones de
-   esquina; se reutiliza en la tirada y en la cabecera del administrador */
+   esquina; se usa en la tirada */
 .help-button {
   padding: 10px 16px;
   border-radius: 10px;
