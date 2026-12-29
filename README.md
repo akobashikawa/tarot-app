@@ -104,7 +104,7 @@ Baraja de tarot virtual.
 
 ## Ayuda
 - La ayuda vive en su propia pantalla, hermana del administrador, con superficie verde y por encima de todo. Se apila sobre la pantalla actual y el botón de volver regresa al origen: «← Mazo», «← Cuadrícula», «← Tiradas» o «← Admin».
-- Se abre con `?`, `F1` o `E`, arrastrando el puntero a la esquina superior derecha, y con los botones «?» de la tirada y «? Ayuda» del administrador; el mazo no gana botones y conserva su superficie limpia.
+- Se abre con `?`, `F1` o `E`, arrastrando el puntero a la esquina superior derecha, con el botón «?» de la tirada y con «Ver guía y atajos» en Ajustes; el mazo no gana botones y conserva su superficie limpia. El administrador no tiene botón de ayuda en su cabecera: el botón de volver «← Ayuda» basta cuando se abrió desde la ayuda.
 - Dentro están «⚙ Admin», que abre el administrador encima (volver dice «← Ayuda»), y «⟲ Reiniciar», que confirma solo si hay estado y, al completarse, cierra la ayuda y muestra el mazo. Ambos quedan fijos arriba a la derecha, como en la tirada. El reinicio de la partida vive aquí; la esquina inferior izquierda abre la cuadrícula.
 - La pantalla empieza por un diagrama de la carta con la rejilla QWERTY —cuatro esquinas, cuatro lados y el puntero en el centro—, sigue con la tabla de gestos y las de teclas (mazo, tirada, cuadrícula y carta ampliada) y termina con un glosario breve de doce términos. Las tablas y el glosario son compactos: una fila por ítem, también en móvil.
 - La tabla de gestos se genera desde `ZONE_COMMANDS` y las de teclas desde `KEYMAPS`: una tecla nueva aparece sin tocar la plantilla. Los dígitos `1`–`9`/`0` y los atajos globales son las únicas filas escritas a mano.
@@ -114,14 +114,17 @@ Baraja de tarot virtual.
 
 ## Administrador
 - Se abre desde «⚙ Admin» de la ayuda o desde el botón «⚙ Admin» de la pantalla de la tirada; volver regresa a la ayuda o a la tirada.
+- La pantalla muestra el título «Administrador» al inicio, con el mismo estilo que el título de la ayuda, y recibe el foco al entrar; la fila de pestañas no tiene botón de ayuda.
 - Una sola pantalla con tres pestañas:
 	- **Mazos:** lista los mazos disponibles con nombre, id, número de cartas y distintivo `ACTIVO`; por HTTP incluye `rws`, `french` y `marseille`; muestra la definición JSON del seleccionado; «Usar este mazo» lo activa y reinicia mazo y tirada; «Cargar por id» carga `decks/<id>/deck.json`, lo registra y lo selecciona sin activarlo.
 	- **Tiradas:** lista las tiradas con número de posiciones y distintivo `ACTIVA`; por HTTP incluye `celtic-cross` y las variantes `three-cards-*`; muestra su JSON; «Usar esta tirada» la activa y reinicia mazo y tirada; «Cargar por id» carga `spreads/<id>.json`, la registra y la selecciona sin activarla.
 	- **Ajustes:** muestra u oculta la franja de debug, la franja de tirada y las dos zonas de descripción; activa o desactiva «Barajar puede invertir»; informa si `localStorage` no está disponible; abre la ayuda con «Ver guía y atajos»; permite restaurar los valores por defecto con confirmación (mazo `rws` y tirada `celtic-cross`; si no se pueden cargar, mazo y tirada `onboarding`, franja de debug oculta, franja de tirada disponible, descripciones visibles, cartas invertidas desactivadas y partida reiniciada).
+- Tocar una fila solo la selecciona y actualiza su vista previa JSON; no activa ni reinicia nada hasta pulsar «Usar este mazo» o «Usar esta tirada».
+- «Usar este mazo» y «Usar esta tirada» son los únicos botones rellenos en dorado de la pantalla, para distinguirlos de las filas de opciones. La fila seleccionada usa un anillo neutro, el distintivo `ACTIVO`/`ACTIVA` conserva el dorado, «Restaurar valores por defecto» mantiene su estilo destructivo y «Ver guía y atajos» es un botón secundario.
 - Cambiar de mazo o de tirada pide confirmación solo si hay cartas colocadas; cancelar no modifica nada.
 - El reinicio de la partida está en «⟲ Reiniciar» de la ayuda: restablece el mazo y la tirada actuales (orden original, dorsos y tirada vacía) sin tocar el mazo/tirada activos ni las preferencias; pide confirmación si hay cartas colocadas, cartas volteadas, cartas invertidas u orden alterado. No es lo mismo que «Restaurar valores por defecto», que también restaura los ajustes.
 - Las preferencias se guardan en `localStorage` con la clave `tarot:settings:v1`: mazo activo, tirada activa, visibilidad de la franja de debug, franja de tirada y descripciones, y la opción de cartas invertidas. No se persisten las cartas colocadas, el orden ni las orientaciones del mazo, el historial de colocaciones, el zoom, el scroll, la presentación en cuadrícula, su página ni su selección, la carta ampliada, la posición del puntero ni la pestaña del administrador.
-- El botón de volver regresa a la pantalla desde la que se abrió el administrador y muestra «← Mazo» o «← Tiradas».
+- El botón de volver regresa a la pantalla desde la que se abrió el administrador y muestra «← Ayuda», «← Mazo» o «← Tiradas».
 - Pendiente para SPEC 19 y posteriores: crear, copiar, editar, borrar, importar y exportar mazos, tiradas y sus descripciones; editor JSON; gestión de imágenes; mazo por defecto configurable; tema, animaciones, sonido, aspecto y liberación del puntero; disposición inicial de las ventanas flotantes.
 
 ## Arquitectura

@@ -1662,3 +1662,44 @@ alterne los mismos overlays que el puntero.
   tecla/botón/ampliada, tirada intacta, sin persistencia nueva, tap de carta
   del mazo con preferencias, visibilidad compartida al volver al mazo,
   `contain`/`reversed` y ayuda), sin excepciones ni errores de consola.
+
+## SPEC 51 — Pulido de la pantalla de administración
+
+> **Estado:** En implementación · pasos del plan completados; pendiente verificación final
+> **Rama:** `spec-51-pulido-administrador`
+> **Spec:** [`specs/51-pulido-administrador.md`](specs/51-pulido-administrador.md)
+> **Última actualización:** 2026-12-29
+
+### Objetivo
+
+Quitar el botón de ayuda redundante de la cabecera del administrador, añadir un
+título de pantalla con foco y hacer que la acción de activar un mazo o una
+tirada se distinga claramente de las opciones de la lista.
+
+### Cambios
+
+- [x] `index.html`: retirado «? Ayuda» de `.admin-tabs-row` y añadido el
+      `<h1 id="admin-title" ref="adminTitleRef" class="app-screen-title"
+      tabindex="-1">Administrador</h1>`.
+- [x] `screens.css` / `help.css`: `.app-screen-title` compartido y eliminada
+      `.help-title`; la ayuda conserva su `<h1>` con `id="help-title"`.
+- [x] `app.js`: `adminTitleRef` expuesto y foco del título en la rama `admin`
+      de `watch(activeScreen)`.
+- [x] `admin.css`: `.admin-action` relleno dorado con texto oscuro y negrita;
+      `.admin-row.selected` con anillo/tinte neutro; `.admin-action.danger`
+      sobrescribe el color; nueva `.admin-secondary` para «Ver guía y atajos»;
+      estado deshabilitado legible.
+- [x] `tests/styles.test.js`: contrato de `.app-screen-title` única en
+      `screens.css`, ausencia de `.help-title` y ausencia de `.help-button` en
+      la pantalla de administración.
+- [x] Documentación: `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y este `PLAN.md`.
+
+### Verificación automática
+
+- `npm test`: 208 pruebas en verde.
+
+### Prueba manual
+
+- [ ] Pendiente de verificación final: foco y título del administrador,
+      ausencia de «? Ayuda», accesos a la ayuda, jerarquía visual de acciones,
+      selección sin activación y ausencia de persistencia nueva.

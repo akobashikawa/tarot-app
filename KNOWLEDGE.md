@@ -4,8 +4,8 @@
 > aprendido leyendo e implementando el proyecto, no solo lo que dicen las
 > specs. Se actualiza al cerrar cada spec o al descubrir una trampa nueva.
 >
-> Última revisión: 2026-12-15 · Rama de referencia: `spec-50-seleccion-ampliada-y-corte`
-> Specs implementados en el código: 01–05, 07 y 09–50. Las specs 06 y 08
+> Última revisión: 2026-12-29 · Rama de referencia: `spec-51-pulido-administrador`
+> Specs implementados en el código: 01–05, 07 y 09–51. Las specs 06 y 08
 > también están implementadas, aunque su cabecera sigue diciendo «Aprobado».
 
 ## 1. Reglas del proyecto
@@ -92,6 +92,10 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 - La ayuda (`'help'`, SPEC 41) se apila sobre el mazo, la tirada o el
   administrador; su `h1` recibe el foco al entrar y el control de origen lo
   recupera al cerrar. `?`/`F1` alternan y `Esc` la cierra antes que el admin.
+  El `<h1>` de la ayuda y el del administrador (SPEC 51) comparten
+  `.app-screen-title` en `screens.css`; ambos reciben el foco al entrar
+  (`helpTitleRef`, `adminTitleRef`) y el administrador ya no tiene «? Ayuda» en
+  su fila de pestañas: quedan «← Ayuda», «Ver guía y atajos» y `?`/`F1`.
 - `changeSpread` → `restartGame` → `resetReading`: reinicia mazo, tirada,
   puntero, toques y las sesiones (animación, barajado, vista); deja pendiente
   el ajuste de vista.
@@ -457,10 +461,17 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   oculta por defecto (`showDebugBar: false`) y visible solo si se activa en
   «Ajustes»; se oculta con `v-if`, lleva `aria-hidden="true"` y la cima vacía
   se muestra como `—`.
-- **Administrador (`admin`):** pestañas «Mazos», «Tiradas» y «Ajustes».
+- **Administrador (`admin`):** título «Administrador» (`h1.app-screen-title`,
+  con foco al entrar) y pestañas «Mazos», «Tiradas» y «Ajustes»; la fila de
+  pestañas no tiene botón de ayuda (SPEC 51).
   - Mazos y tiradas se listan, se previsualizan como JSON de la definición,
     se activan y se cargan por id. No hay tirada por defecto configurable:
     la única acción de tirada es «Usar esta tirada».
+  - «Usar este mazo» y «Usar esta tirada» son los únicos controles rellenos
+    dorados (`.admin-action`, texto oscuro en negrita); las filas son fantasma
+    y la seleccionada usa un anillo/tinte neutro. `ACTIVO`/`ACTIVA` conserva el
+    dorado, «Restaurar valores por defecto» usa `.admin-action.danger` y «Ver
+    guía y atajos» usa `.admin-secondary` (SPEC 51).
   - «Ajustes» alterna con un `v-for` sobre `settingsToggles` la franja de
     debug, la franja de tirada y las dos zonas de descripción (los campos y sus
     tipos viven en `SETTINGS_FIELDS`), y permite restaurar los valores por defecto
@@ -664,8 +675,8 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   los presupuestos con estos originales; se bajaron a los medidos. El
   `deck.json` se actualizó una vez conservando el orden de claves y la
   indentación de 2 espacios.
-- Pantallas y tokens (SPEC 48): ayuda y administrador comparten `.app-screen`
-  en `screens.css`; `guia.html` enlaza `styles/tokens.css` en lugar de copiar
+- Pantallas y tokens (SPEC 48/51): ayuda y administrador comparten `.app-screen`
+  y `.app-screen-title` en `screens.css`; `guia.html` enlaza `styles/tokens.css` en lugar de copiar
   `--surface-base`/`--tone-*`; `tests/styles.test.js` fija los contratos
   (fuente única, capas por token, tonos completos, guía sin copia, hojas
   enlazadas en orden de cascada).
@@ -884,3 +895,4 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-14 | SPEC 44: `thumbnail` opcional en el contrato, `getCardThumbnailUrl` sin derivar nombres, `.card-thumb` en `CardArt` (miniatura primero, franja solo miniatura), `rws`/`marseille` en WebP con miniaturas, presupuestos y pipeline offline documentados. |
 | 2026-12-14 | SPEC 49: pantalla `deckGrid` como proyección de `deck` (paginación pura 4/9, scroll-snap, selección y teclado, doble toque que voltea solo `faceUp`); `Z`/abajo-izquierda abre la cuadrícula y el reset queda solo en la ayuda; colocar una carta revela la franja si `showSpreadStrip` está activo; `grid.css` después de `deck.css`, ayuda y guía actualizadas. |
 | 2026-12-15 | SPEC 50: selección, doble toque con contexto, carta ampliada con arte final y descripción reutilizada, navegación circular, corte por rotación (`K`/«Cortar») y mapa `deckGridExpanded`; overlays compartidos con el pestillo desde `deckGrid` y tap simple sobre carta o puntero en el mazo; ayuda con tabla «Carta ampliada» y glosario de doce términos; sin persistencia nueva. |
+| 2026-12-29 | SPEC 51: el administrador pierde el botón «? Ayuda» de la cabecera y gana un `<h1>` «Administrador» con foco (`adminTitleRef`); `.app-screen-title` se comparte desde `screens.css`; `.admin-action` pasa a ser el único control relleno dorado, la fila seleccionada usa anillo neutro, `.danger` sobrescribe color y «Ver guía y atajos» usa `.admin-secondary`; sin cambios de datos ni persistencia. |
