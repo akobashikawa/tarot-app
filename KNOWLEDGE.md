@@ -96,6 +96,8 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
   `.app-screen-title` en `screens.css`; ambos reciben el foco al entrar
   (`helpTitleRef`, `adminTitleRef`) y el administrador ya no tiene «? Ayuda» en
   su fila de pestañas: quedan «← Ayuda», «Ver guía y atajos» y `?`/`F1`.
+  Al volver de la ayuda al administrador, el título no roba el foco que
+  `closeHelp` restaura en el control de origen (`.admin-screen` enfocado).
 - `changeSpread` → `restartGame` → `resetReading`: reinicia mazo, tirada,
   puntero, toques y las sesiones (animación, barajado, vista); deja pendiente
   el ajuste de vista.

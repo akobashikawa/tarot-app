@@ -1665,7 +1665,7 @@ alterne los mismos overlays que el puntero.
 
 ## SPEC 51 — Pulido de la pantalla de administración
 
-> **Estado:** En implementación · pasos del plan completados; pendiente verificación final
+> **Estado:** Implementado · verificación final completada
 > **Rama:** `spec-51-pulido-administrador`
 > **Spec:** [`specs/51-pulido-administrador.md`](specs/51-pulido-administrador.md)
 > **Última actualización:** 2026-12-29
@@ -1684,7 +1684,8 @@ tirada se distinga claramente de las opciones de la lista.
 - [x] `screens.css` / `help.css`: `.app-screen-title` compartido y eliminada
       `.help-title`; la ayuda conserva su `<h1>` con `id="help-title"`.
 - [x] `app.js`: `adminTitleRef` expuesto y foco del título en la rama `admin`
-      de `watch(activeScreen)`.
+      de `watch(activeScreen)`, sin pisar el foco que `closeHelp` devuelve al
+      control de origen cuando se vuelve a Ajustes.
 - [x] `admin.css`: `.admin-action` relleno dorado con texto oscuro y negrita;
       `.admin-row.selected` con anillo/tinte neutro; `.admin-action.danger`
       sobrescribe el color; nueva `.admin-secondary` para «Ver guía y atajos»;
@@ -1697,9 +1698,31 @@ tirada se distinga claramente de las opciones de la lista.
 ### Verificación automática
 
 - `npm test`: 208 pruebas en verde.
+- `node --check public/js/app.js`: sin errores.
 
 ### Prueba manual
 
-- [ ] Pendiente de verificación final: foco y título del administrador,
-      ausencia de «? Ayuda», accesos a la ayuda, jerarquía visual de acciones,
-      selección sin activación y ausencia de persistencia nueva.
+- [x] Título «Administrador» con foco al entrar (sin anillo) y sin «? Ayuda»
+      en la cabecera; «← Ayuda» vuelve a la ayuda y «Ver guía y atajos»,
+      `?`/`F1` y `Esc` mantienen sus capas.
+- [x] Al cerrar la ayuda desde Ajustes, el foco vuelve al botón «Ver guía y
+      atajos» (con «← Admin» y con `Esc`).
+- [x] Mazos y Tiradas: la fila seleccionada usa anillo/tinte neutro, el
+      distintivo `ACTIVO`/`ACTIVA` conserva el dorado y solo «Usar este mazo»
+      y «Usar esta tirada» se pintan como botones rellenos dorados con texto
+      oscuro; deshabilitado atenuado sin relleno, `.danger` legible y «Ver guía
+      y atajos» secundario.
+- [x] Seleccionar una fila solo cambia la vista previa JSON; «Cargar por id»
+      registra y selecciona sin activar; con cartas colocadas cancelar la
+      confirmación no cambia nada y aceptar reinicia y persiste.
+- [x] `localStorage` solo contiene `tarot:settings:v1`, sin claves nuevas.
+- [x] Revisión visual en escritorio (1280×900) y móvil (390×844).
+
+### Verificación de navegador
+
+- Chromium por CDP sobre HTTP: apertura de ayuda y administrador desde ayuda,
+  tiradas y `?`/`F1`; foco del título; capas de `Esc`; foco de retorno desde
+  Ajustes; estilos computados de filas, acción principal, deshabilitado,
+  secundaria, destructiva y distintivo; activación y carga por id de mazos y
+  tiradas; confirmación con cartas colocadas (cancelar y aceptar); persistencia
+  y ausencia de errores de consola.

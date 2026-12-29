@@ -858,7 +858,16 @@ const app = createApp({
         });
       }
       if (screen === 'help') nextTick(() => helpTitleRef.value?.focus());
-      if (screen === 'admin') nextTick(() => adminTitleRef.value?.focus());
+      if (screen === 'admin') {
+        nextTick(() => {
+          if (activeScreen.value !== 'admin') return;
+          // Al cerrar la ayuda hacia el administrador, `closeHelp` devuelve
+          // antes el foco al control de origen; no se pisa con el título.
+          const focused = document.activeElement;
+          if (focused && focused !== document.body && focused.closest?.('.admin-screen')) return;
+          adminTitleRef.value?.focus();
+        });
+      }
     }, { flush: 'post' });
 
     // La página puede cambiar por teclado, selección o resize: el scroller

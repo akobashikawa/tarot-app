@@ -1,6 +1,6 @@
 # SPEC 51 — Pulido de la pantalla de administración
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 15, SPEC 41, SPEC 42, SPEC 46, SPEC 47, SPEC 48
 > **Fecha:** 2026-12-28
 > **Objetivo:** Quitar el botón de ayuda redundante de la cabecera del administrador, añadir un título de pantalla con foco y hacer que la acción de activar un mazo o una tirada se distinga claramente de las opciones de la lista.
@@ -112,25 +112,25 @@ Contratos de plantilla y estilos que fija el spec:
 
 ## Criterios de aceptación
 
-- [ ] La cabecera del administrador ya no muestra el botón «? Ayuda».
-- [ ] Al abrir el administrador desde la ayuda, el botón de volver dice «← Ayuda» y regresa a la ayuda.
-- [ ] «Ver guía y atajos» sigue disponible en la pestaña Ajustes y abre la ayuda.
-- [ ] `?` y `F1` abren o cierran la ayuda desde el administrador, y `Esc` cierra capas como hasta ahora.
-- [ ] El administrador muestra el `<h1>` «Administrador» antes de las pestañas.
-- [ ] Al entrar en el administrador, `document.activeElement` es el `<h1>` del título y no se ve anillo de foco.
-- [ ] La ayuda conserva su `<h1>` «Ayuda» con el mismo estilo y el mismo foco al entrar.
-- [ ] `.app-screen-title` está definida solo en `screens.css`; `.help-title` ya no existe en la plantilla ni en las hojas.
-- [ ] «Usar este mazo» y «Usar esta tirada» son los únicos controles con relleno dorado sólido y texto oscuro en negrita.
-- [ ] Las filas de mazos y tiradas siguen siendo fantasma; la fila seleccionada se distingue con un anillo/tinte neutro y el distintivo `ACTIVO`/`ACTIVA` conserva su dorado.
-- [ ] El botón deshabilitado de aplicar mazo/tirada se ve atenuado y sin relleno.
-- [ ] «Restaurar valores por defecto» conserva la apariencia destructiva y su texto es legible.
-- [ ] «Ver guía y atajos» usa el estilo secundario y no parece la acción principal del administrador.
-- [ ] Tocar una fila de mazo o tirada solo actualiza la selección y la vista previa JSON; no activa, no reinicia y no persiste.
-- [ ] «Cargar por id» sigue registrando y seleccionando sin activar.
-- [ ] No se añaden claves en `localStorage`, comandos, teclas ni gestos.
-- [ ] `npm test` pasa con las pruebas actualizadas.
-- [ ] La matriz manual de la sección Pruebas se verifica en navegador.
-- [ ] `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y `PLAN.md` reflejan los cambios.
+- [x] La cabecera del administrador ya no muestra el botón «? Ayuda».
+- [x] Al abrir el administrador desde la ayuda, el botón de volver dice «← Ayuda» y regresa a la ayuda.
+- [x] «Ver guía y atajos» sigue disponible en la pestaña Ajustes y abre la ayuda.
+- [x] `?` y `F1` abren o cierran la ayuda desde el administrador, y `Esc` cierra capas como hasta ahora.
+- [x] El administrador muestra el `<h1>` «Administrador» antes de las pestañas.
+- [x] Al entrar en el administrador, `document.activeElement` es el `<h1>` del título y no se ve anillo de foco.
+- [x] La ayuda conserva su `<h1>` «Ayuda» con el mismo estilo y el mismo foco al entrar.
+- [x] `.app-screen-title` está definida solo en `screens.css`; `.help-title` ya no existe en la plantilla ni en las hojas.
+- [x] «Usar este mazo» y «Usar esta tirada» son los únicos controles con relleno dorado sólido y texto oscuro en negrita.
+- [x] Las filas de mazos y tiradas siguen siendo fantasma; la fila seleccionada se distingue con un anillo/tinte neutro y el distintivo `ACTIVO`/`ACTIVA` conserva su dorado.
+- [x] El botón deshabilitado de aplicar mazo/tirada se ve atenuado y sin relleno.
+- [x] «Restaurar valores por defecto» conserva la apariencia destructiva y su texto es legible.
+- [x] «Ver guía y atajos» usa el estilo secundario y no parece la acción principal del administrador.
+- [x] Tocar una fila de mazo o tirada solo actualiza la selección y la vista previa JSON; no activa, no reinicia y no persiste.
+- [x] «Cargar por id» sigue registrando y seleccionando sin activar.
+- [x] No se añaden claves en `localStorage`, comandos, teclas ni gestos.
+- [x] `npm test` pasa con las pruebas actualizadas.
+- [x] La matriz manual de la sección Pruebas se verifica en navegador.
+- [x] `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y `PLAN.md` reflejan los cambios.
 
 ## Pruebas
 
