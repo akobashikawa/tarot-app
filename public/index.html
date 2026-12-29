@@ -420,6 +420,7 @@
         v-show="activeScreen === 'admin'">
         <button class="back-button" @click="closeScreen">{{ backLabel }}</button>
         <div class="admin-content">
+          <h1 id="admin-title" ref="adminTitleRef" class="app-screen-title" tabindex="-1">Administrador</h1>
           <div class="admin-tabs-row">
             <nav class="admin-tabs" role="tablist" aria-label="Secciones del administrador">
               <button
@@ -444,11 +445,6 @@
                 :aria-selected="adminTab === 'settings'"
                 @click="switchAdminTab('settings')">Ajustes</button>
             </nav>
-            <button
-              type="button"
-              class="help-button"
-              :class="helpButtonClass"
-              @click="openHelp">? Ayuda</button>
           </div>
 
           <div class="admin-panel" role="tabpanel" v-show="adminTab === 'decks'">
@@ -606,7 +602,7 @@
               </p>
               <button
                 type="button"
-                class="admin-action"
+                class="admin-secondary"
                 @click="openHelp">Ver guía y atajos</button>
             </section>
             <section class="admin-section">
@@ -646,7 +642,7 @@
         </div>
         <div class="help-content">
           <section class="help-column" aria-labelledby="help-title">
-            <h1 id="help-title" ref="helpTitleRef" class="help-title" tabindex="-1">Ayuda</h1>
+            <h1 id="help-title" ref="helpTitleRef" class="app-screen-title" tabindex="-1">Ayuda</h1>
             <p class="help-intro">Se usa la posición física de las teclas (QWERTY).</p>
             <div class="help-map" aria-hidden="true">
               <div class="help-map-card">

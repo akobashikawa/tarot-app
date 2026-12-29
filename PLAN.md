@@ -1662,3 +1662,67 @@ alterne los mismos overlays que el puntero.
   tecla/botón/ampliada, tirada intacta, sin persistencia nueva, tap de carta
   del mazo con preferencias, visibilidad compartida al volver al mazo,
   `contain`/`reversed` y ayuda), sin excepciones ni errores de consola.
+
+## SPEC 51 — Pulido de la pantalla de administración
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-51-pulido-administrador`
+> **Spec:** [`specs/51-pulido-administrador.md`](specs/51-pulido-administrador.md)
+> **Última actualización:** 2026-12-29
+
+### Objetivo
+
+Quitar el botón de ayuda redundante de la cabecera del administrador, añadir un
+título de pantalla con foco y hacer que la acción de activar un mazo o una
+tirada se distinga claramente de las opciones de la lista.
+
+### Cambios
+
+- [x] `index.html`: retirado «? Ayuda» de `.admin-tabs-row` y añadido el
+      `<h1 id="admin-title" ref="adminTitleRef" class="app-screen-title"
+      tabindex="-1">Administrador</h1>`.
+- [x] `screens.css` / `help.css`: `.app-screen-title` compartido y eliminada
+      `.help-title`; la ayuda conserva su `<h1>` con `id="help-title"`.
+- [x] `app.js`: `adminTitleRef` expuesto y foco del título en la rama `admin`
+      de `watch(activeScreen)`, sin pisar el foco que `closeHelp` devuelve al
+      control de origen cuando se vuelve a Ajustes.
+- [x] `admin.css`: `.admin-action` relleno dorado con texto oscuro y negrita;
+      `.admin-row.selected` con anillo/tinte neutro; `.admin-action.danger`
+      sobrescribe el color; nueva `.admin-secondary` para «Ver guía y atajos»;
+      estado deshabilitado legible.
+- [x] `tests/styles.test.js`: contrato de `.app-screen-title` única en
+      `screens.css`, ausencia de `.help-title` y ausencia de `.help-button` en
+      la pantalla de administración.
+- [x] Documentación: `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y este `PLAN.md`.
+
+### Verificación automática
+
+- `npm test`: 208 pruebas en verde.
+- `node --check public/js/app.js`: sin errores.
+
+### Prueba manual
+
+- [x] Título «Administrador» con foco al entrar (sin anillo) y sin «? Ayuda»
+      en la cabecera; «← Ayuda» vuelve a la ayuda y «Ver guía y atajos»,
+      `?`/`F1` y `Esc` mantienen sus capas.
+- [x] Al cerrar la ayuda desde Ajustes, el foco vuelve al botón «Ver guía y
+      atajos» (con «← Admin» y con `Esc`).
+- [x] Mazos y Tiradas: la fila seleccionada usa anillo/tinte neutro, el
+      distintivo `ACTIVO`/`ACTIVA` conserva el dorado y solo «Usar este mazo»
+      y «Usar esta tirada» se pintan como botones rellenos dorados con texto
+      oscuro; deshabilitado atenuado sin relleno, `.danger` legible y «Ver guía
+      y atajos» secundario.
+- [x] Seleccionar una fila solo cambia la vista previa JSON; «Cargar por id»
+      registra y selecciona sin activar; con cartas colocadas cancelar la
+      confirmación no cambia nada y aceptar reinicia y persiste.
+- [x] `localStorage` solo contiene `tarot:settings:v1`, sin claves nuevas.
+- [x] Revisión visual en escritorio (1280×900) y móvil (390×844).
+
+### Verificación de navegador
+
+- Chromium por CDP sobre HTTP: apertura de ayuda y administrador desde ayuda,
+  tiradas y `?`/`F1`; foco del título; capas de `Esc`; foco de retorno desde
+  Ajustes; estilos computados de filas, acción principal, deshabilitado,
+  secundaria, destructiva y distintivo; activación y carga por id de mazos y
+  tiradas; confirmación con cartas colocadas (cancelar y aceptar); persistencia
+  y ausencia de errores de consola.
