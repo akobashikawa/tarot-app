@@ -585,6 +585,8 @@ const app = createApp({
     // Título de la ayuda: recibe el foco al entrar para que lectores de
     // pantalla anuncien la pantalla nueva (SPEC 41).
     const helpTitleRef = ref(null);
+    // Título del administrador: mismo patrón de foco al entrar (SPEC 51).
+    const adminTitleRef = ref(null);
 
     // Administrador general (SPEC 15): pestaña activa. La pestaña se
     // recuerda solo durante la sesión; el botón de volver regresa a la
@@ -856,6 +858,7 @@ const app = createApp({
         });
       }
       if (screen === 'help') nextTick(() => helpTitleRef.value?.focus());
+      if (screen === 'admin') nextTick(() => adminTitleRef.value?.focus());
     }, { flush: 'post' });
 
     // La página puede cambiar por teclado, selección o resize: el scroller
@@ -2551,6 +2554,7 @@ const app = createApp({
       onGridScroll,
       helpGlossary: HELP_GLOSSARY,
       helpTitleRef,
+      adminTitleRef,
       canvasRef,
       zoom,
       pan,

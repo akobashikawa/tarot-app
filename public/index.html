@@ -420,6 +420,7 @@
         v-show="activeScreen === 'admin'">
         <button class="back-button" @click="closeScreen">{{ backLabel }}</button>
         <div class="admin-content">
+          <h1 id="admin-title" ref="adminTitleRef" class="app-screen-title" tabindex="-1">Administrador</h1>
           <div class="admin-tabs-row">
             <nav class="admin-tabs" role="tablist" aria-label="Secciones del administrador">
               <button
