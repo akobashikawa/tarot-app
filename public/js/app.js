@@ -1962,6 +1962,9 @@ const app = createApp({
     // HTTP y por file://, porque comparte carpeta con index.html.
     const DOCS_URL = './guia.html';
 
+    // Repositorio en GitHub (SPEC 54), enlazado al final de la ayuda.
+    const REPO_URL = 'https://github.com/akobashikawa/tarot-app';
+
     // Etiqueta de una tecla a partir de su event.code.
     const keyLabel = (code) => {
       if (code.startsWith('Key')) return code.slice(3);
@@ -2580,6 +2583,7 @@ const app = createApp({
       helpExtraRows: HELP_EXTRA_ROWS,
       globalKeyRows: GLOBAL_KEY_ROWS,
       docsUrl: DOCS_URL,
+      repoUrl: REPO_URL,
       openHelp,
       flipAngle,
       slideX,
