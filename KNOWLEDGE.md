@@ -4,8 +4,8 @@
 > aprendido leyendo e implementando el proyecto, no solo lo que dicen las
 > specs. Se actualiza al cerrar cada spec o al descubrir una trampa nueva.
 >
-> Última revisión: 2026-12-29 · Rama de referencia: `spec-51-pulido-administrador`
-> Specs implementados en el código: 01–05, 07 y 09–51. Las specs 06 y 08
+> Última revisión: 2027-01-01 · Rama de referencia: `spec-53-landing-page`
+> Specs implementados en el código: 01–05, 07 y 09–53. Las specs 06 y 08
 > también están implementadas, aunque su cabecera sigue diciendo «Aprobado».
 
 ## 1. Reglas del proyecto
@@ -20,7 +20,9 @@
   app arranca sin red. `tests/vendor.test.js` verifica que la copia y la
   versión declarada coincidan.
 - **Ejecución:** `npm run serve` y abrir `http://localhost:8000/`. `npm test`
-  ejecuta la suite de Node (sin navegador ni red).
+  ejecuta la suite de Node (sin navegador ni red). Para ver el sitio completo
+  como se publica: `npm run site:build` (genera `_site/`) o `npm run site:serve`
+  (compone y sirve `_site/` en `http://localhost:8000/`, con la app en `/app/`).
 - **Convención de idioma:** identificadores en inglés americano
   (`camelCase`, `kebab-case`, `UPPER_SNAKE_CASE`, refs `*Ref`, manejadores
   `on*`, booleanos `is*`); comentarios, textos de interfaz y datos visibles
@@ -49,6 +51,10 @@
 | `public/decks/marseille/img/` | 78 artes finales WebP, sus `*.thumb.webp` y el dorso. |
 | `public/decks/french/deck.json` | Baraja francesa: 52 cartas sin imágenes, con símbolos Unicode. |
 | `public/spreads/` | Tiradas de producto: `celtic-cross.json` y variantes de tres cartas. |
+| `landing/` | Landing pública (SPEC 53): `index.html`, `landing.css`, `favicon.svg`, `robots.txt`, `sitemap.xml` y `assets/og.png`; HTML y CSS puros, sin JavaScript. |
+| `scripts/build-site.mjs` | Compone `_site/` (landing en la raíz, app en `/app/`, `tokens.css` y `assets/cards/`); manifiesto `CARD_IMAGES` y `composeSite({ root, outDir })`. |
+| `.github/workflows/pages.yml` | Ejecuta `npm test` y `npm run site:build`, sube `_site/` y despliega en GitHub Pages en `push` a `main`. |
+| `_site/` | Artefacto generado por `npm run site:build`; ignorado por git. |
 | `specs/` | Specs del producto, en español. |
 | `README.md` | Spec de producto (ventanas flotantes, onboarding, administrador general). Describe el horizonte, no solo lo implementado. |
 | `AGENTS.md` | Resumen operativo para agentes. |
@@ -58,6 +64,35 @@ La baraja francesa vive en `public/decks/french/deck.json`. Los únicos datos
 incrustados son las islas JSON de onboarding de `index.html`
 (`built-in-onboarding-deck` y `built-in-onboarding-spread`); el resto de barajas
 y tiradas son recursos externos.
+
+### Landing y publicación (SPEC 53)
+
+- **Sitio compuesto.** `composeSite` reconstruye `_site/` desde cero: copia
+  `landing/` en la raíz, `public/` en `_site/app/`, `public/styles/tokens.css`
+  en `_site/tokens.css` y las imágenes de `CARD_IMAGES` (dorso y miniaturas de
+  La Estrella, La Luna y El Sol) en `_site/assets/cards/`. No hay bundler ni
+  dependencias: `npm test` tampoco necesita `node_modules`.
+- **URL base.** `https://akobashikawa.github.io/tarot-app/`: landing en `/`,
+  app en `/app/`, guía en `/app/guia.html`. Está literal en el HTML, `robots.txt`
+  y `sitemap.xml`, y fijada por `tests/landing.test.js`. Un dominio propio
+  (CNAME) obligaría a actualizar esas apariciones y la prueba.
+- **La app vive en `/app/` sin cambios.** Todas sus rutas son relativas
+  (`styles/…`, `js/…`, `decks/<id>/…`, `spreads/…`, `guia.html`).
+  `tests/build-site.test.js` comprueba que `public/index.html` y
+  `public/guia.html` no introduzcan rutas absolutas de raíz.
+- **Sin JS ni tokens duplicados.** `landing/index.html` enlaza `tokens.css` y
+  `landing.css`; `landing.css` no declara `--z-*`, `--tone-*` ni `--surface-*`.
+  Las animaciones son CSS y solo se activan con
+  `prefers-reduced-motion: no-preference`.
+- **`og.png`** (1200×630, ≤ 300 KB) se generó offline con PIL y está versionada;
+  no se genera en runtime.
+- **Publicación:** el workflow de Pages solo se activa tras `push` a `main` o
+  `workflow_dispatch`; requiere una vez Settings → Pages → Source =
+  «GitHub Actions». El despliegue usa el artefacto de Pages (sin Jekyll ni
+  `.nojekyll`).
+- **Muestra de cartas:** los nombres visibles y los `alt` se contrastan en
+  pruebas con `public/decks/rws/deck.json`; si cambia el nombre de una carta o
+  su miniatura, la prueba lo detecta.
 
 ## 3. Arquitectura de pantallas
 
@@ -899,3 +934,4 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-15 | SPEC 50: selección, doble toque con contexto, carta ampliada con arte final y descripción reutilizada, navegación circular, corte por rotación (`K`/«Cortar») y mapa `deckGridExpanded`; overlays compartidos con el pestillo desde `deckGrid` y tap simple sobre carta o puntero en la baraja; ayuda con tabla «Carta ampliada» y glosario de doce términos; sin persistencia nueva. |
 | 2026-12-29 | SPEC 51: el administrador pierde el botón «? Ayuda» de la cabecera y gana un `<h1>` «Administrador» con foco (`adminTitleRef`); `.app-screen-title` se comparte desde `screens.css`; `.admin-action` pasa a ser el único control relleno dorado, la fila seleccionada usa anillo neutro, `.danger` sobrescribe color y «Ver guía y atajos» usa `.admin-secondary`; sin cambios de datos ni persistencia. |
 | 2026-12-31 | SPEC 52: la terminología visible pasa de «mazo» a «baraja» con concordancias femeninas en interfaz, administrador, ayuda, guía, copia `**Baraja:**`, errores de contrato/loader y descripciones de datos; identificadores, contratos, rutas y persistencia no cambian. |
+| 2027-01-01 | SPEC 53: landing estática en `landing/` (HTML+CSS sin JS) y composición de `_site/` con `scripts/build-site.mjs` (landing en `/`, app en `/app/`, `tokens.css` y `assets/cards/`); workflow de GitHub Pages, `site:build`/`site:serve`, metadatos y SEO con URL del proyecto, `og.png` offline y pruebas de composición y contratos de la landing. |

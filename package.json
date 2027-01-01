@@ -5,7 +5,9 @@
   "scripts": {
     "test": "node --test",
     "test:watch": "node --test --watch",
-    "serve": "python3 -m http.server 8000 --directory public"
+    "serve": "python3 -m http.server 8000 --directory public",
+    "site:build": "node scripts/build-site.mjs",
+    "site:serve": "node scripts/build-site.mjs && python3 -m http.server 8000 --directory _site"
   },
   "devDependencies": {
     "vue": "3.5.47"
