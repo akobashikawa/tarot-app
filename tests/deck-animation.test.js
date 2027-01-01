@@ -85,7 +85,7 @@ test('la entrada desde la izquierda se recorta y se limpia al terminar', async (
   assert.equal(session.incomingClipped.value, false);
 });
 
-test('el giro intercambia el mazo en el canto y termina solo', () => {
+test('el giro intercambia la baraja en el canto y termina solo', () => {
   const { clock, session, turns, deck } = setup();
   const before = deck.value.map((card) => card.name).join('');
   session.turn();
@@ -101,7 +101,7 @@ test('el giro intercambia el mazo en el canto y termina solo', () => {
   assert.equal(session.turnAngle.value, 0);
 });
 
-test('las vistas previas dependen del gesto y del mazo', () => {
+test('las vistas previas dependen del gesto y de la baraja', () => {
   const { session, direction, isDragging, pointerX, lastPlacedCard } = setup();
   direction.value = { kind: 'cardinal', side: 'right' };
   isDragging.value = true;

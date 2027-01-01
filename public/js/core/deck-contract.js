@@ -1,4 +1,4 @@
-// Contrato del mazo (SPEC 09/12): validación y parseo, más los ayudantes de
+// Contrato de la baraja (SPEC 09/12): validación y parseo, más los ayudantes de
 // forma que comparte con el contrato de tiradas. Puro: sin Vue y sin DOM.
 
 import {
@@ -12,13 +12,13 @@ export const isNonEmptyString = (value) => typeof value === 'string' && value.tr
 export const isSimpleFileName = (value) =>
   isNonEmptyString(value) && !value.includes('/') && !value.includes('\\') && !value.includes('..');
 
-// Valida el contrato de mazo y devuelve la lista de errores (vacía si
+// Valida el contrato de baraja y devuelve la lista de errores (vacía si
 // es válido). `expectedId` exige que el id coincida con la carpeta de
-// la que se cargó el mazo. No normaliza ni completa datos: solo
-// comprueba la forma y conserva lo que el mazo declara.
+// la que se cargó la baraja. No normaliza ni completa datos: solo
+// comprueba la forma y conserva lo que la baraja declara.
 export const validateDeck = (deck, expectedId = null) => {
   if (!deck || typeof deck !== 'object' || Array.isArray(deck)) {
-    return ['el mazo debe ser un objeto'];
+    return ['la baraja debe ser un objeto'];
   }
   const errors = [];
   if (!isNonEmptyString(deck.id) || !DECK_ID_PATTERN.test(deck.id)) {
@@ -91,7 +91,7 @@ export const parseDeck = (raw, expectedId = null) => {
   }
   const errors = validateDeck(deck, expectedId);
   if (errors.length > 0) {
-    throw new Error(`Mazo inválido: ${errors.join('; ')}`);
+    throw new Error(`Baraja inválida: ${errors.join('; ')}`);
   }
   return deck;
 };

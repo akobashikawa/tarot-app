@@ -1,18 +1,18 @@
-// Constantes del dominio (SPEC 09/12/13/15/18): patrones de id, mazos y
+// Constantes del dominio (SPEC 09/12/13/15/18): patrones de id, barajas y
 // tiradas por defecto, recursos precargados, campos del contrato y clave de
 // preferencias. Puro: sin Vue y sin DOM (SPEC 45).
 
-// El código solo conoce la forma de un mazo, no sus palos, rangos ni
-// tipo: cualquier mazo que cumpla el contrato se consume como dato.
+// El código solo conoce la forma de una baraja, no sus palos, rangos ni
+// tipo: cualquier baraja que cumpla el contrato se consume como dato.
 // El id viaja a rutas (decks/[id]/…), así que solo admite minúsculas,
 // dígitos y guiones.
 export const DECK_ID_PATTERN = /^[a-z0-9-]+$/;
 
-// Mazo por default al arrancar (SPEC 12/18): por HTTP se carga
+// Baraja por default al arrancar (SPEC 12/18): por HTTP se carga
 // decks/rws/deck.json; si no se puede, se mantiene el onboarding
 // incrustado como respaldo offline.
 export const DEFAULT_DECK_ID = 'rws';
-// Mazo de respaldo embebido (SPEC 18): permite arrancar por file://.
+// Baraja de respaldo embebida (SPEC 18): permite arrancar por file://.
 export const ONBOARDING_DECK_ID = 'onboarding';
 // Recursos externos que el administrador registra al arrancar por HTTP
 // para que aparezcan como opciones, sin activarlos ni descubrir carpetas.
@@ -27,7 +27,7 @@ export const PRELOAD_SPREAD_IDS = [
 
 // Ajuste de las imágenes de carta dentro de la caja 8:13. `cover` es el
 // valor histórico (llena y recorta); `contain` muestra la imagen completa
-// y deja bandas laterales. Es una propiedad del mazo, no de cada carta.
+// y deja bandas laterales. Es una propiedad de la baraja, no de cada carta.
 export const DECK_IMAGE_FIT_VALUES = ['cover', 'contain'];
 
 // Campos de descripción admitidos por el contrato (SPEC 22). Son

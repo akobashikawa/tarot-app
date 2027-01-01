@@ -14,9 +14,9 @@ export const createOverlaysSession = (deps) => {
   const spreadStripRevealed = ref(false);
 
   // Alternancia global: si no hay nada visible (modo enfoque o franja sin
-  // revelar en el mazo), muestra; si hay algo visible, oculta. En el mazo y
+  // revelar en la baraja), muestra; si hay algo visible, oculta. En la baraja y
   // en la cuadrícula/carta ampliada (SPEC 50), mostrar activa también el
-  // revelado de la franja para que el estado sea coherente al volver al mazo.
+  // revelado de la franja para que el estado sea coherente al volver a la baraja.
   const overlaysAreHidden = computed(() =>
     overlaysHidden.value ||
     (deps.activeScreen.value === 'deck' && !spreadStripRevealed.value));

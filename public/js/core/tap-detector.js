@@ -1,5 +1,5 @@
 // Detector de toques simple/doble (SPEC 07/14/47): una sola máquina para el
-// mazo y para la tirada. El objetivo ya viene resuelto por quien conoce el
+// baraja y para la tirada. El objetivo ya viene resuelto por quien conoce el
 // DOM; este módulo solo guarda la ventana y decide.
 //
 // Puro: los temporizadores entran inyectados (`timers`), así que las pruebas

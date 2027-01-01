@@ -24,12 +24,12 @@
 - **Convención de idioma:** identificadores en inglés americano
   (`camelCase`, `kebab-case`, `UPPER_SNAKE_CASE`, refs `*Ref`, manejadores
   `on*`, booleanos `is*`); comentarios, textos de interfaz y datos visibles
-  (nombres de cartas, posiciones, mazos) en español.
+  (nombres de cartas, posiciones, barajas) en español.
 - **Una spec, una rama:** `spec-NN-slug`, implementación paso a paso y
   verificación manual. El estado de la spec pasa de Borrador a Aprobado y,
   al terminar, a Implementado.
 - **Los datos no se traducen ni se normalizan.** El código valida la forma y
-  conserva lo que el mazo o la tirada declaran.
+  conserva lo que la baraja o la tirada declaran.
 
 ## 2. Mapa de archivos
 
@@ -43,7 +43,7 @@
 | `public/vendor/` | Vue e Interact fijados; la app no depende de CDN. |
 | `tests/` | `node --test`: contratos y funciones puras, más la versión vendorizada. |
 | `public/guia.html` | Guía estática enlazada desde la ayuda: HTML y CSS autocontenidos, sin atajos duplicados. |
-| `public/decks/rws/deck.json` | Mazo Rider-Waite-Smith: 78 cartas + `back-03.webp`; declara `image` y `thumbnail`. |
+| `public/decks/rws/deck.json` | Baraja Rider-Waite-Smith: 78 cartas + `back-03.webp`; declara `image` y `thumbnail`. |
 | `public/decks/rws/img/` | 78 artes finales WebP (`major_00…21`, `cups`, `pents`, `swords`, `wands` 01–14), sus `*.thumb.webp` y el dorso. |
 | `public/decks/marseille/deck.json` | Tarot de Marsella (`imageFit: contain`): 78 cartas + `cardback.webp`; declara `image` y `thumbnail`. |
 | `public/decks/marseille/img/` | 78 artes finales WebP, sus `*.thumb.webp` y el dorso. |
@@ -56,19 +56,19 @@
 
 La baraja francesa vive en `public/decks/french/deck.json`. Los únicos datos
 incrustados son las islas JSON de onboarding de `index.html`
-(`built-in-onboarding-deck` y `built-in-onboarding-spread`); el resto de mazos
+(`built-in-onboarding-deck` y `built-in-onboarding-spread`); el resto de barajas
 y tiradas son recursos externos.
 
 ## 3. Arquitectura de pantallas
 
-La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
+La pantalla de la baraja es la base y **siempre está montada**. Encima se apilan:
 
 | Pantalla (`screenStack`) | Capa | z-index | Qué muestra |
 | --- | --- | --- | --- |
 | `'deck'` | Base | — | Pila de cartas, puntero, franja de tirada, franja de debug, indicadores. |
-| `'spreads'` | Overlay | 30 | Tirada completa con zoom/pan y botones «← Mazo» / «⚙ Admin» / «?». |
-| `'deckGrid'` | Overlay | 30 | Cuadrícula del mazo: páginas de 4/9 cartas con scroll-snap, selección, botón «Cortar», botón «← Mazo», indicador de página y carta ampliada en capa local opaca. |
-| `'admin'` | Overlay | 40 | Pestañas «Mazos», «Tiradas» y «Ajustes». |
+| `'spreads'` | Overlay | 30 | Tirada completa con zoom/pan y botones «← Baraja» / «⚙ Admin» / «?». |
+| `'deckGrid'` | Overlay | 30 | Cuadrícula de la baraja: páginas de 4/9 cartas con scroll-snap, selección, botón «Cortar», botón «← Baraja», indicador de página y carta ampliada en capa local opaca. |
+| `'admin'` | Overlay | 40 | Pestañas «Barajas», «Tiradas» y «Ajustes». |
 | `'help'` | Overlay | 45 | Ayuda: guía breve, gestos y tabla de teclas generada desde los mapas. |
 | Descripciones | Capa global (SPEC 17) | 35 | Zona inferior de carta y zona superior de posición. |
 | Feedback de gesto | Capa global (SPEC 24) | 36 | Cuadrantes, semicírculos y puntero arrastrado. |
@@ -76,10 +76,10 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 - La pantalla visible es la cima de `screenStack`; `activeScreen` y
   `previousScreen` son computeds. `pushScreen`/`popScreen`/`replaceScreen`
   evitan duplicar pantallas y `backLabel` se deriva del frame anterior
-  («← Mazo», «← Cuadrícula», «← Tiradas», «← Admin»).
+  («← Baraja», «← Cuadrícula», «← Tiradas», «← Admin»).
 - El cambio de pantalla usa `v-show` + transición `fade` (~200 ms); las capas
   inferiores no se desmontan, siguen vivas debajo.
-- Layering fino dentro de la pantalla del mazo: puntero `10`, franja y barra
+- Layering fino dentro de la pantalla de la baraja: puntero `10`, franja y barra
   de debug `20`; cuadrantes, semicírculos y puntero arrastrado `36` (capa de
   feedback, SPEC 24).
 - La escala global vive en `:root` como tokens `--z-*`; los `z-index` locales
@@ -87,9 +87,9 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 - `.description-layer` vive fuera de `.spreads-screen`, tiene
   `pointer-events: none` y solo sus paneles capturan punteros: no hay que
   excluirlos de `onWheel`, `onPointerDown`, `onPointerMove` ni `onPointerUp`.
-- `openAdmin` selecciona el mazo y la tirada activos y conserva la pestaña de la
+- `openAdmin` selecciona la baraja y la tirada activas y conserva la pestaña de la
   sesión; desde la ayuda se apila encima y vuelve con «← Ayuda».
-- La ayuda (`'help'`, SPEC 41) se apila sobre el mazo, la tirada o el
+- La ayuda (`'help'`, SPEC 41) se apila sobre la baraja, la tirada o el
   administrador; su `h1` recibe el foco al entrar y el control de origen lo
   recupera al cerrar. `?`/`F1` alternan y `Esc` la cierra antes que el admin.
   El `<h1>` de la ayuda y el del administrador (SPEC 51) comparten
@@ -98,7 +98,7 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
   su fila de pestañas: quedan «← Ayuda», «Ver guía y atajos» y `?`/`F1`.
   Al volver de la ayuda al administrador, el título no roba el foco que
   `closeHelp` restaura en el control de origen (`.admin-screen` enfocado).
-- `changeSpread` → `restartGame` → `resetReading`: reinicia mazo, tirada,
+- `changeSpread` → `restartGame` → `resetReading`: reinicia baraja, tirada,
   puntero, toques y las sesiones (animación, barajado, vista); deja pendiente
   el ajuste de vista.
 
@@ -107,7 +107,7 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 - `createTimers` (`core/timers.js`): bolsa de temporizadores con clave
   (`after`, `every`, `stop`, `stopAll`); no quedan `setTimeout` sueltos.
 - `createTapDetector` (`core/tap-detector.js`): una sola máquina de toque
-  simple/doble para el mazo, la tirada y la cuadrícula (también la carta
+  simple/doble para la baraja, la tirada y la cuadrícula (también la carta
   ampliada), con la ventana de 300 ms; `onDouble` recibe el contexto del primer
   toque (SPEC 50).
 - Sesiones (`ui/`): `createDeckAnimation` (salida/entrada/giro),
@@ -116,18 +116,18 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
   (zoom, pan, pellizco, ajuste) y `createOverlaysSession` (enfoque/revelado).
   Cada una posee su estado y expone `reset()`.
 - `resetReading` cancela los temporizadores, los toques y las sesiones, y
-  repone mazo y tirada. `restartGame` solo elige la definición.
-- `createResourceLoader` unifica mazos y tiradas: isla, fetch, registro,
+  repone baraja y tirada. `restartGame` solo elige la definición.
+- `createResourceLoader` unifica barajas y tiradas: isla, fetch, registro,
   cadena de arranque y precarga; `createDeckLoader`/`createSpreadLoader` se
   crean en el arranque para que el módulo se pueda importar sin DOM.
 
 ## 4. Contratos de datos
 
-### Mazo (`validateDeck` / `parseDeck`)
+### Baraja (`validateDeck` / `parseDeck`)
 
 | Campo | Obligatorio | Regla |
 | --- | --- | --- |
-| `id` | sí | `^[a-z0-9-]+$`; en mazo externo debe coincidir con la carpeta. |
+| `id` | sí | `^[a-z0-9-]+$`; en baraja externa debe coincidir con la carpeta. |
 | `name` | sí | string no vacío. |
 | `description` | no | string. |
 | `imageFit` | no | `cover` (default) o `contain`; ajusta las caras a la caja 8:13. El dorso siempre usa `cover`. |
@@ -138,7 +138,7 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 
 | Campo | Obligatorio | Regla |
 | --- | --- | --- |
-| `id` | sí | string no vacío y único dentro del mazo. |
+| `id` | sí | string no vacío y único dentro de la baraja. |
 | `name` | sí | string no vacío. |
 | `description` | no | string; lectura al derecho. |
 | `description-inverted` | no | string; lectura invertida. |
@@ -167,19 +167,19 @@ La pantalla del mazo es la base y **siempre está montada**. Encima se apilan:
 | `location` | sí | `{ x: number, y: number }`, relativo al centro y en anchos de hueco. |
 | `rotation` | sí | número en grados; `0` vertical, `90` cruzada. |
 
-Los campos desconocidos se conservan y se ignoran. Un mazo o tirada no se
+Los campos desconocidos se conservan y se ignoran. Una baraja o tirada no se
 normaliza: solo se comprueba la forma.
 
 ## 5. Carga y arranque
 
 - **Único camino de carga:** `validateDeck` → `parseDeck` → `registerDeck` →
-  `loadDeck` (mazos) y el equivalente `validateSpread` → `parseSpread` →
+  `loadDeck` (barajas) y el equivalente `validateSpread` → `parseSpread` →
   `registerSpread` → `loadSpread` (tiradas). No hay otro.
 - `parseDeck`/`parseSpread` aceptan texto JSON u objeto; lanzan `Error` con
   todos los errores juntos.
 - `availableDecks` y `availableSpreads` son listas reactivas a nivel de
   módulo. `register*` reemplaza por `id` o inserta.
-- **Respaldo embebido:** solo el onboarding. El mazo `onboarding` y la tirada
+- **Respaldo embebido:** solo el onboarding. La baraja `onboarding` y la tirada
   `onboarding` se leen de islas JSON y pasan por `parseDeck` / `parseSpread`.
   Un bloque incrustado inválido impide el arranque (error de desarrollo).
 - **Defaults:** `DEFAULT_DECK_ID = 'rws'`, `DEFAULT_SPREAD_ID = 'celtic-cross'`.
@@ -189,12 +189,12 @@ normaliza: solo se comprueba la forma.
 - **Sin red o con la carga caída:** la cadena de arranque termina en
   `onboarding` (una carta `VIRTUAL TAROT` y una posición `QUIEN SOY`).
 - **Ante error** (404, JSON roto, contrato inválido, `id` que no coincide):
-  `console.warn` y se mantiene el mazo/tirada activo anterior.
+  `console.warn` y se mantiene la baraja/tirada activa anterior.
 - **Guardia de activación:** solo se activa si la tirada está vacía y no hay
   gesto en curso (`isDragging`, `shufflePhase !== 'idle'`, `isExiting`,
   `isIncoming`, `isTurningDeck`). Si el usuario ya jugó, el recurso se registra
   pero no se activa.
-- **Sin descubrimiento ni manifiesto:** un mazo/tirada existe porque se pide
+- **Sin descubrimiento ni manifiesto:** una baraja/tirada existe porque se pide
   por id y el archivo está en su ruta. Por HTTP, `PRELOAD_DECK_IDS`
   (`french`, `marseille`) y `PRELOAD_SPREAD_IDS` (variantes `three-cards-*`)
   se registran al arrancar para que aparezcan en el administrador, sin
@@ -208,7 +208,7 @@ normaliza: solo se comprueba la forma.
 
 ## 6. Estado de juego
 
-- `currentDeck` es el mazo activo (derivado de `currentDeckId`).
+- `currentDeck` es la baraja activa (derivado de `currentDeckId`).
 - `deck` es una **copia** de `currentDeck.cards`; la cima es `deck[0]`.
   Cada carta copiada lleva `faceUp: false`, `reversed: false` y `deckIndex`
   (orden original de ejecución; no está en el JSON).
@@ -237,17 +237,17 @@ normaliza: solo se comprueba la forma.
   `reversed` y `deckIndex`). `placementHistory` guarda las posiciones colocadas
   en orden.
 - **Regla de oro:** ni el barajado, ni los volteos, ni la colocación, ni la
-  política de invertidas mutan la definición del mazo ni la de la tirada. Se
+  política de invertidas mutan la definición de la baraja ni la de la tirada. Se
   copia al colocar y se copia el array al reiniciar; `reversed` vive en las
   copias.
-- El giro del mazo no toca las cartas colocadas. El restablecimiento
-  («⟲ Reiniciar» de la ayuda, SPEC 42/49) reinicia el mazo/tirada actuales y
-  limpia el historial; conserva mazo/tirada activos y preferencias. La esquina
+- El giro de la baraja no toca las cartas colocadas. El restablecimiento
+  («⟲ Reiniciar» de la ayuda, SPEC 42/49) reinicia la baraja y la tirada actuales y
+  limpia el historial; conserva la baraja y la tirada activas y las preferencias. La esquina
   inferior izquierda pasó a abrir la cuadrícula (SPEC 49).
-- Un mazo puede tener menos cartas que posiciones: los huecos restantes
-  quedan vacíos y colocar con el mazo agotado no hace nada.
+- Una baraja puede tener menos cartas que posiciones: los huecos restantes
+  quedan vacíos y colocar con la baraja agotada no hace nada.
 
-## 7. Gestos de la pantalla del mazo
+## 7. Gestos de la pantalla de la baraja
 
 ### Arrastrables
 
@@ -284,11 +284,11 @@ Hay **dos instancias de Interact.js** que comparten las mismas opciones
 | --- | --- |
 | izquierda | La cima pasa al fondo; la siguiente ocupa la cima. Ambas conservan su orientación. |
 | derecha | La carta del fondo entra desde la izquierda y ocupa la cima, sin voltearse; la cima anterior queda debajo y no se mueve. |
-| arriba | La cima se coloca en la primera posición vacía con su orientación y sale del mazo; si `showSpreadStrip` está activo, revela la franja (limpia `overlaysHidden` y activa `spreadStripRevealed`). |
+| arriba | La cima se coloca en la primera posición vacía con su orientación y sale de la baraja; si `showSpreadStrip` está activo, revela la franja (limpia `overlaysHidden` y activa `spreadStripRevealed`). |
 | abajo | Devuelve la última carta colocada al tope (LIFO), con su orientación; la posición queda vacía. |
 | esquina superior izquierda | Abre la pantalla de tiradas. |
 | esquina superior derecha | Abre la ayuda (configuración y reset viven dentro). |
-| esquina inferior derecha | Gira el mazo: invierte el orden y voltea cada carta. |
+| esquina inferior derecha | Gira la baraja: invierte el orden y voltea cada carta. |
 | esquina inferior izquierda | Abre la pantalla `deckGrid` (SPEC 49); el reset vive solo en la ayuda. |
 
 Nota de implementación: el gesto abajo comparte el manejador del puntero y la
@@ -298,7 +298,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 ### Vista previa y salida
 
 - `direction` es un `computed` que devuelve `null` si no se arrastra, si el
-  mazo se está barajando o si no hay umbrales medidos.
+  baraja se está barajando o si no hay umbrales medidos.
 - `litSide` / `litCorner` encienden los semicírculos y cuadrantes.
 - `slideX/slideY`: izquierda y arriba acompañan al puntero por el eje
   correspondiente; derecha no mueve la cima; en una esquina valen 0. El gesto
@@ -338,7 +338,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 - El círculo es hijo del puntero (`.armed-circle`), crece de 48 a 176 px con
   `ease-in` durante 2 s y titila con `blink 0.1s alternate`.
 
-### Doble toque en la pantalla del mazo
+### Doble toque en la pantalla de la baraja
 
 - Detección propia por `pointerdown/move/up/cancel` sobre `#app` (no
   `dblclick`): tolerancia ~10 px y ventana ~300 ms.
@@ -403,10 +403,10 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   pendiente, la selección anterior se desactiva de inmediato; si no había
   toque pendiente, el cambio de selección se aplica al cumplirse los 300 ms.
 - Doble toque sobre posición vacía: coloca la cima con su `faceUp`, la quita
-  del mazo y registra la posición en `placementHistory`; la nueva cima trae
+  de la baraja y registra la posición en `placementHistory`; la nueva cima trae
   su orientación.
 - Doble toque sobre posición ocupada: voltea la carta colocada (0,5 s); la
-  orientación persiste y, si vuelve al mazo, se conserva.
+  orientación persiste y, si vuelve a la baraja, se conserva.
 - Tras un doble toque, la posición queda seleccionada.
 - `pointercancel` no cuenta como toque.
 
@@ -421,7 +421,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   elige la variante por clave; si no existe, la primera disponible. La carta
   invertida pide `description-inverted` (SPEC 29); las posiciones mantienen
   `description`. No usa el índice del array.
-- El Markdown incluye título, mazo y tirada con ids, y todas las posiciones.
+- El Markdown incluye título, baraja y tirada con ids, y todas las posiciones.
   - Posición vacía: `**Carta:** —`.
   - Carta boca arriba: nombre, `· Al derecho` o `· Invertida`, y descripción
     principal (la invertida si está invertida).
@@ -452,7 +452,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   - Se muestra con `showSpreadStrip && !overlaysHidden &&
     spreadStripRevealed`; el doble toque sobre ella abre la tirada. Mientras
     está visible captura punteros y bloquea el arrastre de carta en su banda.
-  - En la pantalla del mazo, la descripción de la cima solo aparece si
+  - En la pantalla de la baraja, la descripción de la cima solo aparece si
     `spreadStripRevealed` está activo y la cima está boca arriba. En la tirada,
     las descripciones conservan su regla.
   - Hasta 3 posiciones: maquetación normal con etiquetas.
@@ -464,12 +464,12 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   «Ajustes»; se oculta con `v-if`, lleva `aria-hidden="true"` y la cima vacía
   se muestra como `—`.
 - **Administrador (`admin`):** título «Administrador» (`h1.app-screen-title`,
-  con foco al entrar) y pestañas «Mazos», «Tiradas» y «Ajustes»; la fila de
+  con foco al entrar) y pestañas «Barajas», «Tiradas» y «Ajustes»; la fila de
   pestañas no tiene botón de ayuda (SPEC 51).
-  - Mazos y tiradas se listan, se previsualizan como JSON de la definición,
+  - Barajas y tiradas se listan, se previsualizan como JSON de la definición,
     se activan y se cargan por id. No hay tirada por defecto configurable:
     la única acción de tirada es «Usar esta tirada».
-  - «Usar este mazo» y «Usar esta tirada» son los únicos controles rellenos
+  - «Usar esta baraja» y «Usar esta tirada» son los únicos controles rellenos
     dorados (`.admin-action`, texto oscuro en negrita); las filas son fantasma
     y la seleccionada usa un anillo/tinte neutro. `ACTIVO`/`ACTIVA` conserva el
     dorado, «Restaurar valores por defecto» usa `.admin-action.danger` y «Ver
@@ -484,8 +484,8 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
     ids y booleanos en `tarot:settings:v1`.
 - **Descripciones (SPEC 17/22):**
   - `cardDescriptionCard` usa `selectedPosition.card.faceUp` en tiradas y el
-    `faceUp` de la cima en el mazo; durante `isExiting` usa `outgoingCard` y
-    su `faceUp`. En el mazo exige además `spreadStripRevealed` (SPEC 25). En
+    `faceUp` de la cima en la baraja; durante `isExiting` usa `outgoingCard` y
+    su `faceUp`. En la baraja exige además `spreadStripRevealed` (SPEC 25). En
     `deckGrid` devuelve la carta ampliada (`gridExpandedCard`) solo si está
     boca arriba (SPEC 50); en `admin`/`help` devuelve `null`. Se oculta
     mientras `isShuffling`. La ampliada arranca con `hideOverlays()` y
@@ -516,10 +516,10 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   - **Modo enfoque (SPEC 23/30/50):** `overlaysHidden` es efímero y oculta con
     `v-if` la franja de tirada y las dos descripciones. Se alterna con un tap
     en el fondo vacío de la tirada, con el tap del puntero o de la carta en el
-    mazo y con el toque/teclas de la carta ampliada: todos llaman a
+    baraja y con el toque/teclas de la carta ampliada: todos llaman a
     `toggleOverlays`, el único comando de overlays. Si no hay nada visible (por
     ejemplo, la franja aún sin revelar), muestra lo posible y activa el
-    revelado del mazo; mostrar desde `deckGrid` (grid o ampliada) también
+    revelado de la baraja; mostrar desde `deckGrid` (grid o ampliada) también
     activa `spreadStripRevealed` para conservar la coherencia al volver.
     `spreadStripRevealed` solo pasa de `false` a `true`; el ocultar lo lleva
     `overlaysHidden` y la elección se conserva al cambiar de pantalla. No hay
@@ -529,7 +529,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 ## 10. Teclado
 
 - **Mapa (`KEYMAPS`, SPEC 31/32/34/46/49/50).** Tabla declarativa por pantalla
-  indexada por `event.code` (posición física, QWERTY): mazo
+  indexada por `event.code` (posición física, QWERTY): baraja
   `Q/W/E/A/S/D/Z/X/C`, flechas, `Enter`/`Espacio` (voltear) y `B`; tirada `S`,
   `Q`, `E`, `N`/`P`, flechas, `Enter`/`NumpadEnter`/`Espacio` y números
   `1`–`9`/`0`; cuadrícula `Q`, flechas (selección), `Enter`/`NumpadEnter`/
@@ -549,9 +549,9 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   ampliada. `onKeyDown` elige `KEYMAPS.deckGridExpanded` cuando
   `activeScreen === 'deckGrid'` y `gridExpandedDeckIndex !== null`.
 - **Despacho.** `dispatch(id, payload, { flash })` es el punto único; los
-  gestos de la pantalla del mazo también pasan por él con `flash: false`.
+  gestos de la pantalla de la baraja también pasan por él con `flash: false`.
   `COMMAND_CATALOG` declara `guarded` (exige `!isDeckBusy`) y `queueable`;
-  `commands` solo vincula `run`. Si el mazo
+  `commands` solo vincula `run`. Si la baraja
   anima, el último comando encolable se guarda en `queuedIntent` y se ejecuta
   en el `watch` de `isDeckBusy`; los destructivos se descartan.
   `resetReading` vacía la ranura.
@@ -576,7 +576,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 - **Feedback.** `flashCorner`/`flashSide` (180 ms) se suman a
   `litCorner`/`litSide` en `activeCorner`/`activeSide`; la capa sigue siendo la
   de SPEC 24. `flashFeedback` decide el destino por pantalla: zonas solo en el
-  mazo y, en la tirada, el botón del comando si existe (`E` y `?` encienden
+  baraja y, en la tirada, el botón del comando si existe (`E` y `?` encienden
   `.help-button`, declarado con `button` en el catálogo, y `FLASH_MS`). `lastCommand` se añade a
   `debugLine` y ahora también registra los gestos.
 - **Tonos (SPEC 35/42/46).** `COMMAND_CATALOG.tone` asigna un grupo a cada comando
@@ -605,7 +605,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   `hideOverlays`, ambos idempotentes; el tap del puntero/carta y el fondo de la
   tirada siguen usando `toggleOverlays`. `Esc` cierra por capas: ayuda,
   administrador, descripciones visibles de la tirada, carta ampliada (vuelve al
-  grid), cuadrícula (vuelve al mazo) y, en el mazo, oculta overlays. En la
+  grid), cuadrícula (vuelve a la baraja) y, en la baraja, oculta overlays. En la
   tirada «hay algo que ocultar» se decide por `spreadsOverlaysVisible` (textos
   renderizados), no por `overlaysHidden`: sin selección no hay nada que cerrar.
 - **Límites.** No se persisten atajos, cursor ni ayuda; no hay navegación por
@@ -620,7 +620,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   carta declara `thumbnail`; si no, `getCardImageUrl(card)` (SPEC 44). No se
   deriva `*.thumb.webp` a partir de `image` ni se busca por nombre de carta.
 - La cara siempre contiene el bloque `symbol` + `name` debajo de las imágenes:
-  es la cara base de los mazos sin arte, el respaldo de un archivo ausente y el
+  es la cara base de las barajas sin arte, el respaldo de un archivo ausente y el
   marcador de carga. `hideFailedImage` ya no existe.
 - Caché de arte (SPEC 43/48): `createArtCache` (`js/ui/art-cache.js`) es una
   fábrica inyectable (`createImage`, `limit`) con estado por URL dentro de la
@@ -635,7 +635,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   resto 1) y `CardBackArt` es siempre 0. `CardArt` pide primero `thumbUrl` con
   prioridad 0 y después el arte final con `priority`; con `thumbnailOnly`
   (mini-carta de la franja) no pide el arte final. Si `thumbUrl` coincide con
-  `url` (mazo sin `thumbnail`), la capa `.card-thumb` no se monta en la carta
+  `url` (baraja sin `thumbnail`), la capa `.card-thumb` no se monta en la carta
   grande —sería el mismo bitmap dos veces—, pero en la franja sí es el único
   arte. No hay lista espejo (`collectMountedImageUrls` desapareció): añadir una
   capa solo exige montar el componente. Máximo 4 descargas simultáneas; sin
@@ -644,7 +644,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   montan `.card-thumb` debajo de `.card-image`; en la carta grande la miniatura
   se ve borrosa (`filter: blur(6px); transform: scale(1.05)`) y en huecos y
   franja nítida. La mini-carta de la franja monta solo `.card-thumb` cuando el
-  mazo declara miniatura. `.fit-contain .card-thumb` respeta las bandas
+  baraja declara miniatura. `.fit-contain .card-thumb` respeta las bandas
   laterales. Las miniaturas no llevan animación; si fallan, queda el texto hasta
   que llegue el arte final.
 - Un 404 o un corte de red queda en `failed`, sin icono roto ni reintento por
@@ -736,12 +736,12 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 15. **El gesto abajo está en el manejador compartido** y no comprueba
     `dragSource`; devuelve la última carta colocada tanto desde el puntero
     como desde la carta.
-16. **Al cambiar de mazo o de tirada, `resetReading` repone el deck con
+16. **Al cambiar de baraja o de tirada, `resetReading` repone el deck con
     `buildDeck`** y delega la limpieza en las sesiones (animación, barajado,
     vista) y en los detectores de toque; no se limpia a mano.
 17. **La zona inferior usa `card.faceUp`, no `flipAngle`.** Representa una
     orientación estable; usar el ángulo mostraría la descripción a mitad del
-    volteo. Durante `isExiting` hay que leer `outgoingCard.faceUp`; en el mazo
+    volteo. Durante `isExiting` hay que leer `outgoingCard.faceUp`; en la baraja
     exige `spreadStripRevealed`.
 18. **La zona inferior se oculta durante `isShuffling`.** La cima cambia cada
     ~100 ms; mostrarla produce ruido visual y decenas de anuncios
@@ -761,7 +761,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
     el orden por ese índice. No va al JSON ni a la persistencia.
 23. **El reset superior derecho usa `restartGame` → `resetReading` con los
     ids actuales** y confirma solo si hay estado; no debe tocar las
-    preferencias ni cambiar de mazo/tirada.
+    preferencias ni cambiar de baraja o tirada.
 24. **La copia no revela cartas boca abajo.** `formatReadingMarkdown` emite
     `(boca abajo, sin revelar)` y omite nombre, significado y datos extra.
 25. **El portapapeles puede exigir contexto seguro y activación de usuario.**
@@ -792,11 +792,11 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 
 - **Persistencia:** implementada en SPEC 15 con `tarot:settings:v1`. Guarda
   ids activos, visibilidad de franjas y descripciones y la opción
-  `reversedCards`; no guarda partida, orden ni orientaciones del mazo,
+  `reversedCards`; no guarda partida, orden ni orientaciones de la baraja,
   historial de colocaciones, zoom, scroll,
   puntero ni pestaña. SPEC 20 elimina `defaultSpreadId`: el respaldo de tirada
   es `DEFAULT_SPREAD_ID` u onboarding.
-- **Administrador general:** SPEC 15 cubre mazos, tiradas, ajustes y
+- **Administrador general:** SPEC 15 cubre barajas, tiradas, ajustes y
   persistencia. Quedan para SPEC 19 el CRUD de recursos y descripciones, el
   editor JSON y la gestión de imágenes; el README también describe tema,
   sonido, animaciones y pantallas iniciales, aún pendientes.
@@ -813,7 +813,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   offline y recurso de aprendizaje.
 - **Acciones de las esquinas:** superior izquierda abre la tirada; superior
   derecha abre la ayuda (con configuración y reset dentro); inferior derecha
-  gira el mazo; inferior izquierda abre la cuadrícula (SPEC 49). El reset vive
+  gira la baraja; inferior izquierda abre la cuadrícula (SPEC 49). El reset vive
   solo en la ayuda.
 - **Cuadrícula:** `deckGrid` proyecta `deck.value` en su orden actual con
   `faceUp`/`reversed` reales; páginas de 4 (≤600 px) o 9 (≥601 px) con
@@ -827,14 +827,14 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
   `imageFit`, arranca con `hideOverlays()` y sigue a selección y página; su
   recorrido es circular (`wrapDeckIndex`), las boca abajo muestran dorso sin
   descripción, un toque alterna overlays, un doble toque o `Esc` vuelve al grid
-  y `Q` directo al mazo. El corte (`cutDeckAt`, tecla `K` o botón «Cortar»)
+  y `Q` directo a la baraja. El corte (`cutDeckAt`, tecla `K` o botón «Cortar»)
   rota `deck.value` por referencias conservando `faceUp`/`reversed`/`deckIndex`,
   no toca tirada ni historial y deja selección 0, página 0 y scroll arriba
   (la ampliada sigue abierta). La página, la selección, la ampliada y el estado
   de overlays son efímeros y se reinician al abrir y al reiniciar la lectura;
   `tarot:settings:v1` no cambia. El resto de gestos de pila no aplica.
 - **Información contextual:** SPEC 17 implementa la zona inferior de carta y
-  la superior de posición. Queda pendiente mostrar la descripción del mazo
+  la superior de posición. Queda pendiente mostrar la descripción de la baraja
   cuando la carta está boca abajo, y editar descripciones desde el
   administrador (SPEC 19).
 - **Estados de spec desincronizados:** 06 y 08 están implementadas en el
@@ -850,7 +850,7 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 
 | Español | Código |
 | --- | --- |
-| mazo | `deck` |
+| baraja | `deck` |
 | tirada | `spread` |
 | posición | `position` |
 | hueco | `slot` |
@@ -883,18 +883,19 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-06 | SPEC 29: cartas invertidas opt-in; `reversed` por carta, barajado que resuelve solo las ocultas, render sin espejo, descripción inicial invertida y copia Markdown con referencia al derecho. |
 | 2026-12-07 | SPEC 31: control por teclado con `KEYMAPS`/`dispatch`, cursor de tirada sobre `selectedPosition`, barajado con `B`, copia con `Ctrl`/`Cmd`+`C`, ayuda en «Ajustes», reflejo del atajo y último comando en la franja de debug. |
 | 2026-12-07 | SPEC 32: `Enter`/`Espacio` voltean la cima; `↑`/`↓` invertidas (`↑` siguiente); anillo ámbar en la posición seleccionada, con variante para giradas; `Enter`/`Espacio` cedidos a los botones enfocados y `blur()` al ocultar una pantalla. |
-| 2026-12-07 | SPEC 33: `S` muestra (idempotente) y `Esc` oculta; `Esc` cierra por capas (admin, descripciones de la tirada, vuelta al mazo) y decide por `spreadsOverlaysVisible`, no por `overlaysHidden`. El tap sigue alternando. |
-| 2026-12-07 | SPEC 34: `ZONE_COMMANDS`/`KEY_GRID` como fuente única; admin arriba derecha, volteo abajo derecha y reset abajo izquierda; `E` admin en ambas pantallas, `C` voltea y `Z` restablece solo en el mazo; feedback de zonas solo en el mazo y destello del botón «⚙ Admin» en la tirada; los gestos pasan por `dispatch` con `flash: false`. |
+| 2026-12-07 | SPEC 33: `S` muestra (idempotente) y `Esc` oculta; `Esc` cierra por capas (admin, descripciones de la tirada, vuelta a la baraja) y decide por `spreadsOverlaysVisible`, no por `overlaysHidden`. El tap sigue alternando. |
+| 2026-12-07 | SPEC 34: `ZONE_COMMANDS`/`KEY_GRID` como fuente única; admin arriba derecha, volteo abajo derecha y reset abajo izquierda; `E` admin en ambas pantallas, `C` voltea y `Z` restablece solo en la baraja; feedback de zonas solo en la baraja y destello del botón «⚙ Admin» en la tirada; los gestos pasan por `dispatch` con `flash: false`. |
 | 2026-12-07 | SPEC 35: tonos por comando (`spreads` morado, `deck` dorado, `danger` rojo, `admin` turquesa) derivados de `COMMAND_TONES`; tokens `--tone-*` en `:root` y clases `.tone-*`; `zoneClass`/`adminButtonClass`; puntos de color en la ayuda. |
-| 2026-12-07 | SPEC 37: superficies por pantalla (`--surface-*`); mazo neutro, tirada morada y admin cian con radial centrado que termina en la base; dorso neutro en mazo, carta colocada y miniatura de la franja. |
+| 2026-12-07 | SPEC 37: superficies por pantalla (`--surface-*`); baraja neutra, tirada morada y admin cian con radial centrado que termina en la base; dorso neutro en baraja, carta colocada y miniatura de la franja. |
 | 2026-12-07 | SPEC 38: la posición seleccionada con carta boca arriba lleva `card-face-up` y un anillo reforzado (separador oscuro, anillo de 3 px y halo de 30 px); vacío y boca abajo no cambian. |
 | 2026-12-10 | SPEC 41: pantalla de ayuda propia (`'help'`, `--z-help`, superficie verde) con pila de pantallas; `?`/`F1` alternan la ayuda, `Esc` cierra por capas y la tabla de atajos sale de «Ajustes»; gestos derivados de `ZONE_COMMANDS`, botones «?», guía estática `public/guia.html` en pestaña nueva; sin persistencia nueva. |
-| 2026-12-10 | SPEC 42: la ayuda ocupa la esquina superior derecha (`toggleHelp` para gesto, `E`, `?` y `F1`), el administrador pasa a botones y el tono `help` sustituye al `admin`; la ayuda gana Admin, Reiniciar (vuelve al mazo), diagrama QWERTY decorativo y glosario `<dl>`; reset inferior izquierdo intacto. |
+| 2026-12-10 | SPEC 42: la ayuda ocupa la esquina superior derecha (`toggleHelp` para gesto, `E`, `?` y `F1`), el administrador pasa a botones y el tono `help` sustituye al `admin`; la ayuda gana Admin, Reiniciar (vuelve a la baraja), diagrama QWERTY decorativo y glosario `<dl>`; reset inferior izquierdo intacto. |
 | 2026-12-13 | SPEC 45: fuentes separadas (shell HTML, `styles/`, `js/core`/`js/ui`/`js/app.js`), Vue e Interact vendorizados, arranque por HTTP y suite `node --test` (63 tests al cerrar). |
 | 2026-12-13 | SPEC 46: catálogo único de comandos, esquema de ajustes, ciclo y panel únicos de descripción, predicado único de cartas y superficie del `setup` recortada a lo que usa la plantilla. |
 | 2026-12-14 | SPEC 47: estado efímero con dueño (`createTimers`, `createTapDetector`, sesiones con `reset()`, `resetReading`), una sola higiene de pantalla y cargador único de recursos. |
 | 2026-12-14 | SPEC 48: caché de arte inyectable, calentado desde los componentes (sin espejo), `.app-screen` y reglas CSS sin duplicados, tokens compartidos con la guía y contratos de CSS en pruebas. |
 | 2026-12-14 | SPEC 44: `thumbnail` opcional en el contrato, `getCardThumbnailUrl` sin derivar nombres, `.card-thumb` en `CardArt` (miniatura primero, franja solo miniatura), `rws`/`marseille` en WebP con miniaturas, presupuestos y pipeline offline documentados. |
 | 2026-12-14 | SPEC 49: pantalla `deckGrid` como proyección de `deck` (paginación pura 4/9, scroll-snap, selección y teclado, doble toque que voltea solo `faceUp`); `Z`/abajo-izquierda abre la cuadrícula y el reset queda solo en la ayuda; colocar una carta revela la franja si `showSpreadStrip` está activo; `grid.css` después de `deck.css`, ayuda y guía actualizadas. |
-| 2026-12-15 | SPEC 50: selección, doble toque con contexto, carta ampliada con arte final y descripción reutilizada, navegación circular, corte por rotación (`K`/«Cortar») y mapa `deckGridExpanded`; overlays compartidos con el pestillo desde `deckGrid` y tap simple sobre carta o puntero en el mazo; ayuda con tabla «Carta ampliada» y glosario de doce términos; sin persistencia nueva. |
+| 2026-12-15 | SPEC 50: selección, doble toque con contexto, carta ampliada con arte final y descripción reutilizada, navegación circular, corte por rotación (`K`/«Cortar») y mapa `deckGridExpanded`; overlays compartidos con el pestillo desde `deckGrid` y tap simple sobre carta o puntero en la baraja; ayuda con tabla «Carta ampliada» y glosario de doce términos; sin persistencia nueva. |
 | 2026-12-29 | SPEC 51: el administrador pierde el botón «? Ayuda» de la cabecera y gana un `<h1>` «Administrador» con foco (`adminTitleRef`); `.app-screen-title` se comparte desde `screens.css`; `.admin-action` pasa a ser el único control relleno dorado, la fila seleccionada usa anillo neutro, `.danger` sobrescribe color y «Ver guía y atajos» usa `.admin-secondary`; sin cambios de datos ni persistencia. |
+| 2026-12-31 | SPEC 52: la terminología visible pasa de «mazo» a «baraja» con concordancias femeninas en interfaz, administrador, ayuda, guía, copia `**Baraja:**`, errores de contrato/loader y descripciones de datos; identificadores, contratos, rutas y persistencia no cambian. |

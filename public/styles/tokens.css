@@ -34,7 +34,7 @@
 
   /* Superficies por pantalla (SPEC 37): un color por contexto, separado de
      los tonos de feedback. Para experimentar basta cambiar estos valores;
-     --surface-base es el final de los degradados y el fondo del mazo. */
+     --surface-base es el final de los degradados y el fondo de la baraja. */
   --surface-base:    #1a1a24;
   --surface-deck:    var(--surface-base);
   --surface-spreads: radial-gradient(circle, #2c0053 0%, var(--surface-base) 100%); /* morado */

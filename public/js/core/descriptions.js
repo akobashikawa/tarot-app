@@ -25,7 +25,7 @@ export const preferredDescriptionKey = (orientation) =>
   orientation === 'reversed' ? 'description-inverted' : 'description';
 
 // Variante inicial según la orientación (SPEC 29): una carta invertida
-// arranca en «Invertida»; si el mazo no trae ese campo, en la primera
+// arranca en «Invertida»; si la baraja no trae ese campo, en la primera
 // variante disponible. El resto del ciclo de SPEC 22 no cambia.
 export const preferredDescriptionIndex = (variants, orientation) => {
   const index = variants.findIndex((variant) => variant.key === preferredDescriptionKey(orientation));

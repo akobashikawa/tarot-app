@@ -3,19 +3,19 @@
 /* ===== Pantalla de tiradas (SPEC 06) ===== */
 
 /* Pantalla de tiradas: cubre toda la vista encima de la pantalla del
-   mazo cuando es la pantalla activa (la del mazo sigue montada e
+   baraja cuando es la pantalla activa (la de la baraja sigue montada e
    intacta debajo: puntero, franja de la tirada y barra de
    debug) */
 .spreads-screen {
   position: fixed;
   inset: 0;
   z-index: var(--z-screen); /* sobre la franja y el puntero */
-  background: var(--surface-spreads); /* opaca: tapa la pantalla del mazo (SPEC 37) */
+  background: var(--surface-spreads); /* opaca: tapa la pantalla de la baraja (SPEC 37) */
   /* Pellizco y arrastre se gestionan manualmente (SPEC 06): el
      navegador no debe interceptarlos como zoom o scroll de página */
   touch-action: none;
   user-select: none; /* sin selección de texto al pellizcar */
-  /* Hueco a tamaño real (como la cima del mazo): mismas dimensiones
+  /* Hueco a tamaño real (como la cima de la baraja): mismas dimensiones
      de la pila, 8 de ancho por 13 de alto */
   --slot-height: min(100dvh, calc(100vw * 13 / 8));
   --slot-width: calc(var(--slot-height) * 8 / 13);
@@ -33,7 +33,7 @@
    cuelga debajo); mismo contorno tenue que la franja */
 .spreads-screen .slot {
   transform: translate(-50%, -50%);
-  border-radius: 12px; /* mismo radio que las cartas del mazo */
+  border-radius: 12px; /* mismo radio que las cartas de la baraja */
 }
 
 /* Etiqueta de la posición bajo el hueco, algo mayor que en la franja
@@ -53,7 +53,7 @@
 }
 
 /* Carta colocada a tamaño real: contenedor 3D con dorso y cara (mismo
-   artefacto que la cima del mazo en reposo), giro 0/180 según
+   artefacto que la cima de la baraja en reposo), giro 0/180 según
    position.card.faceUp y volteo animado en 0.5 s (SPEC 07);
    cubre el número de orden de fondo */
 .spreads-screen .slot .placed-card {
@@ -64,10 +64,10 @@
   transition: transform 0.5s ease;
 }
 
-/* Dorso de la carta colocada: mismo dorso neutro que el mazo (SPEC 37) */
+/* Dorso de la carta colocada: mismo dorso neutro que la baraja (SPEC 37) */
 .spreads-screen .slot .placed-card .back {
   background: linear-gradient(135deg, #2c2c36 0%, #16161e 100%);
-  border: 2px solid #5c5c68; /* mismo borde neutro que el dorso del mazo */
+  border: 2px solid #5c5c68; /* mismo borde neutro que el dorso de la baraja */
   box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
 }
 
@@ -77,7 +77,7 @@
   transform: rotateY(180deg); /* pre-rotada: queda boca abajo con el dorso */
   /* Solo el asentado/retorno del gesto (SPEC 40) usa transición. */
   transition: transform var(--orientation-settle, 0s) ease;
-  background: #f2ecd8; /* misma cara que el mazo */
+  background: #f2ecd8; /* misma cara que la baraja */
   border: 2px solid #b3a97a;
   box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
   display: flex;
@@ -85,7 +85,7 @@
   justify-content: center;
   text-align: center;
   color: #1a1a24;
-  font-size: clamp(1.1rem, 5.5vw, 2.2rem); /* mismo cuerpo que la cara del mazo */
+  font-size: clamp(1.1rem, 5.5vw, 2.2rem); /* mismo cuerpo que la cara de la baraja */
   letter-spacing: 0.06em;
   padding: 8%;
   user-select: none;
@@ -109,7 +109,7 @@
   transform: rotateY(180deg) rotate(180deg);
 }
 
-/* Botones de esquina de la pantalla de tiradas: «← Mazo» arriba a la
+/* Botones de esquina de la pantalla de tiradas: «← Baraja» arriba a la
    izquierda (espejo del gesto que llega a esta pantalla) y el grupo
    «📋 Copiar» + «⚙ Admin» arriba a la derecha (SPEC 27) */
 .spreads-screen .back-button,

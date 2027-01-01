@@ -11,10 +11,10 @@ const read = (positions) => formatReadingMarkdown({
   deck, spread: { id: 'celtic-cross', name: 'Cruz celta', positions }, at,
 });
 
-test('la cabecera lleva la fecha y el mazo', () => {
+test('la cabecera lleva la fecha y la baraja', () => {
   const md = read([position()]);
   assert.match(md, /^# Lectura 2026-12-13 09:05/m);
-  assert.match(md, /\*\*Mazo:\*\* Rider Waite \(rws\)/);
+  assert.match(md, /\*\*Baraja:\*\* Rider Waite \(rws\)/);
 });
 
 test('una posición vacía se marca con guion largo', () => {

@@ -66,7 +66,7 @@ test('ninguna tecla se declara en dos comandos de la misma pantalla', () => {
   }
 });
 
-test('el mapa del mazo conserva la rejilla y las teclas extra', () => {
+test('el mapa de la baraja conserva la rejilla y las teclas extra', () => {
   assert.deepEqual(Object.keys(tables.keymapDeck), [
     'KeyQ', 'KeyW', 'KeyE', 'KeyA', 'KeyD', 'KeyZ', 'KeyX', 'KeyC',
     'KeyS', 'KeyB', 'KeyR', 'Enter', 'NumpadEnter', 'Space',

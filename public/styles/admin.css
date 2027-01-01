@@ -140,7 +140,7 @@
 }
 
 /* Botón principal del administrador (SPEC 15/51): único control relleno
-   de la pantalla; aplica la fila seleccionada (mazo o tirada) y se
+   de la pantalla; aplica la fila seleccionada (baraja o tirada) y se
    deshabilita cuando no hay nada que aplicar */
 .admin-action {
   width: 100%;

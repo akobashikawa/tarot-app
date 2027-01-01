@@ -4,22 +4,22 @@ import { validateDeck, parseDeck } from '../public/js/core/deck-contract.js';
 
 const makeDeck = (patch = {}) => ({
   id: 'test-deck',
-  name: 'Mazo de prueba',
+  name: 'Baraja de prueba',
   cards: [{ id: 'a', name: 'Carta A', image: 'a.png' }],
   ...patch,
 });
 
-test('un mazo que cumple el contrato no produce errores', () => {
+test('una baraja que cumple el contrato no produce errores', () => {
   assert.deepEqual(validateDeck(makeDeck()), []);
 });
 
-test('un mazo que no es objeto se rechaza con un único error', () => {
-  assert.deepEqual(validateDeck(null), ['el mazo debe ser un objeto']);
-  assert.deepEqual(validateDeck([]), ['el mazo debe ser un objeto']);
+test('una baraja que no es objeto se rechaza con un único error', () => {
+  assert.deepEqual(validateDeck(null), ['la baraja debe ser un objeto']);
+  assert.deepEqual(validateDeck([]), ['la baraja debe ser un objeto']);
 });
 
 test('el id debe cumplir el patrón de carpeta', () => {
-  const errors = validateDeck(makeDeck({ id: 'Mazo Malo' }));
+  const errors = validateDeck(makeDeck({ id: 'Baraja Mala' }));
   assert.equal(errors.length, 1);
   assert.match(errors[0], /id ausente o con formato inválido/);
 });
@@ -85,5 +85,5 @@ test('parseDeck rechaza JSON inválido', () => {
 });
 
 test('parseDeck aplica expectedId y lanza con el detalle', () => {
-  assert.throws(() => parseDeck(makeDeck(), 'otra-carpeta'), /Mazo inválido: .*no coincide con la carpeta/);
+  assert.throws(() => parseDeck(makeDeck(), 'otra-carpeta'), /Baraja inválida: .*no coincide con la carpeta/);
 });

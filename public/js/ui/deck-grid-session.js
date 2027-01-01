@@ -2,7 +2,7 @@
 // página, selección, carta ampliada y ventana de páginas montadas. Efímera y
 // no persistente.
 //
-// El mazo sigue viviendo en `deck`; aquí solo se guarda cómo se proyecta.
+// La baraja sigue viviendo en `deck`; aquí solo se guarda cómo se proyecta.
 // Usa la reactividad de Vue del global, como el resto de `ui/`.
 
 import {
@@ -50,7 +50,7 @@ export const createDeckGridSession = ({
     }
   };
 
-  // Si el mazo mengua mientras el grid está abierto (o al reiniciar), la
+  // Si la baraja mengua mientras el grid está abierto (o al reiniciar), la
   // página, la selección y la carta ampliada no deben quedar fuera de rango.
   watch(deckLength, clampState);
 
