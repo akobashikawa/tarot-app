@@ -4,8 +4,8 @@
 > aprendido leyendo e implementando el proyecto, no solo lo que dicen las
 > specs. Se actualiza al cerrar cada spec o al descubrir una trampa nueva.
 >
-> Última revisión: 2027-01-01 · Rama de referencia: `spec-54-ayuda-repositorio-mit`
-> Specs implementados en el código: 01–05, 07 y 09–54. Las specs 06 y 08
+> Última revisión: 2027-01-01 · Rama de referencia: `spec-55-pages-ci`
+> Specs implementados en el código: 01–05, 07 y 09–55. Las specs 06 y 08
 > también están implementadas, aunque su cabecera sigue diciendo «Aprobado».
 
 ## 1. Reglas del proyecto
@@ -13,6 +13,11 @@
 - **Toolchain mínima, sin build.** `package.json` solo declara el runner de
   pruebas (`node --test`) y `vue` como devDependency; no hay bundler,
   transpilación ni lint. El producto son archivos estáticos.
+- **`npm ci` antes de probar en un clon limpio (SPEC 55).** Ocho pruebas de
+  `tests/` (art-cache, deck-animation, deck-grid-session, description-cycler,
+  overlays-session, resource-loader, shuffle-session y spread-view) importan
+  `vue` desde `node_modules`; sin instalar dependencias fallan y el workflow
+  de Pages no publica. El workflow ejecuta `npm ci` antes de `npm test`.
 - **Módulos ES y arranque por HTTP.** `public/index.html` es un shell: enlaza
   `styles/*.css`, contiene la plantilla `#app` y las islas, y carga `js/app.js`
   como módulo. No hay CSS ni JS inline. Los módulos no cargan desde `file://`.
@@ -71,8 +76,9 @@ y tiradas son recursos externos.
 - **Sitio compuesto.** `composeSite` reconstruye `_site/` desde cero: copia
   `landing/` en la raíz, `public/` en `_site/app/`, `public/styles/tokens.css`
   en `_site/tokens.css` y las imágenes de `CARD_IMAGES` (dorso y miniaturas de
-  La Estrella, La Luna y El Sol) en `_site/assets/cards/`. No hay bundler ni
-  dependencias: `npm test` tampoco necesita `node_modules`.
+  La Estrella, La Luna y El Sol) en `_site/assets/cards/`. El script no tiene
+  dependencias; en cambio `npm test` sí necesita `node_modules` (ver SPEC 55):
+  el workflow de Pages ejecuta `npm ci` antes de probar.
 - **URL base.** `https://akobashikawa.github.io/tarot-app/`: landing en `/`,
   app en `/app/`, guía en `/app/guia.html`. Está literal en el HTML, `robots.txt`
   y `sitemap.xml`, y fijada por `tests/landing.test.js`. Un dominio propio
@@ -941,3 +947,4 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-31 | SPEC 52: la terminología visible pasa de «mazo» a «baraja» con concordancias femeninas en interfaz, administrador, ayuda, guía, copia `**Baraja:**`, errores de contrato/loader y descripciones de datos; identificadores, contratos, rutas y persistencia no cambian. |
 | 2027-01-01 | SPEC 53: landing estática en `landing/` (HTML+CSS sin JS) y composición de `_site/` con `scripts/build-site.mjs` (landing en `/`, app en `/app/`, `tokens.css` y `assets/cards/`); workflow de GitHub Pages, `site:build`/`site:serve`, metadatos y SEO con URL del proyecto, `og.png` offline y pruebas de composición y contratos de la landing. |
 | 2027-01-01 | SPEC 54: referencia al repositorio y a la licencia MIT al final de la ayuda (`REPO_URL`/`repoUrl`, bloque `.help-repo`), archivo `LICENSE` MIT con titular `akobashikawa`, mención en el pie de la landing, en `guia.html` y sección «Licencia» del README; `tests/help.test.js` fija las referencias. |
+| 2027-01-01 | SPEC 55: el workflow de Pages ejecuta `npm ci` antes de `npm test`; las pruebas de UI importan `vue` desde `node_modules` y su ausencia hacía fallar el despliegue (corrige la decisión D10 de SPEC 53). |
