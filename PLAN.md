@@ -1870,3 +1870,44 @@ la landing, la guía y el README.
       «Leer la guía completa»; el enlace abre el repositorio en pestaña nueva.
 - [x] La ayuda se sigue cerrando con `Esc`, `?`, `F1`, `E` y el botón de volver.
 - [x] Landing y guía muestran la referencia al repositorio y la licencia MIT.
+
+## SPEC 55 — Dependencias de pruebas en el workflow de Pages
+
+> **Estado:** Implementado en rama · pendiente de merge y activación de Pages
+> **Rama:** `spec-55-pages-ci`
+> **Spec:** [`specs/55-pages-ci.md`](specs/55-pages-ci.md)
+> **Última actualización:** 2027-01-01
+
+### Objetivo
+
+Ejecutar `npm ci` en el workflow de GitHub Pages antes de `npm test` para que
+las pruebas que importan Vue pasen en CI y el sitio pueda publicarse.
+
+### Diagnóstico
+
+- Los dos primeros runs del workflow de Pages (`53179691023` y `53181165083`)
+  fallaron en el paso «Ejecutar pruebas» y no llegaron a componer ni desplegar.
+- Causa: ocho pruebas de UI importan `vue` desde `node_modules`, que no se
+  instalaba en CI. En local pasaban porque `node_modules/` ya existía.
+- `https://api.github.com/repos/akobashikawa/tarot-app/pages` devuelve 404 y
+  `has_pages: false`: Pages aún no está activado en el repo.
+
+### Cambios
+
+- [x] `.github/workflows/pages.yml`: paso «Instalar dependencias» (`npm ci`)
+      antes de «Ejecutar pruebas».
+- [x] `AGENTS.md`, `KNOWLEDGE.md` y `PLAN.md`; corrección en `KNOWLEDGE.md` de
+      la nota de SPEC 53 sobre `node_modules`.
+
+### Verificación automática
+
+- `git archive origin/main` en limpio + `npm ci` + `npm test`: 231 pruebas en
+  verde; sin `npm ci` fallan 8 archivos por `Cannot find package 'vue'`.
+- `npm test` en local: 231 pruebas en verde.
+
+### Pendiente (dueño del repo)
+
+- [ ] Merge de `spec-55-pages-ci` a `main`.
+- [ ] Settings → Pages → Source = «GitHub Actions».
+- [ ] Workflow en verde y comprobar `https://akobashikawa.github.io/tarot-app/`
+      y `/app/`; después marcar el criterio pendiente de SPEC 55 y de SPEC 53.
