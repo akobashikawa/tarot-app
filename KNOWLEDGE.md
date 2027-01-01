@@ -4,8 +4,8 @@
 > aprendido leyendo e implementando el proyecto, no solo lo que dicen las
 > specs. Se actualiza al cerrar cada spec o al descubrir una trampa nueva.
 >
-> Última revisión: 2027-01-01 · Rama de referencia: `spec-53-landing-page`
-> Specs implementados en el código: 01–05, 07 y 09–53. Las specs 06 y 08
+> Última revisión: 2027-01-01 · Rama de referencia: `spec-54-ayuda-repositorio-mit`
+> Specs implementados en el código: 01–05, 07 y 09–54. Las specs 06 y 08
 > también están implementadas, aunque su cabecera sigue diciendo «Aprobado».
 
 ## 1. Reglas del proyecto
@@ -44,7 +44,8 @@
 | `public/js/app.js` | `createApp` + `setup()`: estado de la partida y conexión con la vista. |
 | `public/vendor/` | Vue e Interact fijados; la app no depende de CDN. |
 | `tests/` | `node --test`: contratos y funciones puras, más la versión vendorizada. |
-| `public/guia.html` | Guía estática enlazada desde la ayuda: HTML y CSS autocontenidos, sin atajos duplicados. |
+| `public/guia.html` | Guía estática enlazada desde la ayuda: HTML y CSS autocontenidos, sin atajos duplicados; al pie enlaza el repo y menciona la licencia MIT. |
+| `LICENSE` | Texto MIT del código (Copyright (c) 2027 akobashikawa); el arte RWS y Marsella sigue siendo dominio público. |
 | `public/decks/rws/deck.json` | Baraja Rider-Waite-Smith: 78 cartas + `back-03.webp`; declara `image` y `thumbnail`. |
 | `public/decks/rws/img/` | 78 artes finales WebP (`major_00…21`, `cups`, `pents`, `swords`, `wands` 01–14), sus `*.thumb.webp` y el dorso. |
 | `public/decks/marseille/deck.json` | Tarot de Marsella (`imageFit: contain`): 78 cartas + `cardback.webp`; declara `image` y `thumbnail`. |
@@ -133,6 +134,10 @@ La pantalla de la baraja es la base y **siempre está montada**. Encima se apila
   su fila de pestañas: quedan «← Ayuda», «Ver guía y atajos» y `?`/`F1`.
   Al volver de la ayuda al administrador, el título no roba el foco que
   `closeHelp` restaura en el control de origen (`.admin-screen` enfocado).
+  Al final de la ayuda, tras `.help-doc`, el bloque `.help-repo` (SPEC 54)
+  enlaza «Código en GitHub» con `repoUrl` (`REPO_URL` en `app.js`, pestaña
+  nueva y `rel="noopener noreferrer"`) y muestra «Licencia MIT»; reutiliza
+  `.help-doc-link` y añade `.help-repo`/`.help-repo-license` en `help.css`.
 - `changeSpread` → `restartGame` → `resetReading`: reinicia baraja, tirada,
   puntero, toques y las sesiones (animación, barajado, vista); deja pendiente
   el ajuste de vista.
@@ -935,3 +940,4 @@ restringir, hay que añadir la comprobación de `dragSource` en esa rama.
 | 2026-12-29 | SPEC 51: el administrador pierde el botón «? Ayuda» de la cabecera y gana un `<h1>` «Administrador» con foco (`adminTitleRef`); `.app-screen-title` se comparte desde `screens.css`; `.admin-action` pasa a ser el único control relleno dorado, la fila seleccionada usa anillo neutro, `.danger` sobrescribe color y «Ver guía y atajos» usa `.admin-secondary`; sin cambios de datos ni persistencia. |
 | 2026-12-31 | SPEC 52: la terminología visible pasa de «mazo» a «baraja» con concordancias femeninas en interfaz, administrador, ayuda, guía, copia `**Baraja:**`, errores de contrato/loader y descripciones de datos; identificadores, contratos, rutas y persistencia no cambian. |
 | 2027-01-01 | SPEC 53: landing estática en `landing/` (HTML+CSS sin JS) y composición de `_site/` con `scripts/build-site.mjs` (landing en `/`, app en `/app/`, `tokens.css` y `assets/cards/`); workflow de GitHub Pages, `site:build`/`site:serve`, metadatos y SEO con URL del proyecto, `og.png` offline y pruebas de composición y contratos de la landing. |
+| 2027-01-01 | SPEC 54: referencia al repositorio y a la licencia MIT al final de la ayuda (`REPO_URL`/`repoUrl`, bloque `.help-repo`), archivo `LICENSE` MIT con titular `akobashikawa`, mención en el pie de la landing, en `guia.html` y sección «Licencia» del README; `tests/help.test.js` fija las referencias. |

@@ -110,6 +110,7 @@ Baraja de tarot virtual.
 - La tabla de gestos se genera desde `ZONE_COMMANDS` y las de teclas desde `KEYMAPS`: una tecla nueva aparece sin tocar la plantilla. Los dígitos `1`–`9`/`0` y los atajos globales son las únicas filas escritas a mano.
 - «Ajustes» ya no contiene la tabla de atajos: muestra un párrafo y el botón «Ver guía y atajos».
 - El enlace «Leer la guía completa» abre `public/guia.html` en una pestaña nueva, para no perder la partida en curso. La guía es estática, no repite atajos y remite a la ayuda en vivo.
+- Al final de la ayuda hay una referencia al repositorio en GitHub —enlace «Código en GitHub» que se abre en una pestaña nueva— y a la licencia MIT.
 - La ayuda no se persiste: al recargar, la app arranca en la baraja.
 
 ## Administrador
@@ -137,3 +138,7 @@ Baraja de tarot virtual.
 - `public/guia.html` es la guía estática enlazada desde la ayuda: HTML autocontenido, sin CDN, sin JavaScript y sin fuentes externas; no repite la tabla de atajos.
 - Los datos de producto viven en `public/decks/` y `public/spreads/`. Solo el onboarding queda incrustado como islas JSON (`onboarding`: baraja de una carta `VIRTUAL TAROT` y tirada de una posición `QUIEN SOY`) como respaldo cuando fallan las cargas externas.
 - Las barajas pueden declarar `imageFit: "contain"` para mostrar el arte de las caras completo dentro de la carta 8:13; sin ese campo se usa `cover`, que llena y recorta. El dorso siempre usa `cover`. Marsella usa `contain` para las caras.
+
+## Licencia
+- El código está bajo licencia MIT; el texto completo vive en `LICENSE` y el titular es `akobashikawa`.
+- El arte de las barajas Rider-Waite-Smith y Tarot de Marsella es de dominio público.

@@ -1829,3 +1829,44 @@ JavaScript ni build de la app.
       `/app/guia.html` en producción.
 - [ ] Tras verificar, marcar el criterio de despliegue de la spec y cambiar su
       estado a Implementado.
+
+## SPEC 54 — Repositorio y licencia MIT en la ayuda
+
+> **Estado:** Implementado · verificación completada
+> **Rama:** `spec-54-ayuda-repositorio-mit`
+> **Spec:** [`specs/54-ayuda-repositorio-mit.md`](specs/54-ayuda-repositorio-mit.md)
+> **Última actualización:** 2027-01-01
+
+### Objetivo
+
+Añadir al final de la ayuda un enlace al repositorio en GitHub con la mención
+de la licencia MIT, publicar el archivo `LICENSE` y extender esa referencia a
+la landing, la guía y el README.
+
+### Cambios
+
+- [x] `LICENSE`: texto MIT con `Copyright (c) 2027 akobashikawa`.
+- [x] `public/js/app.js`: `REPO_URL` junto a `DOCS_URL` y `repoUrl: REPO_URL`
+      en el `setup()`.
+- [x] `public/index.html`: bloque `.help-repo` al final de la ayuda, tras
+      `.help-doc`, con «Código en GitHub» (`:href="repoUrl"`, pestaña nueva,
+      `rel="noopener noreferrer"`) y «Licencia MIT».
+- [x] `public/styles/help.css`: `.help-repo` y `.help-repo-license`; el
+      enlace reutiliza `.help-doc-link`.
+- [x] `landing/index.html`: pie con «Código en GitHub · Licencia MIT».
+- [x] `public/guia.html`: párrafo final con enlace a GitHub y «Licencia MIT».
+- [x] `README.md`: nota en «Ayuda» y sección «Licencia».
+- [x] `tests/help.test.js`.
+- [x] Documentación: `AGENTS.md`, `KNOWLEDGE.md` y este `PLAN.md`.
+
+### Verificación automática
+
+- `npm test`: 231 pruebas en verde (5 nuevas).
+- `node --check public/js/app.js`: sin errores.
+
+### Prueba manual
+
+- [x] La ayuda muestra al final «Código en GitHub» y «Licencia MIT» debajo de
+      «Leer la guía completa»; el enlace abre el repositorio en pestaña nueva.
+- [x] La ayuda se sigue cerrando con `Esc`, `?`, `F1`, `E` y el botón de volver.
+- [x] Landing y guía muestran la referencia al repositorio y la licencia MIT.

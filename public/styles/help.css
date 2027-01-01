@@ -300,3 +300,16 @@
   color: rgba(255, 255, 255, 0.4);
   font-size: 0.75rem;
 }
+
+/* Referencia final al repositorio y a la licencia (SPEC 54). */
+.help-repo {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.8rem;
+}
+
+.help-repo-license {
+  margin-left: 10px;
+  color: rgba(255, 255, 255, 0.45);
+}
