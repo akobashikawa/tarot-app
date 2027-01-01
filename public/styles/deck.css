@@ -1,6 +1,6 @@
-/* Pantalla del mazo: pila, carta, vistas previas, puntero y barra de debug. */
+/* Pantalla de la baraja: pila, carta, vistas previas, puntero y barra de debug. */
 
-/* Pila del mazo: mismas dimensiones de la carta de SPEC 01 (8 de ancho por
+/* Pila de la baraja: mismas dimensiones de la carta de SPEC 01 (8 de ancho por
    13 de alto, el máximo sin deformarse ni recortarse); apila la cima y la
    carta siguiente. */
 .stack {
@@ -10,7 +10,7 @@
   height: min(100dvh, calc(100vw * 13 / 8));
 }
 
-/* Giro del mazo (SPEC 26): rotateY de página con intercambio en el canto.
+/* Giro de la baraja (SPEC 26): rotateY de página con intercambio en el canto.
    La transición solo existe mientras se gira; el desplazamiento del
    preview de la esquina del volteo sigue al puntero sin transición. Al
    soltar un gesto, .settling devuelve el stack a su sitio con suavidad. */
@@ -46,7 +46,7 @@
    en arrastre o en relevo tampoco transiciona. */
 .card.no-transition,
 /* La carta de debajo es un fondo estático: su orientación cambia en el
-   mismo commit que el orden del mazo y nunca se anima (SPEC 26: la cima
+   mismo commit que el orden de la baraja y nunca se anima (SPEC 26: la cima
    anterior queda debajo sin moverse). Sin esto, traer la carta del fondo
    (o devolver la última colocada) con la cima boca arriba gira 180° la
    capa inferior mientras entra la nueva cima. */
@@ -115,12 +115,12 @@
   transform: scale(1.05);
 }
 
-/* Mazos `contain`: la miniatura respeta las bandas laterales */
+/* Barajas `contain`: la miniatura respeta las bandas laterales */
 .fit-contain .card-thumb {
   object-fit: contain;
 }
 
-/* Ajuste por mazo (`imageFit: "contain"`): muestra la imagen de la cara
+/* Ajuste por baraja (`imageFit: "contain"`): muestra la imagen de la cara
    completa dentro de la carta 8:13 y deja bandas laterales con el fondo
    de la cara. Sin la clase, se conserva `cover` (SPEC 01). */
 .fit-contain .card-image {
@@ -130,7 +130,7 @@
   background: inherit;
 }
 
-/* El dorso es decorativo: aunque el mazo pida `contain` para las caras,
+/* El dorso es decorativo: aunque la baraja pida `contain` para las caras,
    el reverso se dibuja con `cover` para llenar la carta. */
 .fit-contain .back .card-image,
 .fit-contain .mini-card:not(.face-up) > .card-image {
@@ -139,7 +139,7 @@
 }
 
 /* Las dos caras ocupan la carta completa y cada una se oculta al girar */
-/* Caras de la carta del mazo y de la carta colocada (SPEC 48): misma caja
+/* Caras de la carta de la baraja y de la carta colocada (SPEC 48): misma caja
    y mismo ocultado de la cara trasera. */
 .card .back,
 .card .face,
@@ -181,9 +181,9 @@
 }
 
 /* Bloque de símbolo + nombre de una cara (SPEC 12): contenido de los
-   mazos sin imagen y respaldo visible si el archivo de imagen falla.
+   barajas sin imagen y respaldo visible si el archivo de imagen falla.
    La imagen absoluta lo cubre cuando carga, así que su presencia no
-   cambia el aspecto de los mazos con arte. */
+   cambia el aspecto de las barajas con arte. */
 .card .face .face-text,
 .spreads-screen .slot .placed-card .face .face-text {
   display: flex;

@@ -1,4 +1,4 @@
-// Registro y carga de mazos y tiradas (SPEC 09/12/13/18/47): una sola
+// Registro y carga de barajas y tiradas (SPEC 09/12/13/18/47): una sola
 // fontanería para las dos clases de recurso. La isla incrustada, el fetch, el
 // registro y la cadena de arranque se escriben una vez.
 //
@@ -10,7 +10,6 @@ import { parseSpread } from '../core/spread-contract.js';
 
 const uniqueIds = (ids) => [...new Set(ids.filter((id) => typeof id === 'string' && id))];
 const islandText = (id) => document.getElementById(id)?.textContent ?? '';
-const capitalized = (word) => word[0].toUpperCase() + word.slice(1);
 
 const requestText = async (url) => {
   const response = await fetch(url);
@@ -19,7 +18,7 @@ const requestText = async (url) => {
 };
 
 // Copia de una tirada para el estado: las posiciones parten vacías
-// (card: null) y se van llenando al colocar cartas del mazo.
+// (card: null) y se van llenando al colocar cartas de la baraja.
 export const copySpread = (definition) => ({
   id: definition.id,
   name: definition.name,
@@ -35,7 +34,7 @@ export const copySpread = (definition) => ({
 });
 
 const DECK_KIND = {
-  noun: 'mazo',
+  noun: 'baraja',
   idPattern: DECK_ID_PATTERN,
   islandId: 'built-in-onboarding-deck',
   parse: parseDeck,
@@ -60,7 +59,7 @@ export const createResourceLoader = (kind, { request = requestText, readIsland =
     try {
       return kind.parse(readIsland(kind.islandId));
     } catch (err) {
-      throw new Error(`${capitalized(kind.noun)} de onboarding inválido: ${err.message}`);
+      throw new Error(`Error en la ${kind.noun} de onboarding: ${err.message}`);
     }
   })();
 
@@ -97,7 +96,7 @@ export const createResourceLoader = (kind, { request = requestText, readIsland =
         activate(definition);
         return;
       } catch (err) {
-        console.warn(`No se pudo cargar el ${kind.noun} "${id}"; se prueba el siguiente.`, err);
+        console.warn(`No se pudo cargar la ${kind.noun} "${id}"; se prueba el siguiente.`, err);
       }
     }
     if (onExhausted) onExhausted();
@@ -110,7 +109,7 @@ export const createResourceLoader = (kind, { request = requestText, readIsland =
       try {
         await load(id);
       } catch (err) {
-        console.warn(`No se pudo registrar el ${kind.noun} "${id}" para el administrador.`, err);
+        console.warn(`No se pudo registrar la ${kind.noun} "${id}" para el administrador.`, err);
       }
     }
   };

@@ -137,7 +137,7 @@ test('moveExpanded funciona con una sola carta y con cartas boca abajo', async (
   assert.equal(session.expandedDeckIndex.value, 1);
 });
 
-test('si el mazo mengua y la selección desaparece, la ampliada se cierra', async () => {
+test('si la baraja mengua y la selección desaparece, la ampliada se cierra', async () => {
   const { deck, session } = setup({ count: 10, faceUp: () => true });
   session.selectByDeckIndex(9);
   session.expandSelectedCard();
@@ -148,7 +148,7 @@ test('si el mazo mengua y la selección desaparece, la ampliada se cierra', asyn
   assert.equal(session.expandedDeckIndex.value, null);
 });
 
-test('si el mazo mengua y la selección sigue válida, la ampliada se conserva', async () => {
+test('si la baraja mengua y la selección sigue válida, la ampliada se conserva', async () => {
   const { deck, session } = setup({ count: 10, faceUp: () => true });
   session.selectByDeckIndex(4);
   session.expandSelectedCard();
@@ -195,7 +195,7 @@ test('sin selección previa, las flechas eligen la primera o la última de la p�
   assert.equal(session.selectedDeckIndex.value, 7);
 });
 
-test('la selección recorre el mazo en orden y la página acompaña al cruzar', () => {
+test('la selección recorre la baraja en orden y la página acompaña al cruzar', () => {
   const { session } = setup({ count: 8 });
   session.selectByDeckIndex(3);
   session.moveSelection(1);
@@ -223,7 +223,7 @@ test('selectByDeckIndex valida el índice y lleva la página a la carta', () => 
   assert.equal(session.selectedDeckIndex.value, 7);
 });
 
-test('un mazo vacío conserva página 0 sin cartas ni selección', () => {
+test('una baraja vacía conserva página 0 sin cartas ni selección', () => {
   const { session } = setup({ count: 0 });
   assert.equal(session.pageCount.value, 1);
   assert.deepEqual(session.cards.value, []);
@@ -234,7 +234,7 @@ test('un mazo vacío conserva página 0 sin cartas ni selección', () => {
   assert.equal(session.selectedDeckIndex.value, null);
 });
 
-test('si el mazo mengua se limita la página y se limpia una selección inválida', async () => {
+test('si la baraja mengua se limita la página y se limpia una selección inválida', async () => {
   const { deck, session } = setup({ count: 10 });
   session.selectByDeckIndex(9);
   deck.value = deckOf(5);
@@ -244,7 +244,7 @@ test('si el mazo mengua se limita la página y se limpia una selección inválid
   assert.deepEqual(session.cards.value.map(({ deckIndex }) => deckIndex), [4]);
 });
 
-test('si el mazo mengua pero la selección sigue existiendo, se conserva', async () => {
+test('si la baraja mengua pero la selección sigue existiendo, se conserva', async () => {
   const { deck, session } = setup({ count: 10 });
   session.selectByDeckIndex(4);
   deck.value = deckOf(5);

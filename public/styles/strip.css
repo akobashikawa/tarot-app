@@ -77,14 +77,14 @@
   color: rgba(255, 255, 255, 0.28);
 }
 
-/* Carta colocada en un hueco: la cima del mazo en miniatura, con el
+/* Carta colocada en un hueco: la cima de la baraja en miniatura, con el
    dorso o la cara (símbolo + nombre) según la orientación con la que
    se colocó; cubre el número de orden de fondo */
 .slot .mini-card {
   position: absolute;
   inset: 0;
   border-radius: min(8px, calc(var(--slot-width) * 0.15));
-  border: 2px solid #5c5c68; /* mismo borde neutro que el dorso del mazo */
+  border: 2px solid #5c5c68; /* mismo borde neutro que el dorso de la baraja */
   background: linear-gradient(135deg, #2c2c36 0%, #16161e 100%);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
   display: flex;
@@ -99,7 +99,7 @@
 
 /* Colocada boca arriba: la cara con el símbolo y el nombre centrados */
 .slot .mini-card.face-up {
-  background: #f2ecd8; /* misma cara que el mazo */
+  background: #f2ecd8; /* misma cara que la baraja */
   border-color: #b3a97a;
   color: #1a1a24;
 }

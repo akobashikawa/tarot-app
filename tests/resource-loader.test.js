@@ -6,7 +6,7 @@ import { createResourceLoader } from '../public/js/ui/resources.js';
 globalThis.Vue = Vue;
 
 const KIND = {
-  noun: 'mazo',
+  noun: 'baraja',
   idPattern: /^[a-z0-9-]+$/,
   islandId: 'test-island',
   file: (id) => `things/${id}.json`,
@@ -43,7 +43,7 @@ test('la isla incrustada es la primera de la lista', () => {
 });
 
 test('una isla inválida detiene el arranque', () => {
-  assert.throws(() => setup({ island: {} }), /Mazo de onboarding inválido: isla sin id/);
+  assert.throws(() => setup({ island: {} }), /Error en la baraja de onboarding: isla sin id/);
 });
 
 test('load valida el id, pide el archivo y registra el resultado', async () => {
@@ -52,7 +52,7 @@ test('load valida el id, pide el archivo y registra el resultado', async () => {
   assert.equal(loaded.name, 'Rider');
   assert.deepEqual(requested, ['things/rws.json']);
   assert.equal(loader.byId('rws').name, 'Rider');
-  await assert.rejects(() => loader.load('MAL'), /id de mazo inválido/);
+  await assert.rejects(() => loader.load('MAL'), /id de baraja inválido/);
 });
 
 test('boot prueba los candidatos en orden y usa el registrado sin fetch', async () => {

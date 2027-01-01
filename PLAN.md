@@ -1726,3 +1726,46 @@ tirada se distinga claramente de las opciones de la lista.
   secundaria, destructiva y distintivo; activación y carga por id de mazos y
   tiradas; confirmación con cartas colocadas (cancelar y aceptar); persistencia
   y ausencia de errores de consola.
+
+## SPEC 52 — Terminología «baraja» en la interfaz
+
+> **Estado:** Implementado · verificación final completada
+> **Rama:** `spec-52-terminologia-baraja`
+> **Spec:** [`specs/52-terminologia-baraja.md`](specs/52-terminologia-baraja.md)
+> **Última actualización:** 2026-12-31
+
+### Objetivo
+
+Sustituir el término visible «mazo»/«Mazos» por «baraja»/«Barajas» en toda la
+interfaz, sus mensajes, la ayuda, la guía, la copia de lectura y las
+descripciones de datos, sin cambiar identificadores, contratos ni comportamiento.
+
+### Cambios
+
+- [x] `public/index.html`: botones «← Baraja», pestaña y encabezado «Barajas»,
+      acción «Usar esta baraja», nota de restauración, estado vacío de la
+      cuadrícula, `<caption>Baraja</caption>`, isla de onboarding y comentarios.
+- [x] `public/js/app.js`: `backLabel.deck`, confirmaciones, errores inline y
+      avisos de carga, fila global de `Esc` y glosario con el término `Baraja`.
+- [x] `public/js/core/command-catalog.js`: etiquetas de volver, giro y corte
+      con «baraja» (la ayuda derivada las hereda).
+- [x] `public/js/core/reading.js`: cabecera Markdown `- **Baraja:**`.
+- [x] `public/js/core/deck-contract.js`: `la baraja debe ser un objeto` y
+      `Baraja inválida:`.
+- [x] `public/js/ui/resources.js`: `noun: 'baraja'`, plantillas con artículo
+      femenino y error de onboarding `Error en la ${kind.noun} de onboarding:`.
+- [x] `public/guia.html`, `public/decks/rws/deck.json`,
+      `public/decks/marseille/deck.json` y la descripción de onboarding.
+- [x] Comentarios vigentes de `public/js/` y `public/styles/`.
+- [x] Pruebas actualizadas de lectura, contrato de baraja y cargador de
+      recursos; títulos de prueba de otros módulos alineados.
+- [x] Documentación: `README.md`, `AGENTS.md`, `KNOWLEDGE.md` y este `PLAN.md`.
+
+### Verificación automática
+
+- `npm test`: 208 pruebas en verde.
+- `node --check public/js/app.js` y `node --check` sobre
+  `public/js/core/*.js` y `public/js/ui/*.js`: sin errores.
+- JSON válido en `rws`, `marseille`, `french` y `celtic-cross`.
+- `grep` de `mazo`/`Mazo` en `public/`: sin coincidencias; los identificadores
+  `deck`, las claves JSON, las rutas, los ids y `tarot:settings:v1` no cambian.

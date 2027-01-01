@@ -57,7 +57,7 @@ test('una versión distinta cae a los valores por defecto con aviso', () => {
 
 test('un id inválido cae a su valor por defecto', () => {
   const { store } = storeWith({
-    [SETTINGS_STORAGE_KEY]: rawSettings({ activeDeckId: 'Mazo Malo', activeSpreadId: 'three-cards' }),
+    [SETTINGS_STORAGE_KEY]: rawSettings({ activeDeckId: 'Baraja Mala', activeSpreadId: 'three-cards' }),
   });
   assert.equal(store.get('activeDeckId'), settingsDefaults().activeDeckId);
   assert.equal(store.get('activeSpreadId'), 'three-cards');

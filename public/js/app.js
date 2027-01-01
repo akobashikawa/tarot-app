@@ -124,10 +124,10 @@ const app = createApp({
       storageAvailable.value = settings.isAvailable();
     };
 
-    // Mazo activo (SPEC 09/12): id del mazo en uso; el estado de juego
+    // Baraja activa (SPEC 09/12): id de la baraja en uso; el estado de juego
     // y las imágenes de sus cartas y de su reverso se derivan de él
     const currentDeckId = ref(builtInDeck.id);
-    // Definición del mazo activo; si el id no existe, el primero
+    // Definición de la baraja activa; si el id no existe, el primero
     const currentDeck = computed(() =>
       availableDecks.value.find((deck) => deck.id === currentDeckId.value) ?? availableDecks.value[0]);
     // Ruta de la imagen de reverso compartida por todas las cartas
@@ -136,9 +136,9 @@ const app = createApp({
         ? `decks/${currentDeck.value.id}/img/${currentDeck.value.backImage}`
         : null);
     // Ruta de la imagen de una carta según el campo `image` de la
-    // definición del mazo; null si la carta no declara imagen (la vista
+    // definición de la baraja; null si la carta no declara imagen (la vista
     // cae al símbolo/nombre y al degradado). No se derivan archivos ni
-    // se busca por nombre: cada mazo declara sus imágenes (SPEC 12)
+    // se busca por nombre: cada baraja declara sus imágenes (SPEC 12)
     const getCardImageUrl = (card) => {
       if (!card || !card.image) return null;
       return `decks/${currentDeck.value.id}/img/${card.image}`;
@@ -173,7 +173,7 @@ const app = createApp({
     const pointerOffsetX = computed(() => dragSource.value === 'pointer' ? pointerX.value : 0);
     const pointerOffsetY = computed(() => dragSource.value === 'pointer' ? pointerY.value : 0);
 
-    // Mazo en juego: copia de las cartas del mazo activo con su orientación
+    // Baraja en juego: copia de las cartas de la baraja activa con su orientación
     // de ejecución (SPEC 26/29). La cima es deck[0]; avanzar mueve la cima
     // al fondo (ciclo infinito). Barajar reordena esta copia y conserva
     // `faceUp`; la inversión se resuelve aparte al barajar. Nunca toca la
@@ -220,12 +220,12 @@ const app = createApp({
         ? null
         : deck.value[gridExpandedDeckIndex.value] ?? null);
     // El corte solo tiene sentido con una carta seleccionada que no sea ya
-    // la cima y con más de una carta en el mazo (SPEC 50).
+    // la cima y con más de una carta en la baraja (SPEC 50).
     const canCutGrid = computed(() =>
       gridSelectedDeckIndex.value !== null &&
       gridSelectedDeckIndex.value > 0 &&
       deck.value.length > 1);
-    // Carta en la cima del mazo (objeto carta); null con el mazo vacío
+    // Carta en la cima de la baraja (objeto carta); null con la baraja vacía
     const topCard = computed(() => deck.value[0] ?? null);
     // Carta siguiente, la que asoma debajo de la cima; null si no hay
     const nextCard = computed(() => deck.value[1] ?? null);
@@ -251,7 +251,7 @@ const app = createApp({
       deck.value.forEach((card) => { card.faceUp = !card.faceUp; });
     };
     // Volteo desde la cuadrícula (SPEC 49): solo alterna `faceUp` de la
-    // carta real del mazo, igual que la cima; el doble toque pasa su índice
+    // carta real de la baraja, igual que la cima; el doble toque pasa su índice
     // y el teclado usa la selección.
     const flipGridCard = (payload) => {
       const index = payload?.deckIndex ?? gridSelectedDeckIndex.value;
@@ -339,7 +339,7 @@ const app = createApp({
     };
 
     // Ranura unica de intencion del teclado (SPEC 31): el ultimo comando
-    // encolable que llego con el mazo animando. No es reactiva.
+    // encolable que llego con la baraja animando. No es reactiva.
     let queuedIntent = null;
 
     // Visibilidad de las franjas (SPEC 15): la plantilla la aplica en el
@@ -420,7 +420,7 @@ const app = createApp({
       adminError.value = '';
     };
     // La posición activa es la primera sin carta (recibe la próxima
-    // carta del mazo); null cuando la tirada está completa
+    // carta de la baraja); null cuando la tirada está completa
     const activePosition = computed(() =>
       spread.value.positions.find((position) => position.card === null) ?? null);
 
@@ -468,7 +468,7 @@ const app = createApp({
 
     // Línea única de la barra de debug: desplazamiento, cima, estado de la
     // tirada y último comando de teclado (SPEC 31), con guión largo cuando
-    // el mazo está vacío
+    // la baraja está vacía
     const lastCommand = ref('');
     const debugLine = computed(() =>
       `(${coordinateX.value}, ${coordinateY.value}) · ` +
@@ -536,7 +536,7 @@ const app = createApp({
 
     // Pantalla activa (SPEC 06/08/15/41): pila de pantallas. La cima es
     // la visible y el frame anterior da la etiqueta de volver. La del
-    // mazo es la inicial y la principal; la de tiradas la cubre, el
+    // baraja es la inicial y la principal; la de tiradas la cubre, el
     // administrador se apila encima y la ayuda se apila sobre
     // cualquiera. El estado es efímero: no se persiste.
     const screenStack = ref(['deck']); // 'deck' | 'deckGrid' | 'spreads' | 'admin' | 'help'
@@ -575,7 +575,7 @@ const app = createApp({
 
     // Etiqueta del botón de volver según la pantalla de origen (SPEC 41)
     const backLabel = computed(() => ({
-      deck: '← Mazo',
+      deck: '← Baraja',
       deckGrid: '← Cuadrícula',
       spreads: '← Tiradas',
       admin: '← Admin',
@@ -593,7 +593,7 @@ const app = createApp({
     // pantalla desde la que se abrió.
     const adminTab = ref('decks'); // 'decks' | 'spreads' | 'settings'
 
-    // Filas del administrador (SPEC 15): la del mazo y la de la tirada
+    // Filas del administrador (SPEC 15): la de la baraja y la de la tirada
     // que se muestran en el JSON. Al abrir se selecciona el recurso
     // activo; cambiar de pestaña conserva ambas selecciones.
     const selectedDeckId = ref(null);
@@ -711,21 +711,21 @@ const app = createApp({
     });
 
     // Acción del doble toque sobre la posición tocada: en vacío coloca
-    // la cima del mazo y en ocupado voltea la carta
+    // la cima de la baraja y en ocupado voltea la carta
     const applyDoubleTap = (position) => {
       // Posición ocupada: alterna dorso ↔ cara; el giro 3D del
       // contenedor (Paso 1) anima el volteo (~0.5 s). La orientación
-      // queda guardada en la copia colocada, no en el mazo
+      // queda guardada en la copia colocada, no en la baraja
       if (position.card) {
         position.card.faceUp = !position.card.faceUp;
         return;
       }
-      // Posición vacía: la cima del mazo se coloca tal cual se estaba
-      // viendo (cara si estaba boca arriba, dorso si no); con el mazo
-      // vacío no hay carta que colocar
+      // Posición vacía: la cima de la baraja se coloca tal cual se estaba
+      // viendo (cara si estaba boca arriba, dorso si no); con la baraja
+      // vacía no hay carta que colocar
       if (deck.value.length === 0) return;
       // Copia de la carta: colocarla y voltearla no mutan la definición
-      // del mazo, solo la copia que vive en la tirada (SPEC 12/26)
+      // de la baraja, solo la copia que vive en la tirada (SPEC 12/26)
       position.card = { ...deck.value.shift() };
       placementHistory.push(position);
     };
@@ -882,12 +882,12 @@ const app = createApp({
     // Si la tirada cambia con la pantalla visible, el ajuste se hace
     // después de que el DOM pinte los huecos nuevos (flush 'post'):
     // así se mide la tirada nueva y no la anterior; con el
-    // administrador o el mazo delante queda pendiente para la entrada
+    // administrador o la baraja delante queda pendiente para la entrada
     watch(spread, () => {
       if (activeScreen.value === 'spreads') scheduleFitView();
     }, { flush: 'post' });
 
-    // Sesión de animación del mazo (SPEC 26/47): salida, entrada y giro.
+    // Sesión de animación de la baraja (SPEC 26/47): salida, entrada y giro.
     // Las dependencias son getters perezosos porque `direction` o `cardWidth`
     // se declaran más abajo; la sesión solo las lee al pintar o al ejecutar
     // un gesto.
@@ -919,7 +919,7 @@ const app = createApp({
     } = deckAnimation;
 
     // Carta cuya descripción inferior debe mostrarse, o null (SPEC 17).
-    // En tiradas exige carta boca arriba; en el mazo usa el faceUp de la
+    // En tiradas exige carta boca arriba; en la baraja usa el faceUp de la
     // propia carta y no flipAngle, y durante la salida mantiene la carta
     // saliente. No se persigue el ciclo del barajado.
     const cardDescriptionCard = computed(() => {
@@ -934,7 +934,7 @@ const app = createApp({
         return expanded?.faceUp ? expanded : null;
       }
 
-      // En el mazo, la descripción de la cima acompaña al revelado de la
+      // En la baraja, la descripción de la cima acompaña al revelado de la
       // franja (SPEC 25): sin revelado, la pantalla queda limpia. En la
       // tirada no se aplica: las descripciones conservan su regla.
       if (activeScreen.value === 'deck' && !spreadStripRevealed.value) return null;
@@ -1023,14 +1023,14 @@ const app = createApp({
     window.addEventListener('online', retryFailedImages);
 
     // Ruta de reinicio explícita del administrador (SPEC 15) y del
-    // arranque de tiradas (SPEC 08/13): fija el mazo activo, repone el
-    // mazo desde su definición, deja la tirada vacía, reinicia puntero,
+    // arranque de tiradas (SPEC 08/13): fija la baraja activa, repone la
+    // baraja desde su definición, deja la tirada vacía, reinicia puntero,
     // orientaciones, barajado, toques y animaciones, y deja pendiente el
     // ajuste de la vista al volver a tiradas. No aplica la guardia de
     // partida del arranque: el administrador la usa solo tras una acción
     // válida (confirmada si hay cartas).
     // Reinicio de la lectura (SPEC 26/47): cancela temporizadores y toques,
-    // vacía giros, barajado y animaciones, y repone mazo y tirada. Las
+    // vacía giros, barajado y animaciones, y repone baraja y tirada. Las
     // animaciones y el barajado se limpian con el `reset()` de su sesión.
     const resetReading = (deckId, definition) => {
       currentDeckId.value = deckId;
@@ -1052,11 +1052,11 @@ const app = createApp({
     const restartGame = (deckId, spreadId) =>
       resetReading(deckId, getSpreadDefinition(spreadId));
 
-    // Cambio de tirada conservando el mazo activo (arranque y uso
-    // interno); el administrador usa restartGame con mazo y tirada.
+    // Cambio de tirada conservando la baraja activa (arranque y uso
+    // interno); el administrador usa restartGame con baraja y tirada.
     const changeSpread = (id) => restartGame(currentDeckId.value, id);
 
-    // Restablecer el mazo y la tirada actuales (SPEC 26): mismo mazo y
+    // Restablecer la baraja y la tirada actuales (SPEC 26): misma baraja y
     // misma tirada activos, sin tocar las preferencias. Solo pregunta si
     // hay algo que perder: cartas colocadas, caras, orden alterado o
     // historial de colocaciones.
@@ -1069,7 +1069,7 @@ const app = createApp({
     // (el de la ayuda, SPEC 42) necesitan distinguir cancelar de reiniciar.
     const resetGame = () => {
       if (hasGameStateToLose() &&
-          !window.confirm('¿Restablecer el mazo y la tirada? Se perderán las cartas colocadas, el orden y las orientaciones actuales.')) {
+          !window.confirm('¿Restablecer la baraja y la tirada? Se perderán las cartas colocadas, el orden y las orientaciones actuales.')) {
         return false;
       }
       restartGame(currentDeckId.value, spread.value.id);
@@ -1077,12 +1077,12 @@ const app = createApp({
     };
 
     // Activa la tirada seleccionada sin cambiar la default (SPEC 15):
-    // reinicia mazo y tirada; pide confirmación solo con cartas.
+    // reinicia baraja y tirada; pide confirmación solo con cartas.
     const useSelectedSpread = () => {
       const spreadDefinition = selectedSpread.value;
       if (!spreadDefinition || spreadDefinition.id === spread.value.id) return;
       if (hasPlacedCards.value &&
-          !window.confirm(`¿Usar la tirada «${spreadDefinition.name}»? Se reiniciarán el mazo y la tirada.`)) {
+          !window.confirm(`¿Usar la tirada «${spreadDefinition.name}»? Se reiniciarán la baraja y la tirada.`)) {
         return;
       }
       restartGame(currentDeckId.value, spreadDefinition.id);
@@ -1090,20 +1090,20 @@ const app = createApp({
       adminError.value = '';
     };
 
-    // Selecciona una fila de mazo para la vista previa; no activa nada
+    // Selecciona una fila de baraja para la vista previa; no activa nada
     const selectDeck = (id) => {
       selectedDeckId.value = id;
       adminError.value = '';
     };
 
-    // Activa el mazo seleccionado (SPEC 15): reinicia mazo y tirada con
+    // Activa la baraja seleccionada (SPEC 15): reinicia baraja y tirada con
     // la definición elegida. Con cartas colocadas pide confirmación y,
     // si se cancela, no toca nada. Solo persiste el id activo.
     const useSelectedDeck = () => {
       const deckDefinition = selectedDeck.value;
       if (!deckDefinition || deckDefinition.id === currentDeckId.value) return;
       if (hasPlacedCards.value &&
-          !window.confirm(`¿Usar el mazo «${deckDefinition.name}»? Se reiniciarán el mazo y la tirada.`)) {
+          !window.confirm(`¿Usar la baraja «${deckDefinition.name}»? Se reiniciarán la baraja y la tirada.`)) {
         return;
       }
       restartGame(deckDefinition.id, spread.value.id);
@@ -1112,17 +1112,17 @@ const app = createApp({
     };
 
     // Carga decks/<id>/deck.json desde el administrador: registra y
-    // selecciona el mazo para la vista previa, sin activarlo. Un id
-    // inválido o un fallo se muestran inline y no cambian el mazo activo.
+    // selecciona la baraja para la vista previa, sin activarla. Un id
+    // inválido o un fallo se muestran inline y no cambian la baraja activa.
     const loadDeckById = async () => {
       if (isLoadingResource.value) return;
       const id = deckIdInput.value.trim();
       if (!id) {
-        adminError.value = 'Escribe un id de mazo.';
+        adminError.value = 'Escribe un id de baraja.';
         return;
       }
       if (!DECK_ID_PATTERN.test(id)) {
-        adminError.value = 'El id del mazo debe usar minúsculas, dígitos y guiones.';
+        adminError.value = 'El id de la baraja debe usar minúsculas, dígitos y guiones.';
         return;
       }
       adminError.value = '';
@@ -1132,8 +1132,8 @@ const app = createApp({
         selectedDeckId.value = loadedDeck.id;
         deckIdInput.value = '';
       } catch (err) {
-        const message = `No se pudo cargar el mazo «${id}»: ${err.message}`;
-        console.warn(`No se pudo cargar el mazo "${id}" desde el administrador.`, err);
+        const message = `No se pudo cargar la baraja «${id}»: ${err.message}`;
+        console.warn(`No se pudo cargar la baraja "${id}" desde el administrador.`, err);
         if (adminTab.value === 'decks') adminError.value = message;
       } finally {
         isLoadingResource.value = false;
@@ -1198,9 +1198,9 @@ const app = createApp({
     })));
 
     // Restaurar valores por defecto (SPEC 15/20): confirma, borra la
-    // clave, vuelve al mazo y la tirada por defecto, restaura la
-    // visibilidad por defecto de franjas y descripciones, y reinicia mazo
-    // y tirada. Si `rws` no está disponible, usa el mazo incrustado; un
+    // clave, vuelve a la baraja y la tirada por defecto, restaura la
+    // visibilidad por defecto de franjas y descripciones, y reinicia baraja
+    // y tirada. Si `rws` no está disponible, usa la baraja incrustada; un
     // fallo de carga se ignora con un aviso.
     const restoreDefaults = async () => {
       if (isLoadingResource.value) return;
@@ -1213,7 +1213,7 @@ const app = createApp({
         try {
           deckDefinition = await loadDeck(DEFAULT_DECK_ID);
         } catch (err) {
-          console.warn(`No se pudo cargar el mazo por defecto "${DEFAULT_DECK_ID}" al restaurar; se usa el respaldo.`, err);
+          console.warn(`No se pudo cargar la baraja por defecto "${DEFAULT_DECK_ID}" al restaurar; se usa el respaldo.`, err);
         } finally {
           isLoadingResource.value = false;
         }
@@ -1244,10 +1244,10 @@ const app = createApp({
       restartGame(deckDefinition.id, spreadDefinition.id);
     };
 
-    // Activa un mazo ya registrado solo si la partida no fue
+    // Activa una baraja ya registrada solo si la partida no fue
     // manipulada: tirada vacía y sin gesto en curso (SPEC 12). Repone
-    // el mazo en juego desde la definición para que las cartas vengan
-    // del mazo nuevo; el barajado y los volteos nunca tocan la
+    // la baraja en juego desde la definición para que las cartas vengan
+    // de la baraja nueva; el barajado y los volteos nunca tocan la
     // definición, así que el orden arranca completo.
     const activateDeck = (deckDefinition) => {
       const isSpreadEmpty = spread.value.positions.every((position) => position.card === null);
@@ -1289,7 +1289,7 @@ const app = createApp({
       return value;
     };
 
-    // Arranque del mazo (SPEC 12/15/18): el id de la URL, el activo
+    // Arranque de la baraja (SPEC 12/15/18): el id de la URL, el activo
     // persistido, el default y el onboarding. La cadena y el registro los
     // resuelve el cargador; aquí solo se eligen los candidatos.
     const bootDeck = async () => {
@@ -1300,11 +1300,11 @@ const app = createApp({
         ONBOARDING_DECK_ID,
       ], activateDeck, {
         onExhausted: () => console.warn(
-          `No se pudo activar ningún mazo de respaldo; se mantiene "${currentDeckId.value}".`),
+          `No se pudo activar ninguna baraja de respaldo; se mantiene "${currentDeckId.value}".`),
       });
     };
 
-    // Arranque de la tirada (SPEC 13/15/18/20): misma cadena que el mazo.
+    // Arranque de la tirada (SPEC 13/15/18/20): misma cadena que la baraja.
     const bootSpread = async () => {
       await spreadResources.boot([
         getRequestedId('spread', SPREAD_ID_PATTERN),
@@ -1317,7 +1317,7 @@ const app = createApp({
       });
     };
 
-    // El administrador lista los mazos registrados. Si el activo no es el
+    // El administrador lista las barajas registradas. Si el activo no es el
     // default, se registra `rws` sin activarlo para que aparezca; por
     // file:// no se intenta, para no generar un fetch condenado a fallar.
     const preloadDefaultDeck = async () => {
@@ -1335,8 +1335,8 @@ const app = createApp({
       await spreadResources.preload(PRELOAD_SPREAD_IDS);
     };
 
-    // Arranque secuenciado (SPEC 15): primero el mazo, después la tirada.
-    // Así la tirada reinicia el mazo ya elegido y el registro de recursos
+    // Arranque secuenciado (SPEC 15): primero la baraja, después la tirada.
+    // Así la tirada reinicia la baraja ya elegida y el registro de recursos
     // para el administrador no altera ninguno de los dos. No se escriben
     // preferencias.
     onMounted(async () => {
@@ -1346,16 +1346,16 @@ const app = createApp({
       await preloadAdminResources();
     });
 
-    // Acciones de carta del mazo (SPEC 31): el gesto resuelve la direccion
+    // Acciones de carta de la baraja (SPEC 31): el gesto resuelve la direccion
     // y estas funciones ejecutan la accion, de modo que el teclado pueda
     // reutilizarlas. Solo comprueban sus propias precondiciones; los
     // guards de animacion los pone quien las llama.
     const placeTopCard = () => {
       if (!activePosition.value || deck.value.length === 0) return;
       // La cima se coloca en la posicion activa con su propia orientacion
-      // (SPEC 26); la carta sale del mazo (no pasa al fondo) y sigue su
-      // camino hacia afuera por arriba. Con el mazo agotado no hay carta
-      // que colocar (un mazo puede tener menos cartas que posiciones).
+      // (SPEC 26); la carta sale de la baraja (no pasa al fondo) y sigue su
+      // camino hacia afuera por arriba. Con la baraja agotada no hay carta
+      // que colocar (una baraja puede tener menos cartas que posiciones).
       outgoingCard.value = deck.value[0]; // la carta que se coloca
       // Copia de la carta: la tirada guarda su propia copia, sin compartir
       // el objeto de la definicion. La posicion se recuerda para el LIFO.
@@ -1508,7 +1508,7 @@ const app = createApp({
       KeyC: { kind: 'corner', zone: 'bottom-right' },
     };
 
-    // Tablas derivadas (SPEC 46): comando por zona, teclas del mazo (rejilla
+    // Tablas derivadas (SPEC 46): comando por zona, teclas de la baraja (rejilla
     // + extras del catálogo) y reflejo visual (comando -> zona).
     const {
       zoneCommands: ZONE_COMMANDS,
@@ -1532,7 +1532,7 @@ const app = createApp({
     const zoneTone = (gesture) => toneOf(gestureCommand(gesture));
 
     // Reflejo del atajo de teclado (SPEC 31/34): ilumina durante ~180 ms
-    // la misma zona que su gesto, solo en la pantalla del mazo (allí viven
+    // la misma zona que su gesto, solo en la pantalla de la baraja (allí viven
     // las esquinas). En la tirada no hay zonas: si el comando tiene botón,
     // se enciende el botón. Es efímero y solo visual (la capa es
     // aria-hidden). Si hay un gesto en curso, manda el gesto.
@@ -1582,7 +1582,7 @@ const app = createApp({
       else if (activeScreen.value === 'spreads' && COMMAND_CATALOG[id]?.button) flashButton(id);
     };
 
-    // Doble toque en la pantalla del mazo (SPEC 14): dos toques breves
+    // Doble toque en la pantalla de la baraja (SPEC 14): dos toques breves
     // sobre el mismo objetivo. El primero queda pendiente ~300 ms y el
     // segundo dispara la acción; un toque simple no hace nada. Estado
     // auxiliar, no persistente.
@@ -1620,7 +1620,7 @@ const app = createApp({
       flipTopCard();
     };
 
-    // Detector de toques del mazo (SPEC 14/47/50): un simple en el puntero
+    // Detector de toques de la baraja (SPEC 14/47/50): un simple en el puntero
     // o en la carta alterna los mismos overlays (SPEC 23/30/50); un simple
     // en la franja no hace nada; el doble en el puntero o la carta voltea
     // la cima y en la franja abre la tirada.
@@ -1636,7 +1636,7 @@ const app = createApp({
     });
 
     // Registra un toque válido: el detector decide simple o doble. Un toque
-    // en el puntero no se arma mientras el mazo anima.
+    // en el puntero no se arma mientras la baraja anima.
     const registerDeckTap = (target) => {
       if (!target) {
         clearPendingDeckTap();
@@ -1650,7 +1650,7 @@ const app = createApp({
     };
 
     const onDeckPointerDown = (event) => {
-      // Solo con la pantalla del mazo activa y el botón principal
+      // Solo con la pantalla de la baraja activa y el botón principal
       if (activeScreen.value !== 'deck' || event.button !== 0) return;
       // Rotación de dos dedos (SPEC 40): el tracker ve todos los punteros.
       // Va en captura, antes del `down` de Interact, para que el segundo
@@ -1909,8 +1909,8 @@ const app = createApp({
     // Glosario breve de la ayuda (SPEC 42). Datos puros: la plantilla
     // pinta un <dl> y el texto no se repite. Los atajos no viven aquí.
     const HELP_GLOSSARY = [
-      { term: 'Mazo', definition: 'El conjunto de cartas que se barajan y se pasan de una en una.' },
-      { term: 'Cuadrícula', definition: 'Vista del mazo que muestra varias cartas a la vez, en su orden y orientación actuales.' },
+      { term: 'Baraja', definition: 'El conjunto de cartas que se barajan y se pasan de una en una.' },
+      { term: 'Cuadrícula', definition: 'Vista de la baraja que muestra varias cartas a la vez, en su orden y orientación actuales.' },
       { term: 'Carta ampliada', definition: 'Vista a pantalla completa de una carta de la cuadrícula; muestra su cara o dorso reales y su descripción.' },
       { term: 'Tirada', definition: 'El conjunto de posiciones que se está leyendo.' },
       { term: 'Posición', definition: 'Cada hueco de la tirada, con su nombre y su lugar; puede estar vacío o tener una carta.' },
@@ -1954,7 +1954,7 @@ const app = createApp({
     ];
     const GLOBAL_KEY_ROWS = [
       { keys: '? / F1', action: 'Abrir o cerrar la ayuda' },
-      { keys: 'Esc', action: 'Cerrar la ayuda, el administrador, las descripciones, la carta ampliada o la cuadrícula; si no hay nada, volver al mazo' },
+      { keys: 'Esc', action: 'Cerrar la ayuda, el administrador, las descripciones, la carta ampliada o la cuadrícula; si no hay nada, volver a la baraja' },
       { keys: 'Ctrl/Cmd + C', action: 'Copiar la lectura en la tirada' },
     ];
 
@@ -2056,12 +2056,12 @@ const app = createApp({
       { run: handlers[id], guarded: !!meta.guarded, queueable: !!meta.queueable },
     ]));
 
-    // El mazo esta en una animacion bloqueante: salida, entrada, giro o
+    // La baraja esta en una animacion bloqueante: salida, entrada, giro o
     // barajado. Centraliza el guard que antes estaba repetido.
     const isDeckBusy = computed(() =>
       isExiting.value || isIncoming.value || isTurningDeck.value || isShuffling.value);
 
-    // Punto unico de entrada: si el comando esta guardado y el mazo esta
+    // Punto unico de entrada: si el comando esta guardado y la baraja esta
     // ocupado, se descarta o se encola (el ultimo gana); los desconocidos
     // se ignoran. `flash` permite desactivar el reflejo de zona cuando el
     // comando viene de un gesto (la zona ya esta encendida).
@@ -2074,13 +2074,13 @@ const app = createApp({
       }
       lastCommand.value = id;
       // El reflejo solo aparece si el comando llega a ejecutarse (no cuando
-      // se descarta por estar el mazo animando) y depende de la pantalla:
-      // zona en el mazo, botón en la tirada (SPEC 34).
+      // se descarta por estar la baraja animando) y depende de la pantalla:
+      // zona en la baraja, botón en la tirada (SPEC 34).
       if (flash) flashFeedback(id);
       command.run(payload);
     };
 
-    // Al quedar libre el mazo, se ejecuta la intencion encolada.
+    // Al quedar libre la baraja, se ejecuta la intencion encolada.
     watch(isDeckBusy, (busy) => {
       if (busy || !queuedIntent) return;
       const intent = queuedIntent;
@@ -2088,7 +2088,7 @@ const app = createApp({
       dispatch(intent.id, intent.payload);
     });
 
-    // Rotación de dos dedos en el mazo (SPEC 40): el tracker es puro; aquí
+    // Rotación de dos dedos en la baraja (SPEC 40): el tracker es puro; aquí
     // se conecta con la presentación, el arrastre y el barajado. Solo se
     // arma con la cima boca arriba y sin arrastre en curso; el segundo dedo
     // congela el arrastre y cancela la carga del barajado.
@@ -2103,7 +2103,7 @@ const app = createApp({
       },
       isTargetFaceUp: () => topCard.value?.faceUp === true,
       onLock: () => {
-        // El giro manda: el mazo y el puntero sueltan el arrastre.
+        // El giro manda: la baraja y el puntero sueltan el arrastre.
         deckRotationBase = orientationAngleOf(topCard.value);
         isDragging.value = false;
         dragSource.value = null;
@@ -2204,7 +2204,7 @@ const app = createApp({
           ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
       // Ctrl/Cmd+C en la tirada: copia la lectura si el foco no esta en un
       // campo y no hay texto seleccionado (si lo hay, manda el copiar
-      // nativo). En el mazo y el administrador no hace nada.
+      // nativo). En la baraja y el administrador no hace nada.
       const hasTextSelected = (window.getSelection()?.toString() ?? '') !== '';
       if ((event.ctrlKey || event.metaKey) && !event.altKey &&
           event.code === 'KeyC' && activeScreen.value === 'spreads' &&
@@ -2218,7 +2218,7 @@ const app = createApp({
       if (event.key === 'Escape') {
         // Esc cierra por capas (SPEC 33/41): primero la ayuda, después
         // el administrador, después las descripciones visibles de la
-        // tirada y, si no hay nada que cerrar, vuelve al mazo.
+        // tirada y, si no hay nada que cerrar, vuelve a la baraja.
         if (activeScreen.value === 'help') {
           closeHelp();
         } else if (activeScreen.value === 'admin') {
@@ -2233,7 +2233,7 @@ const app = createApp({
             replaceScreen('deck');
           }
         } else {
-          hideOverlays(); // mazo: franja y descripcion de la cima
+          hideOverlays(); // baraja: franja y descripcion de la cima
         }
         event.preventDefault();
         return;
@@ -2339,7 +2339,7 @@ const app = createApp({
       // pulsación larga del barajado no debe abrirlo
       pointerRef.value.addEventListener('contextmenu', (event) => event.preventDefault());
 
-      // Toques de la pantalla del mazo (SPEC 14): se escucha en el
+      // Toques de la pantalla de la baraja (SPEC 14): se escucha en el
       // contenedor para incluir la carta y el puntero que la cubre. El
       // `pointerdown` va en captura: el tracker de rotación (SPEC 40) debe
       // contar el segundo dedo antes del `down` de Interact.
@@ -2440,7 +2440,7 @@ const app = createApp({
 
             if (isShuffling.value) exitShuffling();
 
-            // Mientras la cima sale, la carta del fondo entra o el mazo
+            // Mientras la cima sale, la carta del fondo entra o la baraja
             // gira, se ignoran los gestos (dura lo que la animación)
             if (isExiting.value || isIncoming.value || isTurningDeck.value) {
               isDragging.value = false;

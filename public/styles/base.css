@@ -43,7 +43,7 @@ body, html {
 }
 
 /* Fundido entre pantallas (SPEC 06): la pantalla de tiradas entra y
-   sale fundida (~200 ms); al salir revela la del mazo debajo */
+   sale fundida (~200 ms); al salir revela la de la baraja debajo */
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.2s ease;

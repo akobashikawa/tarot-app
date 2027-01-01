@@ -7,7 +7,7 @@
 // `KEY_GRID` sigue siendo la fuente del diagrama físico y este catálogo solo
 // aporta la zona de cada comando. Las teclas de la cuadrícula y de la carta
 // ampliada (SPEC 49/50) viven en `keys.deckGrid`/`keys.deckGridExpanded`,
-// junto a las de la tirada y las extra del mazo.
+// junto a las de la tirada y las extra de la baraja.
 
 export const TONE_NAMES = ['spreads', 'deck', 'danger', 'help'];
 
@@ -22,7 +22,7 @@ export const COMMAND_CATALOG = {
     label: 'Mostrar franjas y descripciones', keys: { deck: ['KeyS'], spreads: ['KeyS'] },
   },
   openDeckScreen: {
-    label: 'Volver al mazo',
+    label: 'Volver a la baraja',
     keys: {
       spreads: ['KeyQ'], deckGrid: ['KeyQ'], deckGridExpanded: ['KeyQ'],
     },
@@ -87,10 +87,10 @@ export const COMMAND_CATALOG = {
     guarded: true, queueable: true, keys: { deck: ['ArrowDown'] },
   },
   turnDeck: {
-    label: 'Voltear el mazo', zone: 'bottom-right', tone: 'deck',
+    label: 'Voltear la baraja', zone: 'bottom-right', tone: 'deck',
   },
   cutDeckAtSelected: {
-    label: 'Cortar el mazo en la carta seleccionada', tone: 'deck',
+    label: 'Cortar la baraja en la carta seleccionada', tone: 'deck',
     keys: { deckGrid: ['KeyK'], deckGridExpanded: ['KeyK'] },
   },
   expandPreviousCard: {
@@ -109,7 +109,7 @@ export const COMMAND_CATALOG = {
   },
 };
 
-// Tablas derivadas (SPEC 46): comando por zona, mapa de teclas del mazo y
+// Tablas derivadas (SPEC 46): comando por zona, mapa de teclas de la baraja y
 // reflejo visual (comando -> zona). El diagrama físico entra como parámetro
 // para que el catálogo no dependa de la vista y la derivación se pueda
 // probar sin Vue.

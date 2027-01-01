@@ -1,4 +1,4 @@
-// Paginación y acciones de la presentación en cuadrícula del mazo (SPEC
+// Paginación y acciones de la presentación en cuadrícula de la baraja (SPEC
 // 49/50): funciones puras, sin Vue y sin DOM. El grid es una proyección de
 // `deck`: estas funciones solo calculan páginas, ventanas, el índice real de
 // cada carta, el corte y la decisión de toque.
@@ -22,7 +22,7 @@ export const gridPageSizeForWidth = (width) =>
     ? GRID_PAGE_SIZE_WIDE
     : GRID_PAGE_SIZE_COMPACT);
 
-// El mazo vacío conserva una página para que la vista tenga dónde pintar su
+// La baraja vacía conserva una página para que la vista tenga dónde pintar su
 // estado vacío; nunca devuelve cero páginas.
 export const gridPageCount = (cardCount, pageSize) =>
   Math.max(1, Math.ceil(normalizeCardCount(cardCount) / normalizePageSize(pageSize)));
@@ -63,7 +63,7 @@ export const gridPageWindow = (page, pageCount) => {
   return Array.from({ length: to - from + 1 }, (_, offset) => from + offset);
 };
 
-// Corte del mazo: la carta en `index` pasa a la cima y las anteriores al fondo
+// Corte de la baraja: la carta en `index` pasa a la cima y las anteriores al fondo
 // en el mismo orden. Solo reordena referencias; no muta la entrada ni toca
 // propiedades de las cartas. Un índice inválido devuelve una copia sin girar.
 export const cutDeckAt = (cards, index) => {
@@ -84,6 +84,6 @@ export const resolveGridTap = ({ selected, faceUp, doubleTap }) => {
 };
 
 // Recorrido circular de la carta ampliada: da la vuelta en ambos extremos,
-// incluido un mazo de una sola carta.
+// incluida una baraja de una sola carta.
 export const wrapDeckIndex = (index, offset, length) =>
   ((index + offset) % length + length) % length;

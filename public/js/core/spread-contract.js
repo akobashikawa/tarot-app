@@ -1,6 +1,6 @@
 // Contrato de la tirada (SPEC 13): validación y parseo. Puro: sin Vue y sin
 // DOM. El nombre de tirada no declara archivos, así que no necesita
-// isSimpleFileName; comparte con el mazo el ayudante de cadena no vacía.
+// isSimpleFileName; comparte con la baraja el ayudante de cadena no vacía.
 
 import { SPREAD_ID_PATTERN, POSITION_DESCRIPTION_FIELDS } from './constants.js';
 import { isNonEmptyString } from './deck-contract.js';

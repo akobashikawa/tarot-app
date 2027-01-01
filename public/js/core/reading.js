@@ -24,13 +24,13 @@ export const getPrimaryDescription = (entity, definitions, preferredKey = 'descr
   return variants.find((variant) => variant.key === preferredKey) ?? variants[0] ?? null;
 };
 
-// Markdown de la lectura actual. Recibe la definición del mazo, la tirada
+// Markdown de la lectura actual. Recibe la definición de la baraja, la tirada
 // en juego y la fecha de la instantánea; no consulta el estado global.
 export const formatReadingMarkdown = ({ deck, spread, at }) => {
   const lines = [
     `# Lectura ${formatReadingDate(at)}`,
     '',
-    `- **Mazo:** ${deck.name} (${deck.id})`,
+    `- **Baraja:** ${deck.name} (${deck.id})`,
     `- **Tirada:** ${spread.name} (${spread.id})`,
     '',
   ];

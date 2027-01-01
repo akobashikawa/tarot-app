@@ -28,7 +28,7 @@ test('el tamaño de página es 4 hasta 600 px y 9 desde 601 px', () => {
   assert.equal(gridPageSizeForWidth(1200), GRID_PAGE_SIZE_WIDE);
 });
 
-test('el mazo vacío tiene una página y las páginas se calculan al alza', () => {
+test('la baraja vacía tiene una página y las páginas se calculan al alza', () => {
   assert.equal(gridPageCount(0, 4), 1);
   assert.equal(gridPageCount(1, 4), 1);
   assert.equal(gridPageCount(4, 4), 1);
@@ -44,7 +44,7 @@ test('la página se limita al rango válido', () => {
   assert.equal(clampGridPage(Number.NaN, 10, 4), 0);
 });
 
-test('la página devuelve sus cartas con el índice real del mazo', () => {
+test('la página devuelve sus cartas con el índice real de la baraja', () => {
   const deck = deckOf(10);
   const page = gridPageCards(deck, 1, 4);
   assert.deepEqual(page.map(({ deckIndex }) => deckIndex), [4, 5, 6, 7]);
@@ -63,7 +63,7 @@ test('la última página puede tener menos cartas y una página fuera de rango s
   assert.deepEqual(gridPageCards([], 0, 4), []);
 });
 
-test('un índice del mazo cae en su página de 4 o de 9', () => {
+test('un índice de la baraja cae en su página de 4 o de 9', () => {
   assert.equal(gridPageForIndex(0, 4), 0);
   assert.equal(gridPageForIndex(3, 4), 0);
   assert.equal(gridPageForIndex(4, 4), 1);
@@ -122,7 +122,7 @@ test('cortar conserva las referencias, la orientación, el deckIndex y no muta l
   assert.equal(moved, deck[3]);
 });
 
-test('cortar con un índice inválido devuelve una copia sin girar el mazo', () => {
+test('cortar con un índice inválido devuelve una copia sin girar la baraja', () => {
   const deck = deckOf(4);
   for (const index of [-1, 1.5, Number.NaN, 4, 99, '1']) {
     const cut = cutDeckAt(deck, index);
@@ -142,7 +142,7 @@ test('resolveGridTap decide selección, volteo y ampliación en todos los estado
   assert.equal(resolveGridTap({ selected: true, faceUp: true, doubleTap: true }), 'expand');
 });
 
-test('wrapDeckIndex recorre el mazo en círculo, también con una sola carta', () => {
+test('wrapDeckIndex recorre la baraja en círculo, también con una sola carta', () => {
   assert.equal(wrapDeckIndex(2, 1, 5), 3);
   assert.equal(wrapDeckIndex(4, 1, 5), 0);
   assert.equal(wrapDeckIndex(0, -1, 5), 4);

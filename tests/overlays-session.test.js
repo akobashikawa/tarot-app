@@ -12,7 +12,7 @@ const setup = (screen = 'deck') => {
   return { activeScreen, showSpreadStrip, session };
 };
 
-test('en el mazo arranca oculto hasta que se revela la franja', () => {
+test('en la baraja arranca oculto hasta que se revela la franja', () => {
   const { session } = setup();
   assert.equal(session.overlaysAreHidden.value, true);
   assert.equal(session.spreadStripVisible.value, false);
@@ -105,7 +105,7 @@ test('con la franja apagada en preferencias, colocar no cambia nada', () => {
   assert.equal(session.spreadStripVisible.value, false);
 });
 
-test('mostrar desde deckGrid activa el pestillo y ocultar/mostrar se comparte con el mazo', () => {
+test('mostrar desde deckGrid activa el pestillo y ocultar/mostrar se comparte con la baraja', () => {
   const { session, activeScreen } = setup('deckGrid');
   assert.equal(session.overlaysAreHidden.value, false);
   // Abrir la ampliada oculta overlays (hideOverlays).
@@ -120,7 +120,7 @@ test('mostrar desde deckGrid activa el pestillo y ocultar/mostrar se comparte co
   assert.equal(session.spreadStripRevealed.value, true);
   assert.equal(session.overlayStatus.value, 'Franjas visibles');
 
-  // Al volver al mazo el estado compartido mantiene la franja visible.
+  // Al volver a la baraja el estado compartido mantiene la franja visible.
   activeScreen.value = 'deck';
   assert.equal(session.spreadStripVisible.value, true);
   session.hide();

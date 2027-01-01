@@ -1,5 +1,5 @@
-/* Mazo en cuadrícula y carta ampliada (SPEC 49/50): presentación alternativa
-   del mismo mazo. Pantalla opaca sobre la pila, con páginas de 2×2 o 3×3,
+/* Baraja en cuadrícula y carta ampliada (SPEC 49/50): presentación alternativa
+   de la misma baraja. Pantalla opaca sobre la pila, con páginas de 2×2 o 3×3,
    scroll-snap y una capa local para la carta ampliada. */
 
 .deck-grid-screen {
@@ -82,7 +82,7 @@
 }
 
 /* Acciones y estado de la cabecera (SPEC 49/50): por encima de la ampliada
-   (capa local 4), igual que «← Mazo». */
+   (capa local 4), igual que «← Baraja». */
 .grid-actions {
   position: fixed;
   top: 16px;
@@ -129,7 +129,7 @@
 
 /* Carta ampliada (SPEC 50): capa opaca local dentro de la pantalla, debajo
    de los controles de cabecera (z-index local 5) y por encima del scroller.
-   La carta ocupa el máximo 8:13 como la cima del mazo. */
+   La carta ocupa el máximo 8:13 como la cima de la baraja. */
 .grid-expanded {
   position: fixed;
   inset: 0;

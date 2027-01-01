@@ -1,4 +1,4 @@
-// Sesión de animación del mazo (SPEC 26/47): salida de la cima, entrada de la
+// Sesión de animación de la baraja (SPEC 26/47): salida de la cima, entrada de la
 // carta del fondo o devuelta, y giro de página. Posee su estado, sus
 // temporizadores y su `reset()`.
 //
@@ -40,7 +40,7 @@ export const createDeckAnimation = (deps) => {
   });
 
   // Carta que asoma debajo de la cima visible: durante la salida es la nueva
-  // cima; en reposo y durante el arrastre, la siguiente del mazo.
+  // cima; en reposo y durante el arrastre, la siguiente de la baraja.
   const underCard = computed(() => (isExiting.value ? deps.topCard.value : deps.nextCard.value));
 
   // 0 = dorso; 180 = cara. La saliente conserva la orientación con la que
@@ -79,7 +79,7 @@ export const createDeckAnimation = (deps) => {
   const incomingClipped = computed(() => isIncoming.value && incomingFromLeft.value);
 
   // Vista previa de la carta devuelta al arrastrar abajo (SPEC 26): baja
-  // desde el borde superior mientras el mazo desciende para recibirla.
+  // desde el borde superior mientras la baraja desciende para recibirla.
   const previewingReturn = computed(() =>
     deps.isDragging.value && downGesture.value && !!deps.lastPlacedCard.value);
   const stackTopY = computed(() =>
@@ -91,7 +91,7 @@ export const createDeckAnimation = (deps) => {
     return Math.min(0, deps.pointerY.value - deps.cardHeight.value - stackTopY.value - RETURN_GAP);
   });
 
-  // El mazo entero se desplaza con la esquina de volteo o el gesto abajo.
+  // La baraja entera se desplaza con la esquina de volteo o el gesto abajo.
   const stackTransform = computed(() => {
     if (isTurningDeck.value) return `rotateY(${turnAngle.value}deg)`;
     const gesture = deps.direction.value;

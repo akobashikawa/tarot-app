@@ -8,7 +8,7 @@ const { computed, watch } = Vue;
 
 // El `<img>` solo existe cuando su URL está en la caché y lleva `key` por
 // URL, así que un elemento nunca cambia de `src` en vida ni muestra el bitmap
-// de otra carta. El bloque de texto se pinta siempre: es la cara de los mazos
+// de otra carta. El bloque de texto se pinta siempre: es la cara de las barajas
 // sin arte, el respaldo de un archivo ausente y el marcador de carga.
 export const CardArt = {
   name: 'CardArt',
@@ -46,7 +46,7 @@ export const CardArt = {
         const thumb = art.readyUrl(props.thumbUrl);
         if (!thumb) return null;
         // En la franja la miniatura es el único arte, aunque sea la misma URL
-        // (mazos sin `thumbnail`); en la carta grande, si coincide con el arte
+        // (barajas sin `thumbnail`); en la carta grande, si coincide con el arte
         // final, la capa sobra: sería el mismo bitmap dos veces.
         if (props.thumbnailOnly) return thumb;
         return props.thumbUrl !== props.url ? thumb : null;
@@ -57,7 +57,7 @@ export const CardArt = {
   template: '#card-art-template',
 };
 
-// Dorso: una sola URL compartida por todas las cartas del mazo; siempre la
+// Dorso: una sola URL compartida por todas las cartas de la baraja; siempre la
 // primera de la cola.
 export const CardBackArt = {
   name: 'CardBackArt',

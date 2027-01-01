@@ -1,7 +1,7 @@
 {
   "id": "marseille",
   "name": "Tarot de Marsella",
-  "description": "Mazo clásico de 78 cartas de Tarot de Marsella. Los arcanos mayores son figurativos; los menores del 1 al 10 son numéricos, sin escena, y se leen combinando el número con el palo. Las figuras de la corte sí llevan personaje.",
+  "description": "Baraja clásica de 78 cartas de Tarot de Marsella. Los arcanos mayores son figurativos; los menores del 1 al 10 son numéricos, sin escena, y se leen combinando el número con el palo. Las figuras de la corte sí llevan personaje.",
   "imageFit": "contain",
   "backImage": "cardback.webp",
   "cards": [

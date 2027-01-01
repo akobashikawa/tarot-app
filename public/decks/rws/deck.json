@@ -1,7 +1,7 @@
 {
   "id": "rws",
   "name": "Rider-Waite-Smith",
-  "description": "El mazo clásico de 78 cartas de Rider-Waite-Smith.",
+  "description": "La baraja clásica de 78 cartas de Rider-Waite-Smith.",
   "backImage": "back-03.webp",
   "cards": [
     {
@@ -108,7 +108,7 @@
       "name": "XI: LA FUERZA",
       "description": "Mujer que cierra con suavidad las fauces de un león, bajo el símbolo del infinito. Es la fortaleza serena: valor, compasión y dominio de los instintos sin violencia.",
       "description-inverted": "Inseguridad, duda de sí, instintos desbordados o fuerza mal empleada.",
-      "description-extra": "Elemento: Fuego. Zodiaco: Leo (signo fijo de Fuego, regido por el Sol; el león). En algunos mazos esta carta es la VIII, intercambiada con la Justicia.",
+      "description-extra": "Elemento: Fuego. Zodiaco: Leo (signo fijo de Fuego, regido por el Sol; el león). En algunas barajas esta carta es la VIII, intercambiada con la Justicia.",
       "image": "major_11.webp",
       "thumbnail": "major_11.thumb.webp"
     },
