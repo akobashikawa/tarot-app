@@ -54,7 +54,7 @@ No se introducen datos ni estructuras nuevas. Único cambio funcional en el work
 - [x] `AGENTS.md` y `KNOWLEDGE.md` documentan que `npm ci` es necesario para probar en CI y corrigen la afirmación contraria de SPEC 53.
 - [x] `KNOWLEDGE.md` registra la SPEC 55 en el historial y `PLAN.md` tiene su sección.
 - [x] `npm test` pasa en local (231 pruebas).
-- [ ] Tras el merge a `main`: Settings → Pages → Source = «GitHub Actions», el workflow en verde y el sitio responde en `https://akobashikawa.github.io/tarot-app/` y `/app/`.
+- [x] Tras el merge a `main`: Settings → Pages → Source = «GitHub Actions», el workflow en verde y el sitio responde en `https://akobashikawa.github.io/tarot-app/` y `/app/`.
 
 ## Pruebas
 

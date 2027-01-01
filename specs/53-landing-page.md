@@ -1,6 +1,6 @@
 # SPEC 53 — Landing page de Virtual Tarot
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 41, SPEC 45, SPEC 48
 > **Fecha:** 2027-01-01
 > **Objetivo:** Publicar en GitHub Pages una landing estática en la raíz del sitio que presenta Virtual Tarot y enlaza a la app montada en `/app/`, con HTML y CSS puros, sin JavaScript ni build de la app.
@@ -130,7 +130,7 @@ La landing referencia las imágenes como `assets/cards/<archivo>` y los estilos 
 - [x] `public/index.html` y `public/guia.html` no usan rutas absolutas de raíz.
 - [x] `package.json` conserva `test`, `test:watch` y `serve`, y añade `site:build` y `site:serve`; `_site/` está en `.gitignore`.
 - [x] `.github/workflows/pages.yml` ejecuta `npm test` y `npm run site:build`, sube `_site/` y despliega en `push` a `main` y `workflow_dispatch`, con permisos `contents: read`, `pages: write`, `id-token: write` y concurrencia `pages`.
-- [ ] El sitio desplegado sirve la landing en `https://akobashikawa.github.io/tarot-app/` y la app en `https://akobashikawa.github.io/tarot-app/app/`, con `rws` y `celtic-cross` cargadas y `app/guia.html` operativa. *(Pendiente: requiere push a `main` y Pages en «GitHub Actions».)*
+- [x] El sitio desplegado sirve la landing en `https://akobashikawa.github.io/tarot-app/` y la app en `https://akobashikawa.github.io/tarot-app/app/`, con `rws` y `celtic-cross` cargadas y `app/guia.html` operativa.
 - [x] Ningún archivo de `public/` ni ninguna prueba existente cambia.
 - [x] `npm test` pasa con las pruebas nuevas.
 - [x] `AGENTS.md`, `KNOWLEDGE.md` y `PLAN.md` reflejan la landing, el script de composición y el despliegue.

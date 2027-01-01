@@ -1772,7 +1772,7 @@ descripciones de datos, sin cambiar identificadores, contratos ni comportamiento
 
 ## SPEC 53 — Landing page de Virtual Tarot
 
-> **Estado:** Implementado en rama · verificación local completada · despliegue pendiente
+> **Estado:** Implementado · verificación completada
 > **Rama:** `spec-53-landing-page`
 > **Spec:** [`specs/53-landing-page.md`](specs/53-landing-page.md)
 > **Última actualización:** 2027-01-01
@@ -1821,14 +1821,14 @@ JavaScript ni build de la app.
     bajo `/app/`); único 404, `/favicon.ico` (preexistente: la app no declara
     icono).
 
-### Verificación pendiente (requiere push y Pages)
+### Verificación del despliegue
 
-- [ ] Activar Settings → Pages → Source = «GitHub Actions».
-- [ ] Hacer push/merge a `main` y comprobar
+- [x] Settings → Pages → Source = «GitHub Actions».
+- [x] Push/merge a `main` y comprobación de
       `https://akobashikawa.github.io/tarot-app/`, `/app/` y
-      `/app/guia.html` en producción.
-- [ ] Tras verificar, marcar el criterio de despliegue de la spec y cambiar su
-      estado a Implementado.
+      `/app/guia.html` en producción (200 en landing, estilos, imágenes, app y
+      recursos `rws`/`celtic-cross`).
+- [x] Criterio de despliegue marcado y spec en Implementado.
 
 ## SPEC 54 — Repositorio y licencia MIT en la ayuda
 
@@ -1873,7 +1873,7 @@ la landing, la guía y el README.
 
 ## SPEC 55 — Dependencias de pruebas en el workflow de Pages
 
-> **Estado:** Implementado en rama · pendiente de merge y activación de Pages
+> **Estado:** Implementado · verificación completada
 > **Rama:** `spec-55-pages-ci`
 > **Spec:** [`specs/55-pages-ci.md`](specs/55-pages-ci.md)
 > **Última actualización:** 2027-01-01
@@ -1905,9 +1905,10 @@ las pruebas que importan Vue pasen en CI y el sitio pueda publicarse.
   verde; sin `npm ci` fallan 8 archivos por `Cannot find package 'vue'`.
 - `npm test` en local: 231 pruebas en verde.
 
-### Pendiente (dueño del repo)
+### Verificación del despliegue
 
-- [ ] Merge de `spec-55-pages-ci` a `main`.
-- [ ] Settings → Pages → Source = «GitHub Actions».
-- [ ] Workflow en verde y comprobar `https://akobashikawa.github.io/tarot-app/`
-      y `/app/`; después marcar el criterio pendiente de SPEC 55 y de SPEC 53.
+- [x] Merge de `spec-55-pages-ci` a `main` (PR #51, `f6387ef`).
+- [x] Settings → Pages → Source = «GitHub Actions».
+- [x] Workflow en verde (run `53181873023`, reejecutado) y comprobación de
+      `https://akobashikawa.github.io/tarot-app/` y `/app/`; criterios
+      pendientes de SPEC 55 y SPEC 53 marcados.
