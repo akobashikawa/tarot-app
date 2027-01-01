@@ -1769,3 +1769,63 @@ descripciones de datos, sin cambiar identificadores, contratos ni comportamiento
 - JSON válido en `rws`, `marseille`, `french` y `celtic-cross`.
 - `grep` de `mazo`/`Mazo` en `public/`: sin coincidencias; los identificadores
   `deck`, las claves JSON, las rutas, los ids y `tarot:settings:v1` no cambian.
+
+## SPEC 53 — Landing page de Virtual Tarot
+
+> **Estado:** Implementado en rama · verificación local completada · despliegue pendiente
+> **Rama:** `spec-53-landing-page`
+> **Spec:** [`specs/53-landing-page.md`](specs/53-landing-page.md)
+> **Última actualización:** 2027-01-01
+
+### Objetivo
+
+Publicar en GitHub Pages una landing estática en la raíz del sitio que presenta
+Virtual Tarot y enlaza a la app montada en `/app/`, con HTML y CSS puros, sin
+JavaScript ni build de la app.
+
+### Cambios
+
+- [x] `landing/index.html`: página única en español con hero, muestra de cartas
+      reales de `rws`, rasgos, «Cómo se juega», pie con repo, créditos y
+      privacidad; metadatos SEO/OG/Twitter con la URL del proyecto.
+- [x] `landing/landing.css`: hoja propia responsive sin declarar `--z-*`,
+      `--tone-*` ni `--surface-*`; animaciones solo con
+      `prefers-reduced-motion: no-preference`; foco visible.
+- [x] `landing/favicon.svg`, `landing/robots.txt`, `landing/sitemap.xml` y
+      `landing/assets/og.png` (1200×630, 128.966 B, generada offline con PIL).
+- [x] `scripts/build-site.mjs`: `composeSite({ root, outDir })` y
+      `CARD_IMAGES`; `_site/` con la landing en la raíz, `public/` en `app/`,
+      `tokens.css` y `assets/cards/`.
+- [x] `package.json` (`site:build`, `site:serve`) y `.gitignore` (`_site/`).
+- [x] `.github/workflows/pages.yml`: `npm test`, `npm run site:build`,
+      artefacto y despliegue en Pages en `push` a `main` o `workflow_dispatch`.
+- [x] `tests/build-site.test.js` y `tests/landing.test.js`.
+- [x] Documentación: `AGENTS.md`, `KNOWLEDGE.md` y este `PLAN.md`; `public/`
+      sin cambios.
+
+### Verificación automática
+
+- `npm test`: 226 pruebas en verde (18 nuevas).
+- `npm run site:build`: `_site/` con la landing en la raíz y `app/` idéntica a
+  `public/`; todas las rutas HTTP de la landing y de `/app/` responden 200.
+- Verificación de navegador (Chromium por CDP sobre `http://localhost:8123/`):
+  - 1280×900, 768×900 y 320×720 (viewport emulado): sin scroll horizontal
+    (320: `scrollWidth` 320, `clientWidth` 320), un solo `<h1>`, sin
+    `<script>`, las cuatro imágenes cargadas, 8 peticiones locales 200, sin
+    peticiones externas ni errores de consola.
+  - `prefers-reduced-motion: reduce`: `transition-duration: 0s`,
+    `animation-name: none`, `scroll-behavior: auto`; con `no-preference`:
+    transición de 0.25 s y scroll suave.
+  - `/app/` arranca con `rws` y `celtic-cross` (200 en
+    `app/decks/rws/deck.json`, `app/spreads/celtic-cross.json` y arte relativo
+    bajo `/app/`); único 404, `/favicon.ico` (preexistente: la app no declara
+    icono).
+
+### Verificación pendiente (requiere push y Pages)
+
+- [ ] Activar Settings → Pages → Source = «GitHub Actions».
+- [ ] Hacer push/merge a `main` y comprobar
+      `https://akobashikawa.github.io/tarot-app/`, `/app/` y
+      `/app/guia.html` en producción.
+- [ ] Tras verificar, marcar el criterio de despliegue de la spec y cambiar su
+      estado a Implementado.
