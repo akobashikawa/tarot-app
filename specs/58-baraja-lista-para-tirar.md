@@ -13,7 +13,7 @@ La revisión del tutorial (SPEC 56) mostró que una persona nueva asume que la b
 
 **Dentro:**
 
-- La baraja en juego se baraja al empezar. En `resetReading`, tras `buildDeck`, se permutan las posiciones (Fisher–Yates) y se resuelve la orientación de las cartas ocultas según «Barajar puede invertir» (SPEC 29). Todos los caminos —arranque, `?deck=`/`?spread=`, cambios desde el administrador, restaurar valores y «⟲ Reiniciar»— ya terminan en `resetReading`. La construcción previa al arranque (isla `onboarding` de una carta) no cambia: barajar una sola carta es inocuo y el arranque la reemplaza.
+- La baraja en juego se baraja al empezar. `buildShuffledDeck` —construcción, permutación (Fisher–Yates) y orientación de las cartas ocultas según «Barajar puede invertir» (SPEC 29), en un solo punto— la usan `resetReading` (arranque de la tirada, `?spread=`, cambios desde el administrador, restaurar valores y «⟲ Reiniciar») y `activateDeck`, que en el arranque de la baraja reconstruye directamente sin pasar por `resetReading`. La construcción previa al arranque (isla `onboarding` de una carta) no cambia: barajar una sola carta es inocuo y el arranque la reemplaza.
 - Lógica pura extraída a `public/js/core/deck-order.js`:
   - `shuffleCards(cards, random)`: Fisher–Yates, el mismo algoritmo de la sesión de barajado.
   - `resolveHiddenOrientation(cards, { reversedCards, random })`: la regla de SPEC 29 —solo cartas ocultas; 50 % invertidas si la preferencia está activa—, para que arranque y pulsación larga compartan una única implementación y se mantenga el invariante de que la orientación solo se escribe al barajar.
@@ -38,7 +38,7 @@ Sin persistencia ni datos nuevos. Fuentes:
 ```text
 public/js/core/deck-order.js        # shuffleCards, resolveHiddenOrientation, orderCards (puro)
 public/js/ui/shuffle-session.js     # delega en core; API pública sin cambios
-public/js/app.js                    # barajado inicial en resetReading, orderFromHelp, hasGameStateToLose
+public/js/app.js                    # buildShuffledDeck (resetReading + activateDeck), orderFromHelp, hasGameStateToLose
 public/index.html                   # botón «⇅ Ordenar» en .help-actions
 tests/deck-order.test.js
 ```
@@ -47,7 +47,7 @@ tests/deck-order.test.js
 
 1. `core/deck-order.js` y `tests/deck-order.test.js`: permutación determinista con azar inyectado, `orderCards` restaura el orden original conservando referencias y orientación sin mutar la entrada, casos de 0 y 1 carta.
 2. Delegar la sesión de barajado en el core; `tests/shuffle-session.test.js` pasa sin cambios.
-3. Barajado inicial en `resetReading` y `hasGameStateToLose = !hasFreshReading`; ajustar el texto de la confirmación del reinicio.
+3. Barajado inicial en `buildShuffledDeck` (usado por `resetReading` y `activateDeck`) y `hasGameStateToLose = !hasFreshReading`; ajustar el texto de la confirmación del reinicio.
 4. Botón «⇅ Ordenar» en `.help-actions` con `orderFromHelp` y la higiene de cuadrícula de «Cortar».
 5. Documentación (README, AGENTS, guía) y matriz manual.
 
