@@ -22,6 +22,23 @@ Abre el editor de Motion Canvas en `http://localhost:9000/`. En «Video
 Settings», selecciona el exportador «Video (FFmpeg)» y pulsa «RENDER». Los
 renders se guardan bajo `tutorial/output/`, que está excluido de Git.
 
-La escena actual es un ejemplo mínimo para comprobar que la instalación y la
-configuración del editor funcionan. Se reemplazará por el tutorial en los
-siguientes pasos de SPEC 56.
+## Capturar la app
+
+Instala el navegador de captura una vez:
+
+```sh
+npm --prefix tutorial exec -- playwright install chromium
+```
+
+Después captura las escenas locales:
+
+```sh
+npm --prefix tutorial run capture
+```
+
+El script sirve `public/` solo en loopback, bloquea solicitudes externas y
+guarda los vídeos WebM bajo `tutorial/output/captures/`. Si ya tienes Chromium
+instalado en otra ruta, puedes indicar `CHROMIUM_PATH=/ruta/a/chromium`.
+
+La escena Motion Canvas sigue siendo un ejemplo mínimo; los clips capturados
+serán la base visual del tutorial en el siguiente paso de SPEC 56.
