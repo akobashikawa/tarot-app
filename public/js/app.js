@@ -19,9 +19,11 @@ import { formatReadingMarkdown } from './core/reading.js';
 import { createTimers } from './core/timers.js';
 import { createTapDetector } from './core/tap-detector.js';
 import { cutDeckAt, resolveGridTap } from './core/deck-grid.js';
+import { shouldShowIdleHint } from './core/idle-hint.js';
 import { createDeckAnimation } from './ui/deck-animation.js';
 import { createShuffleSession } from './ui/shuffle-session.js';
 import { createOverlaysSession } from './ui/overlays-session.js';
+import { createIdleHintSession } from './ui/idle-hint-session.js';
 import { createDeckGridSession } from './ui/deck-grid-session.js';
 import { createSpreadView } from './ui/spread-view.js';
 import { COMMAND_CATALOG, createCommandTables } from './core/command-catalog.js';
@@ -401,6 +403,17 @@ const app = createApp({
       revealOnPlacement: revealSpreadOnPlacement,
     } = overlaysSession;
 
+    // Sesión de la pista de inactividad (SPEC 57): la cuenta atrás de 6 s,
+    // el estado `inviting` y la marca de gesto aprendido. La regla de
+    // cuándo verse es pura (core/idle-hint.js) y la evalúa `showIdleHint`.
+    const {
+      isInviting: isIdleInviting,
+      hintLearned: isIdleHintLearned,
+      notifyActivity: notifyIdleActivity,
+      markLearned: markIdleHintLearned,
+      reset: resetIdleHint,
+    } = createIdleHintSession({ timers });
+
     // Tirada activa (SPEC 08/15/20): el arranque la reemplaza por la
     // persistida o por el respaldo; antes de arrancar se parte de la
     // tirada por defecto del producto.
@@ -689,6 +702,15 @@ const app = createApp({
     // Arriba coloca; abajo devuelve la última. Es reactivo para que la
     // vista previa del gesto abajo siga colocaciones y devoluciones.
     const placementHistory = reactive([]);
+
+    // Lectura sin empezar (SPEC 57): sin cartas colocadas, sin cartas boca
+    // arriba y sin historial de colocaciones. No mira el orden ni las
+    // invertidas: barajar u ordenar no es empezar una lectura (SPEC 58
+    // reutiliza este predicado para la confirmación del reinicio).
+    const hasFreshReading = computed(() =>
+      !hasPlacedCards.value &&
+      placementHistory.length === 0 &&
+      !deck.value.some((card) => card.faceUp));
     const returnLastPlaced = () => {
       while (placementHistory.length) {
         const position = placementHistory.pop();
@@ -830,6 +852,9 @@ const app = createApp({
     // la tirada y foco del título de la ayuda). `flush: 'post'` garantiza que
     // el DOM de la pantalla nueva ya existe cuando se limpia el foco.
     watch(activeScreen, (screen) => {
+      // La pista de inactividad no cruza de pantalla (SPEC 57): cualquier
+      // cambio cuenta como actividad, la apaga y rearma la cuenta.
+      notifyIdleActivity();
       // Un toque que cruza de pantalla no forma doble toque.
       clearPendingTap();
       clearPendingDeckTap();
@@ -1039,7 +1064,7 @@ const app = createApp({
       gridTapPointer = null;
       deckRotationTracker.reset(); spreadRotationTracker.reset();
       clearOrientationPreview(); orientationPulse.value = null;
-      resetShuffle(); resetAnimation(); resetDeckGrid();
+      resetShuffle(); resetAnimation(); resetDeckGrid(); resetIdleHint();
       queuedIntent = null;
       deckTapPointer = null; resetView();
       selectedPosition.value = null;
@@ -1650,6 +1675,9 @@ const app = createApp({
     };
 
     const onDeckPointerDown = (event) => {
+      // Cualquier toque en la app cuenta como actividad (SPEC 57): apaga
+      // la pista de inactividad y rearma su cuenta, en cualquier pantalla.
+      notifyIdleActivity();
       // Solo con la pantalla de la baraja activa y el botón principal
       if (activeScreen.value !== 'deck' || event.button !== 0) return;
       // Rotación de dos dedos (SPEC 40): el tracker ve todos los punteros.
@@ -2064,6 +2092,18 @@ const app = createApp({
     const isDeckBusy = computed(() =>
       isExiting.value || isIncoming.value || isTurningDeck.value || isShuffling.value);
 
+    // Pista de inactividad (SPEC 57): la regla pura decide con las
+    // condiciones reactivas de la app; la plantilla la lee para el puntero,
+    // el fantasma y la esquina de la ayuda.
+    const showIdleHint = computed(() => shouldShowIdleHint({
+      isInviting: isIdleInviting.value,
+      activeScreen: activeScreen.value,
+      isDeckBusy: isDeckBusy.value,
+      isDragging: isDragging.value || dragSource.value !== null,
+      hasFreshReading: hasFreshReading.value,
+      hintLearned: isIdleHintLearned.value,
+    }));
+
     // Punto unico de entrada: si el comando esta guardado y la baraja esta
     // ocupado, se descarta o se encola (el ultimo gana); los desconocidos
     // se ignoran. `flash` permite desactivar el reflejo de zona cuando el
@@ -2201,7 +2241,12 @@ const app = createApp({
     // los modificadores y los campos editables. Esc es global y no escribe:
     // funciona tambien con el foco en un campo del administrador.
     const onKeyDown = (event) => {
-      if (event.defaultPrevented || event.repeat || event.isComposing) return;
+      if (event.defaultPrevented || event.isComposing) return;
+      // Cualquier tecla cuenta como actividad (SPEC 57): apaga la pista de
+      // inactividad y rearma su cuenta. Las repeticiones también: una tecla
+      // mantenida (como la B del barajado) sigue siendo actividad.
+      notifyIdleActivity();
+      if (event.repeat) return;
       const target = event.target;
       const isField = target && (target.isContentEditable ||
           ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
@@ -2427,6 +2472,10 @@ const app = createApp({
               pointerY.value = 0;
               return;
             }
+            // El origen aún importa para la pista de inactividad (SPEC 57):
+            // completar una esquina arrastrando el puntero enseña el gesto
+            // que la pista quería enseñar.
+            const wasPointerDrag = dragSource.value === 'pointer';
             // El origen del gesto ya no importa: la carta y el puntero
             // vuelven a su estado de reposo al final
             dragSource.value = null;
@@ -2458,6 +2507,9 @@ const app = createApp({
             if (gesture && gesture.strength >= 1) {
               const commandId = gestureCommand(gesture);
               if (commandId) dispatch(commandId, undefined, { flash: false });
+              // La esquina completada con el puntero marca el gesto como
+              // aprendido: la pista no vuelve en la sesión (SPEC 57).
+              if (wasPointerDrag && gesture.kind === 'corner') markIdleHintLearned();
             }
             // En cualquier caso, el puntero vuelve a su posición de
             // reposo, el origen de coordenadas (0, 0).
@@ -2505,6 +2557,7 @@ const app = createApp({
       previewFaceStyle,
       isShuffling,
       isShuffleLeaving,
+      showIdleHint,
       spread,
       isCrossedPosition,
       isStripCompact,

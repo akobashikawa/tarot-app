@@ -127,7 +127,7 @@
     <div
       ref="pointerRef"
       class="pointer"
-      :class="{ 'dragging': dragSource === 'pointer', 'shuffle-active': shufflePhase !== 'idle' || isShuffleLeaving }"
+      :class="{ 'dragging': dragSource === 'pointer', 'shuffle-active': shufflePhase !== 'idle' || isShuffleLeaving, 'inviting': showIdleHint }"
       :style="{ transform: `translate(-50%, -50%) translate(${pointerOffsetX}px, ${pointerOffsetY}px)` }">
       <!-- VFX del barajado (SPEC 39): dos anillos de marcas que crecen,
            se separan y giran en los pasos siguientes. Hijo del puntero para
@@ -196,7 +196,9 @@
            iluminación: la acción de cada zona vive en ZONE_COMMANDS
            (SPEC 34). -->
       <div class="corner-zone top-left" :class="zoneClass('corner', 'top-left')"></div>
-      <div class="corner-zone top-right" :class="zoneClass('corner', 'top-right')"></div>
+      <div
+        class="corner-zone top-right"
+        :class="[zoneClass('corner', 'top-right'), showIdleHint ? 'hint-lit tone-help' : null]"></div>
       <div class="corner-zone bottom-left" :class="zoneClass('corner', 'bottom-left')"></div>
       <div class="corner-zone bottom-right" :class="zoneClass('corner', 'bottom-right')"></div>
 
@@ -207,6 +209,12 @@
       <div class="semicircle right" :class="zoneClass('side', 'right')"></div>
       <div class="semicircle top" :class="zoneClass('side', 'top')"></div>
       <div class="semicircle bottom" :class="zoneClass('side', 'bottom')"></div>
+
+      <!-- Pista de inactividad (SPEC 57): copia tenue del puntero que
+           viaja del centro a la esquina de la ayuda y la enciende al
+           llegar, para enseñar el gesto sin texto. Solo visual: la capa
+           entera es aria-hidden y no captura punteros. -->
+      <div class="gesture-ghost" v-if="showIdleHint"></div>
     </div>
 
     <!-- Barra fija inferior de debug: coordenadas del gesto, carta en la
