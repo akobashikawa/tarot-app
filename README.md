@@ -9,7 +9,7 @@ Baraja de tarot virtual.
 - La ventana secundaria es ocupada por la pantalla de la tirada activa.
 
 ## Guía
-- La primera vez, se muestra el puntero iluminado, emitiendo ondas sutiles y un globo informativo con la opción de hacer el onboarding
+- Cuando la baraja está intacta y la persona pasa unos segundos sin tocar nada, el puntero se ilumina, respira, y una copia tenue suya viaja en diagonal hacia la esquina de la ayuda encendiéndola al llegar, para enseñar el gesto sin texto; cualquier tecla, toque o arrastre la apaga. El globo informativo de la primera ejecución queda pendiente.
 
 ## Puntero
 - El puntero es un icono que flota discretamente en una posición determinada y es el que se arrastra para hacer los gestos, volviendo a su posición al ser soltado.
@@ -23,10 +23,9 @@ Baraja de tarot virtual.
 	- En los gestos que sacan la cima (izquierda y arriba), las cartas se deslizan siguiendo el movimiento del puntero, iluminando el borde del lado hacia el que se dirigen, entonces se pueden soltarlo para completar el gesto. En el gesto derecha la cima no se mueve: la carta del fondo asoma desde detrás del canto izquierdo siguiendo al puntero y, al soltar, termina de posarse sobre la cima. En el gesto abajo, la última carta enviada a la tirada baja desde el borde superior de la pantalla siguiendo al puntero y la pila desciende para recibirla.
 	- Si el puntero cambia de dirección hacia una esquina, la iluminación del borde se apaga, la carta vuelve a su posición neutral y se muestra el icono hacia el que dirige, entonces puede soltarlo para completar el gesto.
 	- Si el puntero cambia de dirección hacia un borde, la carta se desliza para volver a acompañar al puntero (en los gestos derecha y abajo, la carta entrante se retrae hacia su canto), y la iluminación del borde se enciende, entonces puede soltarlo para completar el gesto.
-- Cuando pasa mucho tiempo sin moverse, el aspecto del puntero empieza a cambiar
-	- Primero empieza a iluminarse
-	- Luego empieza a emitir ondas sutiles
-	- Luego muestra la guía
+- Cuando pasa tiempo sin acción y la lectura no ha empezado, el puntero empieza a respirar y una copia tenue suya viaja en diagonal hacia la esquina de la ayuda, que se enciende en verde al llegar; la frase se repite mientras dure la inactividad
+	- No aparece si hay cartas colocadas o boca arriba, durante el barajado o las animaciones de la baraja, ni tras completar una esquina arrastrando el puntero en la misma sesión
+	- Con movimiento reducido, el puntero queda con un resplandor fijo y la esquina de la ayuda encendida, sin viaje
 
 ## Pantalla de la baraja
 - Se ve el diseño del dorso de la carta que está encima de la baraja activa.

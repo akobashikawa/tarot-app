@@ -250,6 +250,39 @@
   z-index: var(--z-feedback);
 }
 
+/* Pista de inactividad (SPEC 57): tras 6 s sin acción ante una baraja
+   intacta, el puntero respira con un resplandor suave que lo señala sin
+   texto. El resplandor usa el tono de la ayuda: el destino que la pista
+   enseña. El fantasma y la esquina encendida viven en feedback.css y
+   comparten la misma frase temporal de 8 s. */
+.pointer.inviting {
+  animation: pointer-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes pointer-breathe {
+  0%, 100% {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.45);
+    box-shadow: 0 0 0px var(--tone-help-glow);
+  }
+  50% {
+    background: rgba(255, 255, 255, 0.24);
+    border-color: rgba(255, 255, 255, 0.8);
+    box-shadow: 0 0 34px var(--tone-help-glow);
+  }
+}
+
+/* Movimiento reducido (SPEC 39/40/57): se conserva el estado informativo
+   (el puntero resplandece) y se retira la animación. */
+@media (prefers-reduced-motion: reduce) {
+  .pointer.inviting {
+    animation: none;
+    background: rgba(255, 255, 255, 0.24);
+    border-color: rgba(255, 255, 255, 0.8);
+    box-shadow: 0 0 24px var(--tone-help-glow);
+  }
+}
+
 /* Barra fija inferior de debug: estado interno en tiempo real */
 .debug-bar {
   position: fixed;
