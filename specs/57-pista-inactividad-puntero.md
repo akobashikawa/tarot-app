@@ -1,6 +1,6 @@
 # SPEC 57 — Pista de inactividad del puntero
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, 24, 25, 35, 39, 42, 47
 > **Fecha:** 2027-01-02
 > **Objetivo:** Enseñar sin texto el gesto del puntero —pulsarlo y arrastrarlo a una esquina— mediante una pista visual que aparece cuando la persona está inactiva ante una baraja intacta.
@@ -60,12 +60,12 @@ tests/idle-hint.test.js
 
 ## Criterios de aceptación
 
-- [ ] Tras 6 s sin acción ante una baraja intacta, el puntero respira; unos 3 s después el fantasma viaja a la esquina superior derecha y la enciende en verde; la frase se repite mientras dure la inactividad.
-- [ ] Cualquier tecla, toque o arrastre apaga la pista al instante y reinicia la cuenta.
-- [ ] No aparece con cartas colocadas o boca arriba, en otras pantallas, durante barajado o animaciones bloqueantes, ni tras completar una esquina con el puntero en la sesión.
-- [ ] Con `prefers-reduced-motion`, resplandor fijo y esquina encendida, sin viaje.
-- [ ] La capa de feedback sigue `aria-hidden` y `pointer-events: none`; no hay tokens `--z-*` ni `--tone-*` nuevos.
-- [ ] El tap del puntero (SPEC 25), los comandos y la persistencia no cambian; `npm test` pasa.
+- [x] Tras 6 s sin acción ante una baraja intacta, el puntero respira; unos 3 s después el fantasma viaja a la esquina superior derecha y la enciende en verde; la frase se repite mientras dure la inactividad.
+- [x] Cualquier tecla, toque o arrastre apaga la pista al instante y reinicia la cuenta.
+- [x] No aparece con cartas colocadas o boca arriba, en otras pantallas, durante barajado o animaciones bloqueantes, ni tras completar una esquina con el puntero en la sesión.
+- [x] Con `prefers-reduced-motion`, resplandor fijo y esquina encendida, sin viaje.
+- [x] La capa de feedback sigue `aria-hidden` y `pointer-events: none`; no hay tokens `--z-*` ni `--tone-*` nuevos.
+- [x] El tap del puntero (SPEC 25), los comandos y la persistencia no cambian; `npm test` pasa.
 
 ## Pruebas
 
