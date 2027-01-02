@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Virtual Tarot — Baraja de tarot virtual</title>
-  <meta name="description" content="Virtual Tarot es una baraja de tarot virtual que se maneja con gestos: baraja, coloca cartas en tiradas y consulta su significado. Se abre en el navegador, sin cuentas ni instalación.">
+  <meta name="description" content="Virtual Tarot es una baraja de tarot virtual con gestos: baraja, coloca cartas en tiradas como la Cruz Celta, cambia de baraja y copia la lectura para una IA. En el navegador, sin cuentas ni instalación.">
   <link rel="canonical" href="https://akobashikawa.github.io/tarot-app/">
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Virtual Tarot">
   <meta property="og:locale" content="es_ES">
   <meta property="og:title" content="Virtual Tarot — Baraja de tarot virtual">
-  <meta property="og:description" content="Baraja de tarot virtual con gestos, tiradas y descripciones. Se abre en el navegador, sin cuentas ni instalación.">
+  <meta property="og:description" content="Baraja de tarot virtual con gestos, varias barajas y tiradas, y lectura exportable para una IA. Se abre en el navegador, sin cuentas ni instalación.">
   <meta property="og:url" content="https://akobashikawa.github.io/tarot-app/">
   <meta property="og:image" content="https://akobashikawa.github.io/tarot-app/assets/og.png">
   <meta property="og:image:width" content="1200">
@@ -20,7 +20,7 @@
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Virtual Tarot — Baraja de tarot virtual">
-  <meta name="twitter:description" content="Baraja de tarot virtual con gestos, tiradas y descripciones. Se abre en el navegador, sin cuentas ni instalación.">
+  <meta name="twitter:description" content="Baraja de tarot virtual con gestos, varias barajas y tiradas, y lectura exportable para una IA. Se abre en el navegador, sin cuentas ni instalación.">
   <meta name="twitter:image" content="https://akobashikawa.github.io/tarot-app/assets/og.png">
 
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -44,7 +44,7 @@
       <div class="hero-copy">
         <p class="eyebrow">Tarot virtual en el navegador</p>
         <h1 id="hero-title">Virtual Tarot</h1>
-        <p class="lead">Una baraja de tarot que se maneja con las manos: desliza, baraja, coloca y voltea cartas. Sin cuentas ni instalación.</p>
+        <p class="lead">Una baraja de tarot que se maneja con las manos: desliza, baraja, coloca y voltea cartas. Tres barajas, tiradas como la Cruz Celta y la lectura lista para pegar en una IA. Sin cuentas ni instalación.</p>
         <div class="actions">
           <a class="button button-primary" href="app/">Abrir la baraja</a>
           <a class="button button-secondary" href="app/guia.html">Ver la guía</a>
@@ -52,39 +52,75 @@
       </div>
 
       <div class="showcase">
-        <h2 class="showcase-title" id="showcase-title">Muestra de la baraja Rider-Waite-Smith</h2>
-        <ul class="fan" aria-labelledby="showcase-title">
-          <li class="fan-item">
-            <figure>
-              <img src="assets/cards/back-03.webp" alt="Dorso de la baraja Rider-Waite-Smith" width="640" height="1097" loading="lazy" decoding="async">
-              <figcaption>DORSO</figcaption>
-            </figure>
-          </li>
-          <li class="fan-item">
-            <figure>
-              <img src="assets/cards/major_17.thumb.webp" alt="XVII: LA ESTRELLA" width="160" height="275" decoding="async">
-              <figcaption>XVII: LA ESTRELLA</figcaption>
-            </figure>
-          </li>
-          <li class="fan-item">
-            <figure>
-              <img src="assets/cards/major_18.thumb.webp" alt="XVIII: LA LUNA" width="160" height="275" decoding="async">
-              <figcaption>XVIII: LA LUNA</figcaption>
-            </figure>
-          </li>
-          <li class="fan-item">
-            <figure>
-              <img src="assets/cards/major_19.thumb.webp" alt="XIX: EL SOL" width="160" height="275" decoding="async">
-              <figcaption>XIX: EL SOL</figcaption>
-            </figure>
-          </li>
-        </ul>
+        <h2 class="showcase-title" id="showcase-title">Muestra de la baraja</h2>
+        <input class="deck-radio" type="radio" name="showcase-deck" id="showcase-rws" checked>
+        <input class="deck-radio" type="radio" name="showcase-deck" id="showcase-marseille">
+        <div class="deck-switch" role="group" aria-label="Elegir baraja para la muestra">
+          <label for="showcase-rws">Rider-Waite-Smith</label>
+          <label for="showcase-marseille">Marsella</label>
+        </div>
+        <div class="showcase-panel" data-deck="rws">
+          <ul class="fan" aria-label="Muestra de la baraja Rider-Waite-Smith">
+            <li class="fan-item">
+              <figure>
+                <img src="assets/cards/back-03.webp" alt="Dorso de la baraja Rider-Waite-Smith" width="640" height="1097" loading="lazy" decoding="async">
+                <figcaption>DORSO</figcaption>
+              </figure>
+            </li>
+            <li class="fan-item">
+              <figure>
+                <img src="assets/cards/major_17.thumb.webp" alt="XVII: LA ESTRELLA" width="160" height="275" decoding="async">
+                <figcaption>XVII: LA ESTRELLA</figcaption>
+              </figure>
+            </li>
+            <li class="fan-item">
+              <figure>
+                <img src="assets/cards/major_18.thumb.webp" alt="XVIII: LA LUNA" width="160" height="275" decoding="async">
+                <figcaption>XVIII: LA LUNA</figcaption>
+              </figure>
+            </li>
+            <li class="fan-item">
+              <figure>
+                <img src="assets/cards/major_19.thumb.webp" alt="XIX: EL SOL" width="160" height="275" decoding="async">
+                <figcaption>XIX: EL SOL</figcaption>
+              </figure>
+            </li>
+          </ul>
+        </div>
+        <div class="showcase-panel" data-deck="marseille">
+          <ul class="fan" aria-label="Muestra de la baraja de Marsella">
+            <li class="fan-item">
+              <figure>
+                <img src="assets/cards/cardback.webp" alt="Dorso de la baraja de Marsella" width="293" height="567" loading="lazy" decoding="async">
+                <figcaption>DORSO</figcaption>
+              </figure>
+            </li>
+            <li class="fan-item">
+              <figure>
+                <img src="assets/cards/a17.thumb.webp" alt="XVII: LA ESTRELLA" width="140" height="271" decoding="async">
+                <figcaption>XVII: LA ESTRELLA</figcaption>
+              </figure>
+            </li>
+            <li class="fan-item">
+              <figure>
+                <img src="assets/cards/a18.thumb.webp" alt="XVIII: LA LUNA" width="140" height="271" decoding="async">
+                <figcaption>XVIII: LA LUNA</figcaption>
+              </figure>
+            </li>
+            <li class="fan-item">
+              <figure>
+                <img src="assets/cards/a19.thumb.webp" alt="XIX: EL SOL" width="140" height="271" decoding="async">
+                <figcaption>XIX: EL SOL</figcaption>
+              </figure>
+            </li>
+          </ul>
+        </div>
       </div>
     </section>
 
     <section class="section" id="como-funciona" aria-labelledby="features-title">
       <h2 id="features-title">Todo lo que hace la baraja</h2>
-      <p class="section-lead">Gestos de puntero, teclado y descripciones por variante, en una sola página que funciona sin instalar nada.</p>
+      <p class="section-lead">Gestos de puntero, teclado, varias barajas y tiradas, y descripciones listas para leer o llevar a una IA, en una sola página que funciona sin instalar nada.</p>
       <ul class="features">
         <li class="feature">
           <h3>Gestos con el puntero</h3>
@@ -92,17 +128,47 @@
         </li>
         <li class="feature">
           <h3>Barajas y tiradas</h3>
-          <p>Rider-Waite-Smith, Tarot de Marsella y baraja francesa. Cruz celta y tiradas de tres cartas, con descripciones por variante.</p>
+          <p>Rider-Waite-Smith, Tarot de Marsella y baraja francesa. Cruz Celta y cuatro tiradas de tres cartas, con descripciones por variante.</p>
         </li>
         <li class="feature">
           <h3>Teclado completo</h3>
           <p>Cada gesto tiene su atajo. La ayuda en pantalla y la guía pública explican las teclas y los gestos.</p>
         </li>
         <li class="feature">
+          <h3>Lectura lista para una IA</h3>
+          <p>«Copiar lectura» genera un Markdown con las cartas colocadas, su orientación y sus descripciones. Pégalo en tu IA favorita para profundizar en la interpretación.</p>
+        </li>
+        <li class="feature">
+          <h3>Cuadrícula y carta ampliada</h3>
+          <p>Revisa la baraja entera en cuadrícula, amplía una carta con su descripción, voltea o corta la baraja en la carta seleccionada.</p>
+        </li>
+        <li class="feature">
           <h3>Sin cuentas ni instalación</h3>
           <p>Se abre en el navegador y tus preferencias se guardan solo en él. No hay cuentas, cookies ni rastreadores.</p>
         </li>
       </ul>
+      <div class="figures">
+        <figure class="figure-card">
+          <div class="gesture-map" role="img" aria-label="Mapa de gestos: la rejilla QWERTY alrededor de la carta, con Q, W y E arriba; A, S y D en el centro; y Z, X y C abajo.">
+            <div class="gesture-map-card">
+              <span class="gesture-map-corner tl tone-spreads"><kbd>Q</kbd></span>
+              <span class="gesture-map-side top tone-spreads"><kbd>W</kbd></span>
+              <span class="gesture-map-corner tr tone-help"><kbd>E</kbd></span>
+              <span class="gesture-map-side left tone-deck"><kbd>A</kbd></span>
+              <span class="gesture-map-pointer"><kbd>S</kbd></span>
+              <span class="gesture-map-side right tone-deck"><kbd>D</kbd></span>
+              <span class="gesture-map-corner bl tone-deck"><kbd>Z</kbd></span>
+              <span class="gesture-map-side bottom tone-spreads"><kbd>X</kbd></span>
+              <span class="gesture-map-corner br tone-deck"><kbd>C</kbd></span>
+            </div>
+          </div>
+          <figcaption><strong>Mapa de gestos.</strong> La rejilla QWERTY sobre la carta: cada gesto del puntero tiene su tecla en la misma posición.</figcaption>
+        </figure>
+        <figure class="figure-card">
+          <img src="assets/shuffle.png" alt="Dos anillos dorados de marcas de cartas girando en sentidos opuestos sobre el dorso de la baraja" width="520" height="520" loading="lazy" decoding="async">
+          <figcaption><strong>Barajado.</strong> Mantén pulsado el puntero: los dos anillos crecen, se separan y giran en sentidos opuestos mientras la baraja se mezcla.</figcaption>
+        </figure>
+      </div>
     </section>
 
     <section class="section" id="como-se-juega" aria-labelledby="play-title">
