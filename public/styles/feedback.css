@@ -59,6 +59,58 @@
   opacity: 1;
 }
 
+/* Pista de inactividad (SPEC 57): un fantasma del puntero viaja en
+   diagonal (~45°) hacia la esquina de la ayuda y la enciende al llegar,
+   enseñando el gesto sin texto. La diagonal no es un detalle estético:
+   la esquina se completa con arrastres diagonales (razón menor/mayor
+   >= 0,5 sobre los umbrales de la carta, pendiente ~0,81–3,25 en
+   píxeles), y apuntar directo al centro del cuadrante dispararía el
+   gesto cardinal derecho. El fantasma para en la diagonal que funciona
+   (min(39vw, 39vh) desde el centro) y la esquina encendida marca el
+   destino. Fantasma y esquina comparten la frase de 8 s para no
+   desincronizarse: ~3 s de reposo (la respiración del puntero ya se
+   ve), ~1.4 s de viaje, la esquina encendida un instante y descanso.
+   El fantasma se centra con márgenes negativos para animar solo
+   top/left. */
+.gesture-ghost {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid var(--tone-help-glow);
+  opacity: 0;
+  pointer-events: none;
+  animation: hint-ghost 8s ease-in-out infinite;
+}
+
+/* La esquina de la ayuda se enciende cuando el fantasma llega y se
+   apaga con la frase. El tono lo pone la plantilla (tone-help), como
+   en el feedback real del gesto. */
+.corner-zone.hint-lit {
+  animation: hint-corner 8s ease-in-out infinite;
+}
+
+@keyframes hint-ghost {
+  0%, 37% { top: 50%; left: 50%; opacity: 0; }
+  41% { opacity: 0.9; }
+  55% {
+    top: calc(50% - min(39vw, 39vh));
+    left: calc(50% + min(39vw, 39vh));
+    opacity: 0.25;
+  }
+  60%, 100% { opacity: 0; }
+}
+
+@keyframes hint-corner {
+  0%, 55% { opacity: 0; }
+  62% { opacity: 1; }
+  72%, 100% { opacity: 0; }
+}
+
 /* VFX del barajado (SPEC 39): dos anillos de marcas alrededor del
    puntero, hijo suyo para acompañarlo en el arrastre. Sustituye al
    disco `.armed-circle` de SPEC 05. La geometría se define con
@@ -218,7 +270,10 @@
 
 /* Accesibilidad (SPEC 39/40): se mantienen el crecimiento y la separación,
    que son el feedback esencial del gesto; se desactivan el giro continuo,
-   el pulso del barajado y el de inversión. */
+   el pulso del barajado y el de inversión. La pista de inactividad
+   (SPEC 57) conserva su estado informativo: el puntero queda con el
+   resplandor fijo (deck.css) y la esquina de la ayuda encendida, sin el
+   viaje del fantasma. */
 @media (prefers-reduced-motion: reduce) {
   .shuffle-vfx.spinning .shuffle-ring {
     animation: none !important;
@@ -228,6 +283,16 @@
   .orientation-pulse {
     animation: none;
     opacity: 0;
+  }
+
+  .gesture-ghost {
+    animation: none;
+    opacity: 0;
+  }
+
+  .corner-zone.hint-lit {
+    animation: none;
+    opacity: 1;
   }
 }
 

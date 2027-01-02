@@ -19,12 +19,12 @@ La pista usa el propio vocabulario visual de la app (el puntero, las esquinas y 
 - `public/js/ui/idle-hint-session.js`: `createIdleHintSession({ timers })`, dueña del estado efímero (SPEC 47), con `isInviting`, `notifyActivity()` (apaga y rearma la cuenta), `markLearned()` y `reset()`; un único temporizador, con clave `idle-hint`, en la bolsa `createTimers`.
 - Tres momentos visuales, solo CSS y sin texto:
   1. **Respiración:** a los 6 s sin acción, `.pointer.inviting` respira con un resplandor suave (~2.4 s por ciclo).
-  2. **Fantasma:** unos 3 s después, un `.gesture-ghost` —copia tenue del puntero— viaja del centro a la esquina superior derecha (~1.4 s) dentro de una frase de ~8 s que se repite mientras dure la inactividad.
+  2. **Fantasma:** unos 3 s después, un `.gesture-ghost` —copia tenue del puntero— viaja en diagonal (~45°) hacia la esquina superior derecha (~1.4 s) dentro de una frase de ~8 s que se repite mientras dure la inactividad, y para en el punto de esa diagonal que completa el gesto.
   3. **Destino:** la esquina superior derecha se enciende en tono de ayuda (verde) al llegar el fantasma y se apaga con la frase. Fantasma y esquina comparten la misma frase temporal para no desincronizarse.
 - El fantasma y el encendido viven dentro de `.gesture-feedback-layer` (`--z-feedback`, ya existente): la capa sigue siendo `aria-hidden` y `pointer-events: none`. No se añaden tokens `--z-*` ni `--tone-*`: el verde es el `tone-help` existente.
 - `hasFreshReading` (computed en `app.js`): la lectura no ha empezado —sin cartas colocadas, sin cartas boca arriba y sin historial de colocaciones—. No mira el orden ni las invertidas. SPEC 58 lo reutiliza para la confirmación del reinicio.
 - Condiciones de la pista: pantalla `deck`, `!isDeckBusy`, sin arrastre en curso, `hasFreshReading` y sin esquina completada con el puntero en esta sesión. `markLearned()` se llama la primera vez que un arrastre del puntero completa una esquina; las teclas no la marcan.
-- `notifyActivity()` se llama desde los puntos de entrada existentes —`onKeyDown`, `onDeckPointerDown` y el inicio del arrastre— y `watch(activeScreen)` rearma la cuenta al volver a la baraja. `resetReading` limpia la sesión con su `reset()`. Cualquier entrada apaga la pista al instante.
+- `notifyActivity()` se llama desde los puntos de entrada existentes —`onKeyDown` y un listener de `pointerdown` en `window` (las capas fijas cubren toda la pantalla, pero el contenedor `#app` es solo una columna central)— y `watch(activeScreen)` rearma la cuenta al volver a la baraja. `resetReading` limpia la sesión con su `reset()`. Cualquier entrada apaga la pista al instante.
 - `prefers-reduced-motion`: resplandor fijo en el puntero y esquina superior derecha encendida en tono de ayuda, sin viaje del fantasma (mismo criterio que SPEC 39/40: se conserva el estado informativo y se retira el movimiento).
 - Actualizar `README.md` (secciones «Guía» y «Puntero»: la pista tal cual se implementa; el globo informativo queda aplazado) y `AGENTS.md`.
 
@@ -53,7 +53,7 @@ tests/idle-hint.test.js
 ## Plan de implementación
 
 1. `core/idle-hint.js` con la constante y la regla pura, y `tests/idle-hint.test.js` con reloj falso: la regla no muestra con pantalla ajena, baraja ocupada, arrastre, lectura empezada o pista aprendida, y muestra en caso contrario.
-2. `hasFreshReading` en `app.js` y `createIdleHintSession` conectada a `createTimers`; llamar a `notifyActivity()` desde `onKeyDown`, `onDeckPointerDown` y el inicio del arrastre; `watch(activeScreen)` rearma y `resetReading` llama a `reset()`.
+2. `hasFreshReading` en `app.js` y `createIdleHintSession` conectada a `createTimers`; llamar a `notifyActivity()` desde `onKeyDown` y desde un listener de `pointerdown` en `window`; `watch(activeScreen)` rearma y `resetReading` llama a `reset()`.
 3. Marcado y estilos: clase `inviting` en `.pointer`, `.gesture-ghost` y esquina encendida en tono de ayuda dentro de `.gesture-feedback-layer`; frases CSS sincronizadas; bloque `prefers-reduced-motion` en `feedback.css`.
 4. `markLearned()` en el punto único donde el arrastre del puntero completa una esquina, y `showIdleHint` como computed que combina la sesión y las condiciones.
 5. Documentación (README, AGENTS) y matriz manual.
@@ -81,7 +81,7 @@ tests/idle-hint.test.js
 ## Decisiones
 
 - **D1 — Sin texto ni globo.** La pista enseña con el vocabulario visual que la persona verá al hacer el gesto real; el globo con botón del README queda aplazado a otra spec.
-- **D2 — Un solo destino: ayuda.** Es el centro de navegación (SPEC 42): un gesto enseñado destapa el diagrama, las tablas, el glosario, el admin y el reinicio.
+- **D2 — Un solo destino: ayuda, por el camino que funciona.** Es el centro de navegación (SPEC 42): un gesto enseñado destapa el diagrama, las tablas, el glosario, el admin y el reinicio. El fantasma viaja en diagonal (~45°) porque la esquina se completa con arrastres diagonales (pendiente ~0,81–3,25 sobre los umbrales de la carta): apuntar recto al centro del cuadrante dispararía el gesto cardinal derecho.
 - **D3 — Efímera y sin memoria.** No se persiste nada: «primera vez» equivale a baraja intacta más inactividad, y volver a ver la pista es inofensivo.
 - **D4 — «Intacta» ignora orden e invertidas.** Barajar u ordenar no es empezar una lectura; `hasFreshReading` mira solo colocadas, boca arriba e historial, y SPEC 58 lo reutiliza para la confirmación del reinicio.
 - **D5 — Solo el gesto marca «aprendida».** Completar una esquina arrastrando el puntero apaga la pista por el resto de la sesión; el teclado no, porque la pista enseña el puntero.

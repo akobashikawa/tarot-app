@@ -1675,9 +1675,6 @@ const app = createApp({
     };
 
     const onDeckPointerDown = (event) => {
-      // Cualquier toque en la app cuenta como actividad (SPEC 57): apaga
-      // la pista de inactividad y rearma su cuenta, en cualquier pantalla.
-      notifyIdleActivity();
       // Solo con la pantalla de la baraja activa y el botón principal
       if (activeScreen.value !== 'deck' || event.button !== 0) return;
       // Rotación de dos dedos (SPEC 40): el tracker ve todos los punteros.
@@ -2362,6 +2359,11 @@ const app = createApp({
       window.addEventListener('resize', onResize);
       window.addEventListener('keydown', onKeyDown);
       window.addEventListener('keyup', onKeyUp);
+      // Pista de inactividad (SPEC 57): cualquier toque cuenta como
+      // actividad. Va en la ventana, no en #app: las capas fijas cubren
+      // toda la pantalla pero el contenedor #app es solo una columna
+      // central, y un toque en el fondo lateral quedaría fuera de él.
+      window.addEventListener('pointerdown', notifyIdleActivity);
 
       // Barajado (SPEC 39): si la ventana pierde el foco con el gesto
       // activo, se detiene el tick y se cierra el estado. El barajado ya
