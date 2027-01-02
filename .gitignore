@@ -1,3 +1,9 @@
 .playwright-mcp
 node_modules/
 _site/
+
+# Artefactos locales del proyecto del tutorial (SPEC 56): las fuentes y su
+# propio .gitignore viven en la rama del spec; el build de Vite y los
+# renders quedan en disco en cualquier rama y no se versionan.
+tutorial/dist/
+tutorial/output/
