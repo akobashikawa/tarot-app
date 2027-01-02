@@ -204,13 +204,77 @@ h1 {
 }
 
 .showcase-title {
-  margin: 0 0 1.5rem;
+  margin: 0 0 1rem;
   color: var(--ink-soft);
   font-size: 0.74rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-align: center;
   text-transform: uppercase;
+}
+
+/* Selector de baraja sin JavaScript: los radios ocultos alternan el panel
+   visible con selectores hermanos; las etiquetas hacen de botones. */
+
+.deck-radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.deck-switch {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 1.5rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card-bg);
+}
+
+.deck-switch label {
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.deck-switch label:hover {
+  color: var(--ink);
+}
+
+#showcase-rws:checked ~ .deck-switch label[for="showcase-rws"],
+#showcase-marseille:checked ~ .deck-switch label[for="showcase-marseille"] {
+  background: var(--gold);
+  color: var(--surface-base);
+}
+
+#showcase-rws:focus-visible ~ .deck-switch label[for="showcase-rws"],
+#showcase-marseille:focus-visible ~ .deck-switch label[for="showcase-marseille"] {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.showcase-panel {
+  display: none;
+}
+
+#showcase-rws:checked ~ .showcase-panel[data-deck="rws"],
+#showcase-marseille:checked ~ .showcase-panel[data-deck="marseille"] {
+  display: block;
 }
 
 .fan {
@@ -268,7 +332,7 @@ h2 {
 
 .features {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 1rem;
   margin: 0;
   padding: 0;
@@ -293,6 +357,138 @@ h2 {
   margin: 0;
   color: var(--ink-soft);
   font-size: 0.98rem;
+}
+
+/* Figuras de gestos y barajado (SPEC 53): el mapa QWERTY reproduce las
+   zonas de la ayuda con los mismos tokens de tono; el barajado es una
+   captura real de los dos anillos girando sobre el dorso. */
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.figure-card {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 1rem;
+  justify-items: center;
+  margin: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card-bg);
+}
+
+.figure-card img {
+  width: 100%;
+  max-width: 260px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+}
+
+.figure-card figcaption {
+  max-width: 40ch;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+
+.figure-card figcaption strong {
+  color: var(--ink);
+}
+
+.gesture-map {
+  width: 100%;
+  max-width: 210px;
+  pointer-events: none;
+}
+
+.gesture-map-card {
+  position: relative;
+  aspect-ratio: 8 / 13;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.3);
+}
+
+.gesture-map-corner,
+.gesture-map-side,
+.gesture-map-pointer {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gesture-map-corner {
+  width: 30%;
+  aspect-ratio: 1;
+  background: var(--tone-bg, var(--tone-deck-bg));
+  border: 1px solid var(--tone-glow, var(--tone-deck-glow));
+}
+
+.gesture-map-corner.tl { top: 6px; left: 6px; border-radius: 0 0 100% 0; }
+.gesture-map-corner.tr { top: 6px; right: 6px; border-radius: 0 0 0 100%; }
+.gesture-map-corner.bl { bottom: 6px; left: 6px; border-radius: 0 100% 0 0; }
+.gesture-map-corner.br { bottom: 6px; right: 6px; border-radius: 100% 0 0 0; }
+
+.gesture-map-side {
+  width: 24%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--tone-bg, var(--tone-deck-bg));
+  border: 1px solid var(--tone-glow, var(--tone-deck-glow));
+}
+
+.gesture-map-side.top { top: 0; left: 38%; clip-path: inset(50% 0 0 0); transform: translateY(-50%); }
+.gesture-map-side.bottom { bottom: 0; left: 38%; clip-path: inset(0 0 50% 0); transform: translateY(50%); }
+.gesture-map-side.left {
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%) translateX(-50%);
+  clip-path: inset(0 0 0 50%);
+}
+.gesture-map-side.right {
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%) translateX(50%);
+  clip-path: inset(0 50% 0 0);
+}
+
+.gesture-map-side kbd {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.gesture-map-side.top kbd { top: 75%; left: 50%; }
+.gesture-map-side.bottom kbd { top: 25%; left: 50%; }
+.gesture-map-side.left kbd { top: 50%; left: 75%; }
+.gesture-map-side.right kbd { top: 50%; left: 25%; }
+
+.gesture-map-pointer {
+  top: 50%;
+  left: 50%;
+  width: 20%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid rgba(255, 225, 150, 0.75);
+  background: rgba(255, 225, 150, 0.14);
+  box-shadow: 0 0 14px rgba(255, 225, 150, 0.25);
+}
+
+.gesture-map kbd {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
 }
 
 .steps {

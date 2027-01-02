@@ -18,7 +18,10 @@ const html = readFileSync(join(landingDir, 'index.html'), 'utf8');
 const css = readFileSync(join(landingDir, 'landing.css'), 'utf8');
 const robots = readFileSync(join(landingDir, 'robots.txt'), 'utf8');
 const sitemap = readFileSync(join(landingDir, 'sitemap.xml'), 'utf8');
-const deck = JSON.parse(readFileSync(join(root, 'public/decks/rws/deck.json'), 'utf8'));
+const decks = [
+  JSON.parse(readFileSync(join(root, 'public/decks/rws/deck.json'), 'utf8')),
+  JSON.parse(readFileSync(join(root, 'public/decks/marseille/deck.json'), 'utf8')),
+];
 
 const BASE_URL = 'https://akobashikawa.github.io/tarot-app/';
 const REPO_URL = 'https://github.com/akobashikawa/tarot-app';
@@ -101,16 +104,50 @@ test('la landing enlaza tokens.css antes que landing.css y no redeclara tokens',
   assert.match(clean, /var\(--surface-base\)/);
 });
 
-test('la muestra usa el dorso y las tres miniaturas reales de rws', () => {
+test('la muestra usa el dorso y las tres miniaturas reales de rws y marsella', () => {
   const refs = [...html.matchAll(/assets\/cards\/([^"]+)/g)].map((match) => match[1]);
   assert.deepEqual([...new Set(refs)].sort(), [...CARD_IMAGES].sort());
-  assert.ok(CARD_IMAGES.includes(deck.backImage));
-  const byThumb = new Map(deck.cards.filter((card) => card.thumbnail).map((card) => [card.thumbnail, card.name]));
-  for (const image of CARD_IMAGES.filter((name) => name !== deck.backImage)) {
-    const name = byThumb.get(image);
-    assert.ok(name, `${image} no es miniatura declarada en deck.json`);
-    assert.ok(html.includes(`>${name}<`), `nombre visible ${name}`);
-    assert.ok(html.includes(`alt="${name}"`), `alt ${name}`);
+  for (const deck of decks) {
+    assert.ok(CARD_IMAGES.includes(deck.backImage), deck.backImage);
+    const byThumb = new Map(deck.cards.filter((card) => card.thumbnail).map((card) => [card.thumbnail, card.name]));
+    const thumbs = CARD_IMAGES.filter((image) => byThumb.has(image));
+    assert.equal(thumbs.length, 3, deck.id);
+    for (const image of thumbs) {
+      const name = byThumb.get(image);
+      assert.ok(html.includes(`>${name}<`), `nombre visible ${name}`);
+      assert.ok(html.includes(`alt="${name}"`), `alt ${name}`);
+    }
+  }
+});
+
+test('la muestra alterna entre barajas con radios CSS, sin JavaScript', () => {
+  assert.match(html, /<input class="deck-radio" type="radio" name="showcase-deck" id="showcase-rws" checked>/);
+  assert.match(html, /<input class="deck-radio" type="radio" name="showcase-deck" id="showcase-marseille">/);
+  assert.match(html, /class="showcase-panel" data-deck="rws"/);
+  assert.match(html, /class="showcase-panel" data-deck="marseille"/);
+  assert.match(css, /#showcase-rws:checked ~ \.showcase-panel\[data-deck="rws"\]/);
+  assert.match(css, /#showcase-marseille:checked ~ \.showcase-panel\[data-deck="marseille"\]/);
+});
+
+test('la landing muestra el mapa de gestos y la captura del barajado', () => {
+  assert.match(html, /class="gesture-map"/);
+  for (const key of ['Q', 'W', 'E', 'A', 'S', 'D', 'Z', 'X', 'C']) {
+    assert.ok(html.includes(`<kbd>${key}</kbd>`), key);
+  }
+  const shuffle = tags(html, 'img').find((image) => image.src === 'assets/shuffle.png');
+  assert.ok(shuffle, 'captura del barajado');
+  assert.ok(shuffle.alt.length > 0);
+  assert.equal(Number(shuffle.width), 520);
+  assert.equal(Number(shuffle.height), 520);
+  const png = readFileSync(join(landingDir, 'assets/shuffle.png'));
+  assert.deepEqual([...png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  assert.equal(png.readUInt32BE(16), 520);
+  assert.equal(png.readUInt32BE(20), 520);
+});
+
+test('menciona varias barajas, la Cruz Celta y la lectura exportable a una IA', () => {
+  for (const text of ['Tarot de Marsella', 'Cruz Celta', 'Copiar lectura', 'Markdown', 'una IA']) {
+    assert.ok(html.includes(text), text);
   }
 });
 

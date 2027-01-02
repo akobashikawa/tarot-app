@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CARD_IMAGES, RWS_IMG_DIR, composeSite } from '../scripts/build-site.mjs';
+import { CARD_IMAGES, SHOWCASE_DECKS, composeSite } from '../scripts/build-site.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -37,7 +37,9 @@ test('compone la landing en la raíz y la app en app/', () => {
     'robots.txt',
     'sitemap.xml',
     'assets/og.png',
+    'assets/shuffle.png',
     'assets/cards/back-03.webp',
+    'assets/cards/cardback.webp',
     'app/index.html',
     'app/guia.html',
     'app/js/app.js',
@@ -64,13 +66,16 @@ test('tokens.css de la raíz es idéntico al de la app', () => {
   assert.ok(source.equals(copied));
 });
 
-test('copia solo las imágenes del manifiesto, byte a byte', () => {
+test('copia solo las imágenes del manifiesto de cada baraja, byte a byte', () => {
   assert.deepEqual(listFiles(join(outDir, 'assets/cards')).sort(), [...CARD_IMAGES].sort());
-  for (const image of CARD_IMAGES) {
-    const source = readFileSync(join(root, RWS_IMG_DIR, image));
-    const copied = readFileSync(join(outDir, 'assets/cards', image));
-    assert.ok(source.equals(copied), image);
-    assert.ok(source.length > 0, image);
+  assert.equal(new Set(CARD_IMAGES).size, CARD_IMAGES.length, 'nombres únicos');
+  for (const deck of SHOWCASE_DECKS) {
+    for (const image of deck.images) {
+      const source = readFileSync(join(root, deck.dir, image));
+      const copied = readFileSync(join(outDir, 'assets/cards', image));
+      assert.ok(source.equals(copied), image);
+      assert.ok(source.length > 0, image);
+    }
   }
 });
 

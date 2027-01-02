@@ -7,16 +7,32 @@ import { copyFile, cp, mkdir, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Imágenes de la muestra de la landing, relativas a public/decks/rws/img/.
-// Única lista de qué arte se copia a assets/cards/.
-export const CARD_IMAGES = [
-  'back-03.webp',
-  'major_17.thumb.webp',
-  'major_18.thumb.webp',
-  'major_19.thumb.webp',
+// Imágenes de las muestras de la landing, por baraja. Cada entrada apunta a
+// public/decks/<id>/img/. Única lista de qué arte se copia a assets/cards/.
+export const SHOWCASE_DECKS = [
+  {
+    id: 'rws',
+    dir: 'public/decks/rws/img',
+    images: [
+      'back-03.webp',
+      'major_17.thumb.webp',
+      'major_18.thumb.webp',
+      'major_19.thumb.webp',
+    ],
+  },
+  {
+    id: 'marseille',
+    dir: 'public/decks/marseille/img',
+    images: [
+      'cardback.webp',
+      'a17.thumb.webp',
+      'a18.thumb.webp',
+      'a19.thumb.webp',
+    ],
+  },
 ];
 
-export const RWS_IMG_DIR = 'public/decks/rws/img';
+export const CARD_IMAGES = SHOWCASE_DECKS.flatMap((deck) => deck.images);
 
 // Reconstruye outDir desde cero: landing en la raíz, public/ en app/,
 // tokens.css en la raíz y las imágenes del manifiesto en assets/cards/.
@@ -30,8 +46,10 @@ export const composeSite = async ({ root, outDir }) => {
   await copyFile(join(root, 'public/styles/tokens.css'), join(out, 'tokens.css'));
 
   await mkdir(join(out, 'assets/cards'), { recursive: true });
-  for (const image of CARD_IMAGES) {
-    await copyFile(join(root, RWS_IMG_DIR, image), join(out, 'assets/cards', image));
+  for (const deck of SHOWCASE_DECKS) {
+    for (const image of deck.images) {
+      await copyFile(join(root, deck.dir, image), join(out, 'assets/cards', image));
+    }
   }
   return out;
 };
