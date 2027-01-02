@@ -6,7 +6,8 @@
     "start": "vite",
     "serve": "vite",
     "build": "tsc && vite build",
-    "capture": "node src/capture/record-app.mjs"
+    "capture": "node src/capture/record-app.mjs",
+    "render": "node src/capture/render-video.mjs"
   },
   "dependencies": {
     "@motion-canvas/2d": "^3.17.2",
