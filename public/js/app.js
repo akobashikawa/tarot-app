@@ -12,7 +12,7 @@ import {
   preferredDescriptionIndex, getAdjacentDescriptionVariant,
 } from './core/descriptions.js';
 import {
-  isReversed, orientationOf, orientationAngleOf, toggleReversed,
+  orientationOf, orientationAngleOf, toggleReversed,
   createRotationTracker, isCrossedPosition, ROTATE_SNAP_MS, ROTATE_RETURN_MS,
 } from './core/orientation.js';
 import { formatReadingMarkdown } from './core/reading.js';
@@ -20,6 +20,7 @@ import { createTimers } from './core/timers.js';
 import { createTapDetector } from './core/tap-detector.js';
 import { cutDeckAt, resolveGridTap } from './core/deck-grid.js';
 import { shouldShowIdleHint } from './core/idle-hint.js';
+import { orderCards, resolveHiddenOrientation, shuffleCards } from './core/deck-order.js';
 import { createDeckAnimation } from './ui/deck-animation.js';
 import { createShuffleSession } from './ui/shuffle-session.js';
 import { createOverlaysSession } from './ui/overlays-session.js';
@@ -353,6 +354,19 @@ const app = createApp({
     // Cartas invertidas (SPEC 29): preferencia del próximo barajado.
     // Apagada por defecto; no transforma cartas por sí sola.
     const reversedCards = ref(initialSettings.reversedCards);
+
+    // Baraja lista para tirar (SPEC 58): construir, barajar y resolver la
+    // orientación de las ocultas, todo en un solo lugar. La usan
+    // `resetReading` y `activateDeck` —el arranque de la baraja reconstruye
+    // directamente, sin pasar por `resetReading`—. Sin ritual: los anillos
+    // pertenecen al gesto (SPEC 39), no al arranque; la orientación solo
+    // se escribe al barajar (SPEC 29).
+    const buildShuffledDeck = () => {
+      const cards = buildDeck(currentDeck.value);
+      shuffleCards(cards);
+      resolveHiddenOrientation(cards, { reversedCards: reversedCards.value });
+      return cards;
+    };
     // Sesión de barajado (SPEC 39/47): carga de 2 s, tick de 1 s, salida
     // visual y barajado protegido. El puntero y la tecla B comparten gesto.
     const shuffleSession = createShuffleSession({
@@ -661,6 +675,21 @@ const app = createApp({
       if (!resetGame()) return;
       helpReturnFocus = null;
       screenStack.value = ['deck'];
+    };
+
+    // Orden de fábrica desde la ayuda (SPEC 58): ordena solo las cartas
+    // que quedan en la baraja, sin confirmación —la tirada guarda copias y
+    // nada colocado se pierde— y sin navegar: la ayuda sigue abierta y el
+    // efecto se ve al volver. Higiene de la cuadrícula igual que
+    // «Cortar» (SPEC 50): selección a la cima, página 0 y scroll arriba;
+    // la carta ampliada sigue ampliada sobre la misma carta.
+    const orderFromHelp = () => {
+      clearPendingGridTap();
+      deck.value = orderCards(deck.value);
+      gridSelectCard(0);
+      nextTick(() => {
+        if (activeScreen.value === 'deckGrid') scrollGridToPage(0);
+      });
     };
 
     const switchAdminTab = (tab) => {
@@ -1070,7 +1099,10 @@ const app = createApp({
       selectedPosition.value = null;
       placementHistory.length = 0;
       pointerX.value = 0; pointerY.value = 0; dragSource.value = null; isDragging.value = false;
-      deck.value = buildDeck(currentDeck.value);
+      // La baraja en juego arranca barajada (SPEC 58): lista para tirar,
+      // como espera quien llega; el orden de fábrica pasa a ser una acción
+      // explícita («⇅ Ordenar» en la ayuda).
+      deck.value = buildShuffledDeck();
       spread.value = copySpread(definition);
     };
 
@@ -1081,20 +1113,18 @@ const app = createApp({
     // interno); el administrador usa restartGame con baraja y tirada.
     const changeSpread = (id) => restartGame(currentDeckId.value, id);
 
-    // Restablecer la baraja y la tirada actuales (SPEC 26): misma baraja y
-    // misma tirada activos, sin tocar las preferencias. Solo pregunta si
-    // hay algo que perder: cartas colocadas, caras, orden alterado o
-    // historial de colocaciones.
-    const hasGameStateToLose = () =>
-      hasPlacedCards.value ||
-      placementHistory.length > 0 ||
-      deck.value.some((card) => card.faceUp || isReversed(card)) ||
-      deck.value.some((card, index) => card.deckIndex !== index);
+    // Restablecer la baraja y la tirada actuales (SPEC 26/58): misma baraja
+    // y misma tirada activos, sin tocar las preferencias. Solo pregunta si
+    // hay lectura en curso —cartas colocadas, cartas boca arriba o
+    // historial de colocaciones—, medido por hasFreshReading (SPEC 57): el
+    // orden y las invertidas dejan de contar porque la baraja arranca
+    // barajada y barajar, cortar u ordenar no destruyen ninguna tirada.
+    const hasGameStateToLose = () => !hasFreshReading.value;
     // Devuelve si el reinicio se completó: los botones que además navegan
     // (el de la ayuda, SPEC 42) necesitan distinguir cancelar de reiniciar.
     const resetGame = () => {
       if (hasGameStateToLose() &&
-          !window.confirm('¿Restablecer la baraja y la tirada? Se perderán las cartas colocadas, el orden y las orientaciones actuales.')) {
+          !window.confirm('¿Restablecer la baraja y la tirada? Se perderán las cartas colocadas y las cartas boca arriba.')) {
         return false;
       }
       restartGame(currentDeckId.value, spread.value.id);
@@ -1273,14 +1303,14 @@ const app = createApp({
     // manipulada: tirada vacía y sin gesto en curso (SPEC 12). Repone
     // la baraja en juego desde la definición para que las cartas vengan
     // de la baraja nueva; el barajado y los volteos nunca tocan la
-    // definición, así que el orden arranca completo.
+    // definición, así que la baraja arranca completa y barajada (SPEC 58).
     const activateDeck = (deckDefinition) => {
       const isSpreadEmpty = spread.value.positions.every((position) => position.card === null);
       const isGestureInProgress = isDragging.value || shufflePhase.value !== 'idle' ||
         isExiting.value || isIncoming.value || isTurningDeck.value;
       if (!isSpreadEmpty || isGestureInProgress) return false;
       currentDeckId.value = deckDefinition.id;
-      deck.value = buildDeck(currentDeck.value);
+      deck.value = buildShuffledDeck();
       placementHistory.length = 0;
       return true;
     };
@@ -2598,6 +2628,7 @@ const app = createApp({
       closeScreen,
       closeHelp,
       resetFromHelp,
+      orderFromHelp,
       replaceScreen,
       openAdmin,
       activePosition,
