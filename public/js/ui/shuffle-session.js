@@ -3,7 +3,11 @@
 // temporizadores y su `reset()`.
 //
 // Depende de la reactividad de Vue del global; el azar entra inyectado para
-// que las pruebas sean deterministas.
+// que las pruebas sean deterministas. La permutación y la regla de
+// orientación viven en core/deck-order.js, compartidas con el barajado
+// inicial de SPEC 58.
+
+import { resolveHiddenOrientation, shuffleCards } from '../core/deck-order.js';
 
 export const SHUFFLE_CHARGE_MS = 2000;
 export const SHUFFLE_TURN_MS = 1000;
@@ -25,23 +29,16 @@ export const createShuffleSession = ({
   const isShuffling = computed(() => phase.value === 'shuffling');
   let keyboardHeld = false;
 
-  const drawReversed = () => random() < 0.5;
-
   // Resuelve la orientación de las cartas ocultas; las que ya están boca
-  // arriba conservan su orientación visible (SPEC 29).
+  // arriba conservan su orientación visible (SPEC 29). La regla vive en
+  // core/deck-order.js y la comparte el barajado inicial (SPEC 58).
   const applyOrientation = (cards) => {
-    for (const card of cards) {
-      if (card.faceUp) continue;
-      card.reversed = reversedCards.value ? drawReversed() : false;
-    }
+    resolveHiddenOrientation(cards, { reversedCards: reversedCards.value, random });
   };
 
-  // Fisher-Yates puro sobre una lista de cartas (SPEC 39).
+  // Fisher-Yates puro sobre una lista de cartas (SPEC 39/58).
   const shuffle = (cards) => {
-    for (let i = cards.length - 1; i > 0; i--) {
-      const j = Math.floor(random() * (i + 1));
-      [cards[i], cards[j]] = [cards[j], cards[i]];
-    }
+    shuffleCards(cards, random);
   };
 
   // Permuta solo las cartas boca abajo entre sus propias posiciones. Las
