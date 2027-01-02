@@ -1,6 +1,6 @@
 # SPEC 58 — Baraja lista para tirar
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 26, 29, 39, 42, 47, 50, 57
 > **Fecha:** 2027-01-02
 > **Objetivo:** Que la baraja en juego empiece barajada —como espera quien llega— y que ordenarla pase a ser una acción explícita desde la ayuda.
@@ -53,12 +53,12 @@ tests/deck-order.test.js
 
 ## Criterios de aceptación
 
-- [ ] Al abrir la app por HTTP, la cuadrícula muestra la baraja desordenada y el arranque no reproduce los anillos del barajado.
-- [ ] «⇅ Ordenar» deja la baraja en su orden original conservando caras e invertidas, sin tocar la tirada y sin pedir confirmación.
-- [ ] «⟲ Reiniciar» pide confirmación solo con lectura en curso (colocadas, boca arriba o historial); nunca recién abierta ni tras barajar u ordenar.
-- [ ] Con «Barajar puede invertir» activa, el arranque resuelve invertidas entre las ocultas y «⟲ Reiniciar» no pide confirmación por ellas.
-- [ ] Las confirmaciones del administrador no cambian y las pruebas de barajado pasan sin cambios; el azar sigue inyectado.
-- [ ] Sin cambios de persistencia, `COMMAND_CATALOG` ni teclas; `npm test` pasa.
+- [x] Al abrir la app por HTTP, la cuadrícula muestra la baraja desordenada y el arranque no reproduce los anillos del barajado.
+- [x] «⇅ Ordenar» deja la baraja en su orden original conservando caras e invertidas, sin tocar la tirada y sin pedir confirmación.
+- [x] «⟲ Reiniciar» pide confirmación solo con lectura en curso (colocadas, boca arriba o historial); nunca recién abierta ni tras barajar u ordenar.
+- [x] Con «Barajar puede invertir» activa, el arranque resuelve invertidas entre las ocultas y «⟲ Reiniciar» no pide confirmación por ellas.
+- [x] Las confirmaciones del administrador no cambian y las pruebas de barajado pasan sin cambios; el azar sigue inyectado.
+- [x] Sin cambios de persistencia, `COMMAND_CATALOG` ni teclas; `npm test` pasa.
 
 ## Pruebas
 
